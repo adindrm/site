@@ -1003,6 +1003,93 @@
     '#kps .im{display:block;width:100%;max-width:300px;margin:0 auto 14px;border-radius:16px;box-shadow:0 10px 30px #0003;aspect-ratio:4/5;background:var(--bg,#f5f6fa)}' +
     '#kps .bt{display:flex;flex-direction:column;gap:8px}#kps button.k{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;cursor:pointer;background:var(--pr,#EF018D);color:#fff}' +
     '#kps button.k.o{background:none;border:1px solid var(--ln,#e4e7ec);color:var(--tx,#15171c)}#kps .m{text-align:center;color:var(--mt,#6b7280);font-size:13px;min-height:18px;margin-top:8px}';
+  /* --- Gambar invoice (untuk dibagikan lewat menu Bagikan HP) --- */
+  function wrapT(c, t, w) {
+    var out = [];
+    String(t == null ? '' : t).split('\n').forEach(function (p) {
+      var l = '';
+      p.split(' ').forEach(function (x) { var tt = l ? l + ' ' + x : x; if (l && c.measureText(tt).width > w) { out.push(l); l = x; } else l = tt; });
+      out.push(l);
+    });
+    return out;
+  }
+  window.kpInvImage = function (d) {
+    var W = 1080, M = 56, R = W - M;
+    function draw(c, dry) {
+      var y = 14, i;
+      c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+      if (!dry) ['#01AEF2', '#EF018D', '#FDF202'].forEach(function (k, j) { c.fillStyle = k; c.fillRect(j * W / 3, 0, W / 3 + 1, 14); });
+      y = 56;
+      if (!dry) {
+        c.save(); c.translate(M, y); c.scale(.5, .5); c.translate(-70, -50);
+        LOGO.forEach(function (l) { c.fillStyle = l[0]; c.fill(new Path2D(l[1])); });
+        c.strokeStyle = '#020001'; c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round';
+        [[217.4, 57.6, 217.4, 239, 78.8, 239], [219.6, 59.8, 219.6, 241.2, 81, 241.2], [221.8, 61.9, 221.8, 243.4, 83.2, 243.4]].forEach(function (q) { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.stroke(); });
+        c.restore();
+      }
+      var nx = M + 104, nm = String(d.nama).toUpperCase(), fs = 38;
+      do { c.font = '800 ' + fs + 'px ' + FF; fs -= 2; } while (c.measureText(nm).width > 470 && fs > 20);
+      c.fillStyle = '#15171c'; c.fillText(nm, nx, y + 36);
+      var yy = y + 68; c.fillStyle = '#6b7280';
+      if (d.tag) { c.font = '600 24px ' + FF; c.fillText(d.tag, nx, yy); yy += 30; }
+      c.font = '22px ' + FF; wrapT(c, d.kontak, 470).forEach(function (l) { if (l) { c.fillText(l, nx, yy); yy += 28; } });
+      c.textAlign = 'right'; c.fillStyle = '#15171c'; c.font = '800 42px ' + FF; c.fillText(d.judul, R, y + 40);
+      c.font = '600 26px ' + FF; c.fillText(d.no, R, y + 78);
+      c.font = '24px ' + FF; c.fillStyle = '#6b7280'; c.fillText(d.tgl, R, y + 110); c.textAlign = 'left';
+      y = Math.max(yy, y + 124) + 8;
+      c.fillStyle = '#EF018D'; c.fillRect(M, y, W - 2 * M, 5); y += 44;
+      c.fillStyle = '#6b7280'; c.font = '600 24px ' + FF; c.fillText('Kepada', M, y); y += 38;
+      c.fillStyle = '#15171c'; c.font = '700 30px ' + FF; wrapT(c, d.kepada, 900).forEach(function (l) { c.fillText(l, M, y); y += 36; });
+      c.fillStyle = '#4b5563'; c.font = '24px ' + FF;
+      [d.tel, d.alamat].forEach(function (t) { if (t) wrapT(c, t, 900).forEach(function (l) { if (l) { c.fillText(l, M, y); y += 30; } }); });
+      y += 18;
+      c.fillStyle = '#f3f4f6'; rr(c, M, y, W - 2 * M, 50, 10); c.fill();
+      c.fillStyle = '#4b5563'; c.font = '700 22px ' + FF; c.fillText('ITEM', M + 16, y + 33);
+      c.textAlign = 'right'; c.fillText('HARGA', 770, y + 33); c.fillText('SUBTOTAL', R - 16, y + 33); c.textAlign = 'left';
+      y += 50;
+      d.items.forEach(function (it) {
+        var ty = y + 42;
+        c.font = '700 27px ' + FF; c.fillStyle = '#15171c';
+        var nl = wrapT(c, it.n, 480); nl.forEach(function (l, k) { if (k) ty += 33; c.fillText(l, M + 16, ty); });
+        c.font = '22px ' + FF; c.fillStyle = '#6b7280';
+        wrapT(c, it.s, 480).forEach(function (l, k) { if (l) { ty += k ? 28 : 31; c.fillText(l, M + 16, ty); } });
+        c.textAlign = 'right'; c.font = '24px ' + FF; c.fillStyle = '#4b5563'; c.fillText(it.h, 770, y + 42);
+        c.font = '700 27px ' + FF; c.fillStyle = '#15171c'; c.fillText(it.sub, R - 16, y + 42); c.textAlign = 'left';
+        y = ty + 20; c.fillStyle = '#e5e7eb'; c.fillRect(M, y, W - 2 * M, 2); y += 2;
+      });
+      y += 22;
+      d.rows.forEach(function (r) {
+        if (r[2]) { c.fillStyle = '#d1d5db'; c.fillRect(480, y - 8, R - 480, 2); y += 18; }
+        c.font = (r[2] ? '800 30px ' : '24px ') + FF; c.fillStyle = r[2] ? '#15171c' : '#4b5563'; c.textAlign = 'left'; c.fillText(r[0], 480, y + 24);
+        c.textAlign = 'right'; c.fillStyle = '#15171c'; c.fillText(r[1], R - 16, y + 24); c.textAlign = 'left';
+        y += r[2] ? 46 : 40;
+      });
+      if (d.lunas) {
+        y += 10;
+        if (!dry) {
+          var cx = (480 + R) / 2, tw;
+          c.save(); c.translate(cx, y + 44); c.rotate(-.1); c.font = '800 34px ' + FF; tw = c.measureText('TERBAYARKAN').width;
+          c.globalAlpha = .9; c.strokeStyle = '#16a34a'; c.fillStyle = '#16a34a'; c.lineWidth = 4; rr(c, -tw / 2 - 24, -36, tw + 48, 72, 12); c.stroke();
+          c.lineWidth = 2; rr(c, -tw / 2 - 16, -29, tw + 32, 58, 8); c.stroke();
+          c.textAlign = 'center'; c.fillText('TERBAYARKAN', 0, 12); c.restore();
+        }
+        y += 96;
+      } else {
+        c.font = '800 30px ' + FF; c.textAlign = 'left'; c.fillStyle = '#15171c'; c.fillText('Sisa', 480, y + 28);
+        c.textAlign = 'right'; c.fillStyle = '#d97706'; c.fillText(d.sisa, R - 16, y + 28); c.textAlign = 'left'; y += 56;
+      }
+      y += 16; c.fillStyle = '#4b5563'; c.font = '600 24px ' + FF;
+      if (d.info) wrapT(c, 'Pembayaran: ' + d.info, W - 2 * M).forEach(function (l) { if (l) { c.fillText(l, M, y + 20); y += 32; } });
+      c.fillStyle = '#6b7280'; c.font = '24px ' + FF;
+      if (d.ket) wrapT(c, d.ket, W - 2 * M).forEach(function (l) { if (l) { c.fillText(l, M, y + 24); y += 32; } });
+      return y + 28;
+    }
+    var tmp = document.createElement('canvas'); tmp.width = W; tmp.height = 10;
+    var h = Math.ceil(draw(tmp.getContext('2d'), true)), cv = document.createElement('canvas'); cv.width = W; cv.height = h;
+    var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, h); draw(c, false);
+    return cv;
+  };
+
   window.kpShare = function (o) {
     var old = document.getElementById('kps'); if (old) old.remove();
     if (!document.getElementById('kps-css')) { var st = document.createElement('style'); st.id = 'kps-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -1041,7 +1128,7 @@
 
   <script>
     /* =====================================================================
-       KIYA PRINTING — Dashboard · Transaksi (Pesanan Cetak, Invoice Manual) · Produksi · Manajemen · Inventori
+       KIYA PRINTING - Dashboard · Transaksi (Pesanan Cetak, Invoice Manual) · Produksi · Manajemen · Inventori
        ===================================================================== */
 
     /* ---------- Utilitas ---------- */
@@ -1454,21 +1541,82 @@
 
     /* ---------- Bagikan lewat WhatsApp ---------- */
     var SALV = 'Kak'; try { SALV = localStorage.getItem('kp_sal') || 'Kak'; } catch (e) {}
+    var SHF = 'teks'; try { SHF = localStorage.getItem('kp_shf') === 'img' ? 'img' : 'teks'; } catch (e) {}
     function docMsg(jenis, no, nama, lines, total, dibayar, ket, rek) {
       const C = D.cfg, s = Math.max(0, total - dibayar);
       return `Halo ${SALV ? SALV + ' ' : ''}${nama},\nberikut ${jenis} ${no} dari ${C.nama}:\n\n${lines.join('\n')}\n\nTotal: ${rp(total)}\nDibayar: ${rp(dibayar)}\n` +
-        (s <= 0.5 ? 'Status: TERBAYARKAN ✅' : `Sisa pembayaran: ${rp(s)}` + (rek && C.bayar ? `\nPembayaran: ${C.bayar}` : '')) +
+        (s <= 0.5 ? 'Status: TERBAYARKAN' : `Sisa pembayaran: ${rp(s)}` + (rek && C.bayar ? `\nPembayaran: ${C.bayar}` : '')) +
         `\n\n${ket || C.foot || ''}${C.telp ? '\n' + C.nama + ' · ' + C.telp : ''}`;
     }
-    const notaMsg = n => docMsg('invoice', n.no, n.pn, n.items.map(it => `• ${it.pn} (${it.tipe === 'm2' ? `${fmt(it.p)}×${fmt(it.l)} cm × ${fmt(it.q)}` : `${fmt(it.q)} ${it.ou}`}) — ${rp(it.sub)}`), n.total, sum(n.bayar || [], b => num(b.j)), n.ket, true);
+    const notaMsg = n => docMsg('invoice', n.no, n.pn, n.items.map(it => `- ${it.pn} (${it.tipe === 'm2' ? `${fmt(it.p)}x${fmt(it.l)} cm x ${fmt(it.q)}` : `${fmt(it.q)} ${it.ou}`}) - ${rp(it.sub)}`), n.total, sum(n.bayar || [], b => num(b.j)), n.ket, true);
     /* Kirim ulang invoice yang sudah tersimpan (tanpa menyimpan ulang) */
     function notaWa(id) {
       const n = find(D.nota, id); if (!n) return;
-      shareSheet({ only: true, tel: n.tel, noun: `Invoice <b>${esc(n.no)}</b> · ${esc(n.pn)} · ${rp(n.total)}`, onPick: (m, t) => { shareOpen(t || n.tel, notaMsg(n)); } });
+      shareSheet({ only: true, tel: n.tel, noun: `Invoice <b>${esc(n.no)}</b> · ${esc(n.pn)} · ${rp(n.total)}`, onPick: (m, t) => { shareDoc(t || n.tel, notaMsg(n), () => notaImgD(n)); } });
     }
     function miWa(id) {
       const v = find(D.minv, id); if (!v) return;
-      shareSheet({ only: true, tel: v.tel, noun: `Invoice <b>${esc(v.no)}</b> · ${esc(v.nama)} · ${rp(miTot(v))}`, onPick: (m, t) => { shareOpen(t || v.tel, miMsg(v)); } });
+      shareSheet({ only: true, tel: v.tel, noun: `Invoice <b>${esc(v.no)}</b> · ${esc(v.nama)} · ${rp(miTot(v))}`, onPick: (m, t) => { shareDoc(t || v.tel, miMsg(v), () => miImgD(v)); } });
+    }
+    /* ---------- Kirim sebagai gambar + kata-kata ---------- */
+    const specT = it => (it.tipe === 'm2' ? `${fmt(it.p)}x${fmt(it.l)} cm (${fmt(it.luas)} m²) x ${fmt(it.q)}` : `${fmt(it.q)} ${it.ou}`)
+      + (it.fin && it.fin.length ? ' · ' + it.fin.join(', ') : '') + (it.cat ? '\n' + it.cat : '');
+    function payRows(ps, rows) {
+      if (!ps.length) rows.push(['Dibayar', 'Rp 0']);
+      else if (ps.length === 1) rows.push(['Dibayar', rp(num(ps[0].j))]);
+      else { ps.forEach(b => rows.push(['Dibayar ' + fd(b.tgl), rp(num(b.j))])); rows.push(['Total dibayar', rp(sum(ps, b => num(b.j)))]); }
+    }
+    function notaImgD(n) {
+      const C = D.cfg, rows = [['Subtotal', rp(n.sub)]];
+      if (n.disk) rows.push(['Diskon', '- ' + rp(n.disk)]);
+      rows.push(['Total', rp(n.total), 1]); payRows(n.bayar || [], rows);
+      return { nama: C.nama, tag: C.tag || '', kontak: [C.alamat, C.telp].filter(Boolean).join(' · '), judul: 'INVOICE', no: n.no, tgl: fd(n.tgl), kepada: n.pn, tel: n.tel || '', alamat: '',
+        items: n.items.map(it => ({ n: it.pn, s: specT(it), h: rp(it.sat) + '/' + it.ou, sub: rp(it.sub) })), rows,
+        lunas: n.total > 0 && sisa(n) <= 0.5, sisa: rp(Math.max(0, sisa(n))), info: C.bayar || '', ket: n.ket || C.foot || '' };
+    }
+    function miImgD(v) {
+      const C = D.cfg, rows = [['Subtotal', rp(miSub(v))]];
+      if (num(v.disk)) rows.push(['Diskon', '- ' + rp(num(v.disk))]);
+      rows.push(['Total', rp(miTot(v)), 1]); payRows(miPays(v), rows);
+      return { nama: C.nama, tag: C.tag || '', kontak: [C.alamat, C.telp].filter(Boolean).join(' · '), judul: miTipe(v) === 'nota' ? 'NOTA' : 'INVOICE', no: v.no, tgl: fd(v.tgl), kepada: v.nama, tel: v.tel || '', alamat: v.alamat || '',
+        items: v.items.map(it => ({ n: it.d, s: 'Qty ' + fmt(it.q), h: rp(it.h), sub: rp(it.q * it.h) })), rows,
+        lunas: miTot(v) > 0 && miSisa(v) <= 0.5, sisa: rp(Math.max(0, miSisa(v))), info: miTipe(v) === 'rekening' ? (C.bayar || '') : miTipe(v) === 'tunai' ? 'Tunai' : '', ket: v.ket || C.foot || '' };
+    }
+    /* Mengembalikan true bila WhatsApp teks langsung dibuka; false bila lembar gambar yang ditampilkan */
+    function shareDoc(tel, msg, imgFn) {
+      if (SHF !== 'img' || !imgFn || !window.kpInvImage) return shareOpen(tel, msg);
+      imgSheet(tel, msg, imgFn); return false;
+    }
+    function imgSheet(tel, msg, imgFn) {
+      const e = $('#cf'), x = () => e.classList.remove('on');
+      let cv, d; try { d = imgFn(); cv = kpInvImage(d); } catch (er) { toast('Gambar gagal dibuat, dikirim sebagai teks.'); return shareOpen(tel, msg); }
+      e.innerHTML = `<div class="cb isheet"><div class="mh"><b style="font-size:17px">Kirim Gambar Invoice</b><button type="button" class="x" id="imx" aria-label="Tutup">✕</button></div>
+        <img id="imi" alt="Invoice" style="display:block;width:100%;max-height:46vh;object-fit:contain;border:1px solid var(--ln);border-radius:12px;margin:10px 0;background:#fff">
+        <div class="mt" id="imn" style="font-size:12.5px;margin-bottom:4px"></div>
+        <button type="button" class="so pri" id="imb">${I('send')}<span><b>Bagikan gambar + kata-kata</b><small>Pilih WhatsApp, lalu pilih kontak.</small></span></button>
+        <button type="button" class="so" id="imd">${I('save')}<span><b>Unduh gambar + salin teks</b><small>Lampirkan gambar, tempel teksnya.</small></span></button>
+        <button type="button" class="so" id="imt">${I('send')}<span><b>Kirim teks saja</b><small>Buka WhatsApp dengan pesan teks.</small></span></button>
+        <div class="fb"><button type="button" class="btn o" id="imc">Tutup</button></div></div>`;
+      e.classList.add('on');
+      $('#imx').onclick = $('#imc').onclick = x;
+      e.onclick = v => { if (v.target === e) x(); };
+      $('#imt').onclick = () => { if (shareOpen(tel, msg)) x(); };
+      cv.toBlob(blob => {
+        if (!blob) { $('#imn').textContent = 'Gambar gagal dibuat. Gunakan kirim teks saja.'; $('#imb').disabled = $('#imd').disabled = true; return; }
+        const url = URL.createObjectURL(blob), fn = 'invoice-' + String(d.no).replace(/[^A-Za-z0-9]+/g, '-') + '.png';
+        $('#imi').src = url;
+        let file = null; try { file = new File([blob], fn, { type: 'image/png' }); } catch (er) {}
+        const can = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+        const bb = $('#imb');
+        if (!can) { bb.disabled = true; bb.style.opacity = '.5'; $('#imn').textContent = 'Perangkat atau browser ini belum mendukung bagikan gambar langsung. Pakai "Unduh gambar" atau kirim teks saja.'; }
+        bb.onclick = () => { if (can) navigator.share({ files: [file], text: msg }).catch(() => {}); };
+        $('#imd').onclick = () => {
+          const a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
+          let ok = false;
+          try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(msg); ok = true; } } catch (er) {}
+          toast(ok ? 'Gambar diunduh · teks pesan disalin' : 'Gambar diunduh');
+        };
+      }, 'image/png');
     }
     function shareOpen(tel, msg) {
       const u = waLink({ tel }, msg);
@@ -1483,6 +1631,9 @@
         <p class="mt" style="margin:6px 0 10px;font-size:13.5px">${o.noun}</p>
         <label>Sapaan pelanggan</label>
         <div class="seg" id="shs">${['Ibu', 'Bapak', 'Kak'].map(k => `<button type="button" data-s="${k}" class="${k === SALV ? 'on' : ''}">${k}</button>`).join('')}</div>
+        <label>Format pesan</label>
+        <div class="seg" id="shf">${[['teks', 'Teks saja'], ['img', 'Gambar + teks']].map(k => `<button type="button" data-f="${k[0]}" class="${k[0] === SHF ? 'on' : ''}">${k[1]}</button>`).join('')}</div>
+        <div class="mt" style="font-size:12px;margin-top:4px">Gambar + teks: invoice dikirim sebagai gambar lewat menu Bagikan HP, lengkap dengan kata-kata.</div>
         <label>Nomor WhatsApp tujuan</label>
         <input id="shn" inputmode="tel" autocomplete="off" list="dlShT" value="${esc(o.tel || '')}" placeholder="08xxxxxxxxxx">${dl('dlShT', allTels())}
         <div class="mt" style="font-size:12px;margin-top:4px">Diambil dari No. HP / WA pelanggan.</div>
@@ -1497,6 +1648,10 @@
       e.querySelectorAll('#shs button').forEach(b => b.onclick = () => {
         SALV = b.dataset.s; try { localStorage.setItem('kp_sal', SALV); } catch (er) {}
         e.querySelectorAll('#shs button').forEach(x => x.classList.toggle('on', x === b));
+      });
+      e.querySelectorAll('#shf button').forEach(b => b.onclick = () => {
+        SHF = b.dataset.f; try { localStorage.setItem('kp_shf', SHF); } catch (er) {}
+        e.querySelectorAll('#shf button').forEach(x => x.classList.toggle('on', x === b));
       });
       e.querySelectorAll('.so').forEach(b => b.onclick = () => {
         const m = b.dataset.m, t = $('#shn').value.trim();
@@ -1649,9 +1804,9 @@
         body = dRow('Omzet (Pendapatan Kotor)', `${per} · ${c.trx} transaksi`, rp(c.om))
           + dRow('HPP (modal bahan)', 'Pengurang omzet', '- ' + rp(c.hpp))
           + dRow('Biaya operasional', `${per} · dari catatan biaya`, '- ' + rp(c.ops))
-          + dRow('Profit Bersih (Laba)', 'Omzet − HPP − biaya operasional', `<span style="color:${col(c.lb)}">${rp(c.lb)}</span>`)
+          + dRow('Profit Bersih (Laba)', 'Omzet - HPP - biaya operasional', `<span style="color:${col(c.lb)}">${rp(c.lb)}</span>`)
           + dRow('Margin Laba', tr ? `<span style="color:${c.mg != null && pv0.mg != null && c.mg < pv0.mg ? 'var(--ex,#dc2626)' : 'var(--ok)'}">${tr}</span>` : 'Belum ada omzet pada periode ini', pctF(c.mg))
-          + dRow('Saldo Kas (Cash on Hand)', 'Semua kas masuk − pembelian bahan − biaya operasional', `<span style="color:${col(finSaldo())}">${rp(finSaldo())}</span>`)
+          + dRow('Saldo Kas (Cash on Hand)', 'Semua kas masuk - pembelian bahan - biaya operasional', `<span style="color:${col(finSaldo())}">${rp(finSaldo())}</span>`)
           + `<div class="mt" style="margin-top:10px;font-size:12px">HPP invoice manual dihitung Rp 0 (belum ada data modal). Saldo kas adalah perkiraan dari transaksi yang tercatat di aplikasi, bukan saldo rekening bank.</div>`;
       } else {
         body = c.rows.length ? c.rows.map(r => `<div class="pc"><div class="sh"><b>${esc(r.nm)}</b><span>${r.man ? '<span class="bd cy">Manual</span> ' : ''}<span class="bd ${r.mg != null && r.mg < 0 ? 'ex' : 'ok'}">${pctF(r.mg)}</span></span></div>
@@ -1957,11 +2112,11 @@
           return { pn: pr.n, tipe: pr.tipe, ou: OU[pr.tipe], p: num(it.p), l: num(it.l), q: num(it.q), luas: r.luas, sat: r.sat, sub: r.sub, fin: it.fin.map(id => (find(D.fin, id) || {}).n).filter(Boolean), cat: it.cat.trim() };
         })
       });
-      const msgOf = n => docMsg('invoice', n.no, n.pn, n.items.map(it => `• ${it.pn} (${it.tipe === 'm2' ? `${fmt(it.p)}×${fmt(it.l)} cm × ${fmt(it.q)}` : `${fmt(it.q)} ${it.ou}`}) — ${rp(it.sub)}`), n.total, dp, n.ket, true);
+      const msgOf = n => docMsg('invoice', n.no, n.pn, n.items.map(it => `- ${it.pn} (${it.tipe === 'm2' ? `${fmt(it.p)}x${fmt(it.l)} cm x ${fmt(it.q)}` : `${fmt(it.q)} ${it.ou}`}) - ${rp(it.sub)}`), n.total, dp, n.ket, true);
       if (preview === true) return pv('Pratinjau Invoice', notaHTML(draft()), drawOrder, () => saveOrder('choose'), 'Simpan atau Bagikan');
       if (preview === 'choose') return shareSheet({ tel: F.tel, noun: `Nota <b>${esc(F.pn.trim())}</b> · ${rp(c.total)} · ${F.items.length} item`, onPick: (m, t) => { if (t) F.tel = t; saveOrder(m); } });
       const mode = preview || 'save';
-      if (mode === 'share') { if (shareOpen(F.tel, msgOf(draft()))) toast('WhatsApp dibuka · nota belum disimpan'); return; }
+      if (mode === 'share') { const dd = draft(); if (shareDoc(F.tel, msgOf(dd), () => notaImgD(dd))) toast('WhatsApp dibuka · nota belum disimpan'); return; }
       const nJual = F.items.filter(it => jenisOf(find(D.produk, it.pid)) === 'jual').length, nSpk = F.items.length - nJual;
       ask(`Simpan pesanan ${esc(F.pn.trim())} senilai ${rp(c.total)}?${nSpk ? ` ${nSpk} SPK dibuat di Produksi.` : ''}${nJual ? ` ${nJual} item langsung mengurangi stok.` : ''}${mode === 'both' ? ' Lalu WhatsApp dibuka.' : ''}`, () => {
         let plg = F.plg ? find(D.plg, F.plg) : D.plg.find(x => x.n.toLowerCase() === F.pn.trim().toLowerCase());
@@ -2003,7 +2158,7 @@
         });
         save(); cl(); go('trx');
         toast(`Nota ${no} tersimpan` + (nSpk ? ` · ${nSpk} SPK dikirim ke Produksi` : ''));
-        if (mode === 'both') { const dn = draft(); dn.no = no; shareOpen(F.tel, msgOf(dn)); }
+        if (mode === 'both') { const dn = draft(); dn.no = no; shareDoc(F.tel, msgOf(dn), () => notaImgD(dn)); }
       }, 'Simpan');
     }
 
@@ -2483,7 +2638,7 @@
               <div class="sa"><button class="btn s" onclick="closeCyc('${c.id}')">Tutup Siklus (bahan habis)</button></div>`
             : `<div class="sa"><button class="btn s" onclick="openCyc('${x.id}')">Buka Siklus</button></div>`}
           ${done.length ? `<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Periode</th><th class="r">Modal</th><th class="r">Penyesuaian</th><th class="r">Output</th><th class="r">HPP</th></tr></thead><tbody>${done.slice(0, 6).map(s =>
-            `<tr><td>${fd(s.tm)} – ${fd(s.tt)}</td><td class="r">${rp(s.modal)}</td><td class="r">${s.adj ? rp(s.adj) : '-'}</td><td class="r">${fmt(s.out)}</td><td class="r"><b>${s.hpp != null ? rp(s.hpp) : '-'}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
+            `<tr><td>${fd(s.tm)} - ${fd(s.tt)}</td><td class="r">${rp(s.modal)}</td><td class="r">${s.adj ? rp(s.adj) : '-'}</td><td class="r">${fmt(s.out)}</td><td class="r"><b>${s.hpp != null ? rp(s.hpp) : '-'}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
         </div>`;
       }).join('');
     }
@@ -2739,7 +2894,7 @@
     }
 
     /* =====================================================================
-       NOTA PEMBELIAN (Inventori) — upload foto/file, atau dibuat otomatis
+       NOTA PEMBELIAN (Inventori) - upload foto/file, atau dibuat otomatis
        File disimpan di penyimpanan browser (IndexedDB) di perangkat ini; data nota ikut tersinkron.
        ===================================================================== */
     const FDB = (() => {
@@ -3109,7 +3264,7 @@
     function miSetAl(k) { MF.alamat = ALS[k] || ''; const e = $('#mial'); if (e) e.value = MF.alamat; miAlSug(); }
     const miDiscard = () => (!MF.id && (MF.nama.trim() || MF.items.some(i => String(i.d || '').trim())))
       ? ask('Tutup form? Isi invoice yang belum disimpan akan hilang.', cl, 'Tutup', 1) : cl();
-    const miMsg = d => docMsg(miTipe(d) === 'nota' ? 'nota' : 'invoice', d.no, d.nama, d.items.map(i => `• ${i.d} — ${fmt(i.q)} × ${rp(i.h)} = ${rp(i.q * i.h)}`), miTot(d), num(d.dp), d.ket, miTipe(d) === 'rekening');
+    const miMsg = d => docMsg(miTipe(d) === 'nota' ? 'nota' : 'invoice', d.no, d.nama, d.items.map(i => `- ${i.d} - ${fmt(i.q)} x ${rp(i.h)} = ${rp(i.q * i.h)}`), miTot(d), num(d.dp), d.ket, miTipe(d) === 'rekening');
     function miTotals() {
       { const L = $('#mil'); if (L) L.innerHTML = miRows(); }
       const e = $('#mt'); if (!e) return;
@@ -3155,12 +3310,12 @@
       const d = miClean(); if (!d) return;
       if (mode === 'choose') return shareSheet({ tel: d.tel, noun: `${d.id ? 'Perubahan invoice' : 'Invoice'} <b>${esc(d.nama)}</b> · ${rp(miTot(d))} · ${d.items.length} item`, onPick: (m, t) => { if (t) MF.tel = t; miSubmit(m); } });
       mode = mode || 'save';
-      if (mode === 'share') { const c = Object.assign({}, d, { no: d.no || peekNo('INV-', d.tgl) }); if (shareOpen(d.tel, miMsg(c))) toast('WhatsApp dibuka · invoice belum disimpan'); return; }
+      if (mode === 'share') { const c = Object.assign({}, d, { no: d.no || peekNo('INV-', d.tgl) }); if (shareDoc(d.tel, miMsg(c), () => miImgD(c))) toast('WhatsApp dibuka · invoice belum disimpan'); return; }
       ask(`${d.id ? 'Simpan perubahan invoice' : 'Simpan invoice'} ${esc(d.nama)} senilai ${rp(miTot(d))}?${mode === 'both' ? ' Lalu WhatsApp dibuka.' : ''}`, () => {
         if (d.id) Object.assign(find(D.minv, d.id), d);
         else { d.id = uid(); d.no = nextNo('INV-', d.tgl); D.minv.push(d); }
         save(); cl(); render(); miDet(d.id);
-        if (mode === 'both') shareOpen(d.tel, miMsg(d));
+        if (mode === 'both') shareDoc(d.tel, miMsg(d), () => miImgD(d));
       }, 'Simpan');
     }
     function miPreview() {
