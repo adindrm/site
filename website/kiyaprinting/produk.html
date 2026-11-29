@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Produk & Pesan Online · KIYA PRINTING</title>
+<title>KIYA PRINTING</title>
 <meta name="description" content="Lihat produk digital printing KIYA PRINTING dan pesan online. Harga langsung terhitung.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KIYA PRINTING">
@@ -112,6 +112,93 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
 .wa{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:35;width:50px;height:50px;border-radius:50%;border:0;background:#25D366;color:#fff;display:none;place-items:center;box-shadow:var(--sh)}.wa.on{display:grid}
 @media(min-width:900px){.wa{bottom:24px;right:24px}}
 .hp{position:absolute;left:-9999px}
+
+/* ===== v2 ===== */
+.br{background:none;border:0;padding:0;text-align:left;cursor:pointer;position:relative;border-radius:12px}
+.br:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+.br img{transition:transform .2s}.br:hover img{transform:scale(1.06)}
+.br .dot{position:absolute;left:26px;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--mt);border:2px solid var(--sf)}
+.br .dot.on{background:var(--ok)}
+.br small{display:block}.br small.on{color:var(--ok);font-weight:600}
+.hb{flex:none;width:40px;height:40px;border:1px solid var(--ln);background:var(--sf);border-radius:50%;display:grid;place-items:center;color:var(--mt)}
+@media(max-width:560px){.hi{gap:8px;padding-left:12px;padding-right:12px}.hb{width:38px;height:38px}}
+.bn{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:14px;background:color-mix(in srgb,var(--cy) 12%,var(--sf));border:1px solid color-mix(in srgb,var(--cy) 35%,transparent)}
+.bn.cl{background:color-mix(in srgb,var(--ex) 10%,var(--sf));border-color:color-mix(in srgb,var(--ex) 35%,transparent);color:var(--ex);font-weight:600}
+.bn .sv{margin-top:2px}
+.hero{background:linear-gradient(120deg,color-mix(in srgb,var(--cy) 12%,var(--sf)),color-mix(in srgb,var(--pr) 10%,var(--sf)));border:1px solid var(--ln);border-radius:20px;padding:18px 20px;margin-bottom:16px}
+.hero .steps span{background:color-mix(in srgb,var(--sf) 80%,transparent)}
+.chip small{opacity:.7;margin-left:4px}
+.pc{position:relative}
+.pc .lb{position:absolute;top:10px;right:10px;background:var(--ye);color:#111;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px #0003}
+.pc .pr{font-size:16px}.pc .pr small{font-size:12px}
+.pc .go{display:inline-flex;align-items:center;gap:4px;color:var(--cy);font-size:13px;font-weight:600;margin-top:6px}
+.sk{border-radius:16px;overflow:hidden;background:var(--sf);border:1px solid var(--ln)}
+.sk i{display:block;aspect-ratio:4/3;background:linear-gradient(90deg,var(--bg) 25%,color-mix(in srgb,var(--ln) 70%,var(--bg)) 50%,var(--bg) 75%);background-size:200% 100%;animation:shm 1.2s linear infinite}
+.sk b{display:block;height:12px;margin:14px;border-radius:6px;background:var(--bg)}.sk b+b{width:55%;margin-top:0}
+@keyframes shm{to{background-position:-200% 0}}
+.pinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mt);margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.pinfo b{color:var(--tx)}
+.lnk{display:block;margin:14px auto 0;border:0;background:none;color:var(--cy);font-weight:600;font-size:14px;padding:6px}
+.idw{margin-top:10px}.idw:empty{display:none}
+.idb{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;border:1px solid var(--ln);background:var(--bg);color:var(--mt);animation:fu .25s}
+.idb.ok{background:color-mix(in srgb,var(--ok) 11%,var(--sf));border-color:color-mix(in srgb,var(--ok) 40%,transparent);color:var(--tx)}
+.idb.wn{background:color-mix(in srgb,#d97706 12%,var(--sf));border-color:color-mix(in srgb,#d97706 40%,transparent);color:var(--tx)}
+.idb.er{background:color-mix(in srgb,var(--ex) 10%,var(--sf));border-color:color-mix(in srgb,var(--ex) 35%,transparent);color:var(--ex)}
+.idb .sv{margin-top:1px}.idb.ok .sv{color:var(--ok)}.idb.wn .sv{color:#d97706}
+.idb button{display:block;margin-top:6px;border:0;background:none;color:var(--cy);font-weight:600;padding:0;font-size:13.5px}
+.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--cy),var(--pr));color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
+.me{display:flex;align-items:center;gap:12px;padding:4px 0 14px}.me div{flex:1;min-width:0}.me .av{flex:none;width:48px}.me b{display:block;font-size:16px}
+.me .btn{padding:9px 14px;font-size:13px}
+.oc{border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:12px;animation:fu .3s backwards}
+.oc .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.oc .t b{font-size:15px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--c,var(--mt));background:color-mix(in srgb,var(--c,var(--mt)) 13%,transparent);white-space:nowrap}
+.pg{display:flex;margin:14px 2px 8px}.pg i{flex:1;position:relative;height:4px;background:var(--ln);margin:0 2px;border-radius:4px}.pg i.on{background:var(--c)}
+.pgl{display:flex;justify-content:space-between;font-size:11px;color:var(--mt);padding:0 2px}
+.oc ul{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px dashed var(--ln)}.oc li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}.oc li span:first-child{min-width:0}
+.oc .ft2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ln)}
+.oc .ft2 .btn{padding:8px 14px;font-size:13px}
+.empty2{text-align:center;padding:30px 10px;color:var(--mt)}
+.how{display:grid;gap:12px;margin:6px 0 4px}
+.how div{display:flex;gap:14px;align-items:flex-start;padding:12px;border:1px solid var(--ln);border-radius:16px;background:var(--bg)}
+.how .n{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;font-weight:800}
+.how b{display:block;margin-bottom:2px}.how p{margin:0;font-size:13.5px;color:var(--mt)}
+.how div:nth-child(1) .n{background:var(--cy)}.how div:nth-child(2) .n{background:var(--pr)}.how div:nth-child(3) .n{background:#111;color:var(--ye)}
+@media(prefers-color-scheme:dark){.how div:nth-child(3) .n{background:var(--ye);color:#111}}
+.ts{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#15171cee;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:200;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+.ts.on{opacity:1;transform:translate(-50%,0)}
+.row b+.mt{margin-top:2px}
+.qt{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--mt)}
+
+/* ===== v3 ===== */
+.hi{justify-content:space-between}
+.hg{display:flex;gap:8px;align-items:center;flex:none}
+.hb{transition:transform .15s,background .15s,color .15s}.hb:hover{background:var(--bg);color:var(--pr)}.hb:active{transform:scale(.94)}
+.hb:focus-visible,.cbtn:focus-visible,.sbar input:focus-visible{outline:3px solid var(--cy)}
+.sbar{position:relative;margin:0 0 14px}
+.sbar .sv{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mt);pointer-events:none}
+.sbar input{height:52px;padding:0 48px 0 46px;border-radius:16px;background:var(--sf);border:1.5px solid var(--ln);font-size:16px;box-shadow:0 2px 10px #0000000a;transition:border-color .15s,box-shadow .15s}
+.sbar input:focus{outline:0;border-color:var(--cy);box-shadow:0 0 0 4px color-mix(in srgb,var(--cy) 22%,transparent)}
+.sbar input::-webkit-search-cancel-button{display:none}
+.sbar .cx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--bg);color:var(--mt);display:none;place-items:center}
+.sbar .cx.on{display:grid}
+.rc{margin:-4px 2px 12px;font-size:13px;color:var(--mt)}
+.hero2{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px 18px;margin-bottom:16px;color:#fff;background:linear-gradient(125deg,#01AEF2 0%,#7a52e0 55%,#EF018D 100%);box-shadow:0 10px 30px color-mix(in srgb,var(--pr) 28%,transparent)}
+.hero2::before,.hero2::after{content:"";position:absolute;border-radius:50%;background:#ffffff1f;pointer-events:none}
+.hero2::before{width:200px;height:200px;right:-60px;top:-80px}.hero2::after{width:140px;height:140px;left:-40px;bottom:-70px;background:#FDF20233}
+.hero2 .hx{position:relative;max-width:640px}
+.hero2 .ey{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#ffffff2b;padding:4px 12px;border-radius:999px;margin-bottom:10px}
+.hero2 h1{margin:0;font-size:clamp(22px,4.2vw,34px);line-height:1.18;letter-spacing:-.01em}
+.hero2 p{margin:8px 0 0;font-size:15px;opacity:.95}
+.stp{position:relative;list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stp li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:#ffffff26;border:1px solid #ffffff40;border-radius:16px;padding:12px 8px;backdrop-filter:blur(4px)}
+.stp i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#fff;color:var(--pr);display:grid;place-items:center;font-weight:800;font-size:14px}
+.stp b{font-size:14px;line-height:1.2}.stp small{display:none;font-size:12.5px;opacity:.92;line-height:1.3}
+@media(min-width:620px){.stp li{flex-direction:row;text-align:left;padding:12px 14px;gap:12px}.stp small{display:block}.stp div{min-width:0}}
+.rht{margin:22px 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rh{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;border:1px solid var(--ln);border-radius:14px;background:var(--bg)}
+.rh>span:first-child{flex:1;min-width:0}.rh b{display:block;font-size:14px}.rh small{color:var(--mt);font-size:12.5px}
+.rh .badge{font-size:11.5px}
+.ro{background:var(--bg)!important;color:var(--tx);cursor:not-allowed;border-style:dashed!important}
 </style>
 </head>
 <body>
@@ -126,13 +213,20 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
       <polyline data-c="l" points="221.8,61.9 221.8,243.4 83.2,243.4"/>
     </svg><div class="ldn" aria-hidden="true"><div><span>K</span><span>I</span><span>Y</span><span>A</span></div><div><span>P</span><span>R</span><span>I</span><span>N</span><span>T</span><span>I</span><span>N</span><span>G</span></div></div><i></i></div>
 <header><div class="hi">
-  <div class="br"><img src="icons/icon-192.png" alt=""><div><b id="tn">KIYA PRINTING</b><small id="tt">Pesan Online</small></div></div>
-  <div class="sr"><svg class="sv" viewBox="0 0 24 24"><path d="M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z"/></svg><input id="q" type="search" placeholder="Cari produk…" aria-label="Cari produk" oninput="Q=this.value;draw()"></div>
-  <button class="cbtn" onclick="openCart()" aria-label="Keranjang"><svg class="sv" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg><span>Keranjang</span><b id="cc" hidden></b></button>
+  <button class="br" onclick="openAcc()" aria-label="Masuk atau lihat riwayat pesanan"><img src="icons/icon-192.png" alt=""><span class="dot" id="ad"></span><div><b id="tn">KIYA PRINTING</b><small id="tt">Ketuk untuk masuk</small></div></button>
+  <div class="hg">
+    <button class="hb" id="snd" onclick="sndT(this)" aria-label="Matikan suara" title="Suara aktif"><svg class="sv" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+    <button class="hb" onclick="shareApp()" aria-label="Bagikan aplikasi"><svg class="sv" viewBox="0 0 24 24"><path d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+    <button class="hb" onclick="openIntro()" aria-label="Cara pesan"><svg class="sv" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
+    <button class="cbtn" onclick="openCart()" aria-label="Keranjang"><svg class="sv" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg><span>Keranjang</span><b id="cc" hidden></b></button>
+  </div>
 </div></header>
 <main>
-  <div class="hero"><div><h1>Pilih produk, hitung harga, pesan</h1><p>Harga langsung terhitung. Tim kami konfirmasi sebelum produksi.</p></div>
-  <div class="steps"><span><i>1</i>Pilih produk</span><span><i>2</i>Isi ukuran</span><span><i>3</i>Kirim pesanan</span></div></div>
+  <div class="sbar"><svg class="sv" viewBox="0 0 24 24"><path d="M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z"/></svg><input id="q" type="search" placeholder="Cari produk, mis. spanduk…" aria-label="Cari produk" autocomplete="off" oninput="Q=this.value;draw()"><button class="cx" id="qx" aria-label="Hapus pencarian" onclick="Q='';$('#q').value='';draw();$('#q').focus()"><svg class="sv" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+  <div id="bn"></div>
+  <section class="hero2"><div class="hx"><span class="ey">Pesan Produk</span><h1>Pilih Produk, Hitung Harga, Pesan</h1><p>Harga langsung terhitung. Tim kami konfirmasi lewat WhatsApp sebelum produksi.</p></div>
+  <ol class="stp"><li><i>1</i><div><b>Pilih Produk</b><small>Temukan cetakan yang Anda butuhkan.</small></div></li><li><i>2</i><div><b>Isi Ukuran</b><small>Atur ukuran, jumlah, dan finishing.</small></div></li><li><i>3</i><div><b>Kirim Pesanan</b><small>Cukup nama dan nomor WhatsApp.</small></div></li></ol></section>
+  <div class="rc" id="rc" role="status"></div>
   <div class="chips" id="ch"></div>
   <div class="grid" id="gr"></div><div id="st"></div>
 </main>
@@ -140,103 +234,480 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
 <div class="fbar" id="cb"><button onclick="openCart()"><span id="cn"></span><span id="ct"></span></button></div>
 <button class="wa" id="wa" aria-label="Tanya via WhatsApp" onclick="chat()"><svg class="sv" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg></button>
 <div class="sheet" id="sh" onclick="if(event.target===this)cl()"><div class="sb" id="sb" role="dialog" aria-modal="true"></div></div>
+<div class="ts" id="ts" role="status"></div>
+<script>
+/* ===== Suara antarmuka (disintesis, tanpa file audio) ===== */
+(function () {
+  var AC = null, ON = true, last = 0, lastKey = 0;
+  try { ON = localStorage.getItem('kp_snd') !== '0'; } catch (e) {}
+  function ctx() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } }
+    if (AC.state === 'suspended') AC.resume().catch(function () {});
+    return AC;
+  }
+  function tone(f, d, type, v, to, at) {
+    var c = ctx(); if (!c) return;
+    var t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.12, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.03);
+  }
+  var S = {
+    tap: function () { tone(520, 0.06, 'sine', 0.10, 380); },
+    nav: function () { tone(640, 0.05, 'triangle', 0.09); tone(820, 0.05, 'triangle', 0.07, 0, 0.04); },
+    primary: function () { tone(440, 0.08, 'sine', 0.12); tone(660, 0.11, 'sine', 0.12, 0, 0.07); },
+    pop: function () { tone(300, 0.08, 'sine', 0.12, 640); },
+    close: function () { tone(420, 0.09, 'sine', 0.10, 250); },
+    warn: function () { tone(230, 0.12, 'square', 0.05, 160); },
+    plus: function () { tone(700, 0.05, 'sine', 0.10, 860); },
+    minus: function () { tone(560, 0.05, 'sine', 0.10, 430); },
+    on: function () { tone(660, 0.06, 'sine', 0.10); tone(880, 0.08, 'sine', 0.10, 0, 0.05); },
+    off: function () { tone(660, 0.06, 'sine', 0.10); tone(440, 0.08, 'sine', 0.10, 0, 0.05); },
+    focus: function () { tone(900, 0.03, 'sine', 0.04); },
+    key: function () { tone(1250, 0.02, 'triangle', 0.035); },
+    ok: function () { tone(523, 0.10, 'sine', 0.12); tone(659, 0.10, 'sine', 0.12, 0, 0.09); tone(784, 0.18, 'sine', 0.12, 0, 0.18); },
+    err: function () { tone(220, 0.22, 'sawtooth', 0.06, 120); },
+    order: function () {               // dering "ding-dong" untuk pesanan masuk
+      tone(988, 0.55, 'sine', 0.2); tone(1976, 0.35, 'sine', 0.05);
+      tone(784, 0.8, 'sine', 0.2, 0, 0.28); tone(1568, 0.5, 'sine', 0.05, 0, 0.28);
+    }
+  };
+  function play(n) {
+    if (!ON || !S[n]) return;
+    var now = Date.now(); if (now - last < 25 && n !== 'order' && n !== 'ok' && n !== 'err') return; last = now;
+    try { S[n](); } catch (e) {}
+  }
+  var ICON_ON = '<svg class="sv" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  var ICON_OFF = '<svg class="sv" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>';
+  window.kpSound = {
+    play: play, on: function () { return ON; }, icon: function () { return ON ? ICON_ON : ICON_OFF; },
+    toggle: function () { ON = !ON; try { localStorage.setItem('kp_snd', ON ? '1' : '0'); } catch (e) {} if (ON) S.on(); return ON; }
+  };
+  window.sndT = function (b) {
+    var on = kpSound.toggle(); b.innerHTML = kpSound.icon();
+    b.setAttribute('aria-label', on ? 'Matikan suara' : 'Nyalakan suara'); b.setAttribute('title', on ? 'Suara aktif' : 'Suara mati');
+  };
+
+  /* Pilih suara menurut jenis elemen */
+  var RULES = [
+    ['.x,.cx,[aria-label="Tutup"],.close,[data-snd=close]', 'close'],
+    ['.rm,.btn.d,[data-snd=warn]', 'warn'],
+    ['.sp button', function (t) { return /^\s*[−-]\s*$/.test(t.textContent) ? 'minus' : 'plus'; }],
+    ['.nv,.tabs button,.seg button,.chip,.br,.hb,.ic,.bs,.mn button', 'nav'],
+    ['.btn:not(.o),.fbar button,.cbtn,.lgb,.k:not(.o)', 'primary'],
+    ['.fab,.pc,.wa,.oc,.rh,.nwi', 'pop']
+  ];
+  function pick(t) {
+    for (var i = 0; i < RULES.length; i++) if (t.matches(RULES[i][0])) return typeof RULES[i][1] === 'function' ? RULES[i][1](t) : RULES[i][1];
+    return 'tap';
+  }
+  var INTER = 'button,a[href],[onclick],summary,[role=button],.pc,.chip,.nv,.btn';
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest(INTER); if (!t) return;
+    if (t.disabled || t.getAttribute('aria-disabled') === 'true' || t.matches('label.ck')) return;
+    play(pick(t));
+  }, true);
+  document.addEventListener('focusin', function (e) {
+    var t = e.target; if (!t.matches || !t.matches('input,textarea,select')) return;
+    if (/^(checkbox|radio|hidden|button|submit|file|range)$/.test(t.type)) return; play('focus');
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t.matches || !t.matches('input,textarea') || /^(checkbox|radio|range|file)$/.test(t.type)) return;
+    var n = Date.now(); if (n - lastKey < 70) return; lastKey = n; play('key');
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.matches) return;
+    if (t.matches('input[type=checkbox],input[type=radio]')) play(t.checked ? 'on' : 'off');
+    else if (t.matches('select')) play('tap'); else if (t.matches('input[type=file]')) play('pop');
+  });
+  /* Buka kunci audio pada sentuhan pertama (aturan autoplay browser) */
+  var unlock = function () { ctx(); document.removeEventListener('pointerdown', unlock, true); document.removeEventListener('keydown', unlock, true); };
+  document.addEventListener('pointerdown', unlock, true); document.addEventListener('keydown', unlock, true);
+  /* Pesan galat / info status yang muncul otomatis */
+  function watch() {
+    if (!window.MutationObserver || !document.body) return;
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        if (t && t.closest && t.closest('.err') && (t.textContent || '').trim() && m.type !== 'attributes') play('err');
+        [].forEach.call(m.addedNodes || [], function (n) {
+          if (n.nodeType !== 1 || !n.classList || !n.classList.contains('idb')) return;
+          if (n.classList.contains('ok')) play('ok'); else if (n.classList.contains('er') || n.classList.contains('wn')) play('err');
+        });
+      });
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
+  if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
+})();
+
+</script>
+<script>
+/* ===== Bagikan aplikasi: gambar kartu + QR (tanpa pustaka luar) ===== */
+(function () {
+  /* --- Encoder QR (mode byte, koreksi M, versi 1-6) --- */
+  var EXP = [], LOG = [];
+  (function () { var x = 1; for (var i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 285; } for (i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; })();
+  function mul(a, b) { return a && b ? EXP[LOG[a] + LOG[b]] : 0; }
+  function gen(d) { var p = [1]; for (var i = 0; i < d; i++) { var q = []; for (var j = 0; j <= p.length; j++) q[j] = 0; for (j = 0; j < p.length; j++) { q[j] ^= p[j]; q[j + 1] ^= mul(p[j], EXP[i]); } p = q; } return p; }
+  function rem(data, g) { var d = g.length - 1, r = []; for (var i = 0; i < d; i++) r[i] = 0; data.forEach(function (b) { var f = b ^ r[0]; r.shift(); r.push(0); if (f) for (var k = 0; k < d; k++) r[k] ^= mul(g[k + 1], f); }); return r; }
+  var VT = [null, [10, 1, 16], [16, 1, 28], [26, 1, 44], [18, 2, 32], [24, 2, 43], [16, 4, 27]]; // [EC/blok, jumlah blok, data/blok]
+  var AL = [0, 0, 18, 22, 26, 30, 34];
+  function qr(text) {
+    var bytes = unescape(encodeURIComponent(text)).split('').map(function (c) { return c.charCodeAt(0); });
+    var v = 1; while (v <= 6 && bytes.length > VT[v][1] * VT[v][2] - 2) v++;
+    if (v > 6) throw new Error('teks terlalu panjang');
+    var t = VT[v], cap = t[1] * t[2], bits = [];
+    function put(val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+    put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+    put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    var cw = []; for (var i = 0; i < bits.length; i += 8) { var x = 0; for (var j = 0; j < 8; j++) x = x << 1 | bits[i + j]; cw.push(x); }
+    for (var pad = 0; cw.length < cap; pad++) cw.push(pad % 2 ? 0x11 : 0xEC);
+    var g = gen(t[0]), blocks = [], ecs = [];
+    for (i = 0; i < t[1]; i++) { var d = cw.slice(i * t[2], (i + 1) * t[2]); blocks.push(d); ecs.push(rem(d, g)); }
+    var all = []; for (i = 0; i < t[2]; i++) blocks.forEach(function (b) { all.push(b[i]); });
+    for (i = 0; i < t[0]; i++) ecs.forEach(function (e) { all.push(e[i]); });
+    var n = 17 + 4 * v, m = [], fn = [];
+    for (i = 0; i < n; i++) { m.push([]); fn.push([]); for (j = 0; j < n; j++) { m[i].push(false); fn[i].push(false); } }
+    function sf(x, y, d) { m[y][x] = d; fn[y][x] = true; }
+    for (i = 0; i < n; i++) { sf(6, i, i % 2 === 0); sf(i, 6, i % 2 === 0); }
+    [[3, 3], [n - 4, 3], [3, n - 4]].forEach(function (c) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var xx = c[0] + dx, yy = c[1] + dy; if (xx >= 0 && xx < n && yy >= 0 && yy < n) { var ds = Math.max(Math.abs(dx), Math.abs(dy)); sf(xx, yy, ds !== 2 && ds !== 4); } }
+    });
+    if (v >= 2) { var a = AL[v]; for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) sf(a + dx, a + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    function fmt(mask) {
+      var data = 0 << 3 | mask, r = data; for (var k = 0; k < 10; k++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var b = ((data << 10) | r) ^ 0x5412; function bit(k) { return ((b >>> k) & 1) !== 0; }
+      for (k = 0; k <= 5; k++) sf(8, k, bit(k)); sf(8, 7, bit(6)); sf(8, 8, bit(7)); sf(7, 8, bit(8)); for (k = 9; k < 15; k++) sf(14 - k, 8, bit(k));
+      for (k = 0; k < 8; k++) sf(n - 1 - k, 8, bit(k)); for (k = 8; k < 15; k++) sf(8, n - 15 + k, bit(k)); sf(8, n - 8, true);
+    }
+    fmt(0);
+    var idx = 0, total = all.length * 8;
+    for (var right = n - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < n; vert++) for (j = 0; j < 2; j++) {
+        var x2 = right - j, up = ((right + 1) & 2) === 0, y2 = up ? n - 1 - vert : vert;
+        if (!fn[y2][x2] && idx < total) { m[y2][x2] = ((all[idx >>> 3] >>> (7 - (idx & 7))) & 1) !== 0; idx++; }
+      }
+    }
+    var MF = [function (x, y) { return (x + y) % 2 === 0; }, function (x, y) { return y % 2 === 0; }, function (x, y) { return x % 3 === 0; }, function (x, y) { return (x + y) % 3 === 0; },
+      function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; }, function (x, y) { return x * y % 2 + x * y % 3 === 0; },
+      function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; }, function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; }];
+    function apply(k) { for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (!fn[y][x] && MF[k](x, y)) m[y][x] = !m[y][x]; }
+    function pen() {
+      var p = 0, y, x, run, dark = 0;
+      for (var pass = 0; pass < 2; pass++) for (y = 0; y < n; y++) { run = 1; for (x = 1; x < n; x++) { var c = pass ? m[x][y] : m[y][x], pv = pass ? m[x - 1][y] : m[y][x - 1]; if (c === pv) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+      for (y = 0; y < n - 1; y++) for (x = 0; x < n - 1; x++) if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+      for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (m[y][x]) dark++;
+      return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+    }
+    var best = 0, bp = 1e9;
+    for (var k = 0; k < 8; k++) { apply(k); fmt(k); var pp = pen(); if (pp < bp) { bp = pp; best = k; } apply(k); }
+    apply(best); fmt(best);
+    return m;
+  }
+  window.kpQR = qr;
+
+  /* --- Kartu gambar --- */
+  var LOGO = [['#FDF202', 'M167.5,56.6c2.1,0,3.4,2.4,2.1,4.2v0l-56.9,73.7c-1.5,2-4.7,0.9-4.7-1.6V59.3c0-1.4,1.2-2.6,2.6-2.6H167.5z'],
+    ['#EF018D', 'M214.6,72.1v145.3c0,1.7-2.2,2.3-3.1,0.9l-27.9-45l-2.5-4.1L160,135l-0.6-1c-0.4-0.6-0.3-1.4,0.1-2L211.7,71C212.7,69.9,214.6,70.6,214.6,72.1z'],
+    ['#01AEF2', 'M171.2,235.3h-59.6c-1.5,0-2.8-1.3-2.8-2.8v-28c0-1.5,1.3-2.8,2.8-2.8h45.3c1,0,2,0.6,2.5,1.5l14.3,28C174.7,233.1,173.3,235.3,171.2,235.3z'],
+    ['#020001', 'M105,207.5v25.1c0,1.4-1.2,2.6-2.6,2.6H80.8c-0.9,0-1.7,0-2.6,0c0-0.9,0-1.7,0-2.6V59.3c0-0.9,0-1.7,0-2.6c0.9,0,1.8,0,2.6,0h20.7c1.4,0,2.6,1.2,2.6,2.6v85c0,0.6-0.2,1.2-0.6,1.6l-4.1,5.2l-2.2,2.8l-4.3,5.5l-7.4,9.2l-0.3,0.4l0,0l-0.9,1.2l-0.2,0.2l1.1,1.9l0.2,0.4l1.1,1.8l0.7,1.1l2.4,4.2l3.6,6.2l1.5,2.7l0.2,0.4l1.7,3l1.1,1.9l1.3,2.3l5.6,9.7C104.9,206.6,105,207,105,207.5z'],
+    ['#020001', 'M136.2,155.2l-5,6.3c-3.1,3.9-0.3,9.5,4.6,9.5h0c4.2,0,6.9-4.5,4.9-8.2c-1.1-2.1-1-4.7,0.5-6.5l10-12.6c2.6-3.2,7.6-2.9,9.7,0.7l15.4,26.6l2.4,4.1c12,20.1,24,40.2,35.9,60.3c-9.6-0.1-19.2-0.1-28.7-0.2c-2.1,0-4-1.1-5.1-2.9l-18.2-31.6c-1.1-1.8-3-2.9-5.1-2.9H105l0-0.1l-3.4-5.8l-4.6-8c-2-3.4-3.9-6.9-6-10.3c-0.5-0.8-1-1.7-1.5-2.5c-0.1-0.1-0.1-0.3,0-0.4c0.4-0.5,1.7-2.1,1.7-2.1c2.6-3.3,9.8-12.3,12.4-15.6c0,0,0,0,0,0l0.4-0.5v0l0.8-1l4.3-5.4l0.1-0.1l63-79.1l0,0l6.3-7.9c1.1-1.4,2.8-2.2,4.6-2.2h31.4v0l-60.5,76v0L136.2,155.2z']];
+  var FF = '"Segoe UI",system-ui,-apple-system,Roboto,sans-serif';
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function fit(c, t, w, size, wt) { do { c.font = wt + ' ' + size + 'px ' + FF; size -= 2; } while (c.measureText(t).width > w && size > 24); }
+  function card(o) {
+    var W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
+    var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#01AEF2'); g.addColorStop(0.55, '#8a4fd8'); g.addColorStop(1, '#EF018D'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.12)'; [[110, 90, 230], [1010, 330, 170], [60, 1180, 200], [980, 1230, 260]].forEach(function (a) { c.beginPath(); c.arc(a[0], a[1], a[2], 0, 7); c.fill(); });
+    c.fillStyle = '#FDF202'; c.beginPath(); c.moveTo(W, 1140); c.lineTo(W, H); c.lineTo(820, H); c.closePath(); c.globalAlpha = .9; c.fill(); c.globalAlpha = 1;
+    c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 70; c.shadowOffsetY = 26; c.fillStyle = '#fff'; rr(c, 70, 100, 940, 1120, 60); c.fill(); c.restore();
+    c.save(); rr(c, 70, 100, 940, 1120, 60); c.clip(); ['#01AEF2', '#EF018D', '#FDF202'].forEach(function (k, i) { c.fillStyle = k; c.fillRect(70 + i * 313.4, 100, 313.4, 18); }); c.restore();
+    c.save(); c.translate(540 - 95, 170); c.scale(1.2, 1.2); c.translate(-70, -50);
+    LOGO.forEach(function (l) { c.fillStyle = l[0]; c.fill(new Path2D(l[1])); });
+    c.strokeStyle = '#020001'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+    [[217.4, 57.6, 217.4, 239, 78.8, 239], [219.6, 59.8, 219.6, 241.2, 81, 241.2], [221.8, 61.9, 221.8, 243.4, 83.2, 243.4]].forEach(function (p) { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.stroke(); });
+    c.restore();
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = '#15171c'; fit(c, String(o.nama).toUpperCase(), 820, 78, 800); c.fillText(String(o.nama).toUpperCase(), 540, 540);
+    if (o.tag) { c.fillStyle = '#6b7280'; fit(c, o.tag, 820, 34, 600); c.fillText(o.tag, 540, 592); }
+    if (o.sub) {
+      c.font = '700 30px ' + FF; var tw = c.measureText(o.sub).width + 64; rr(c, 540 - tw / 2, 626, tw, 62, 31);
+      c.fillStyle = 'rgba(239,1,141,.10)'; c.fill(); c.fillStyle = '#d4007f'; c.fillText(o.sub, 540, 668);
+    }
+    var q = qr(o.url), n = q.length, mp = Math.floor(400 / (n + 4)), tot = mp * (n + 4), x0 = (W - tot) / 2, y0 = 752;
+    rr(c, x0 - 22, y0 - 22, tot + 44, tot + 44, 36); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#e4e7ec'; c.stroke();
+    c.fillStyle = '#000'; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q[y][x]) c.fillRect(x0 + (x + 2) * mp, y0 + (y + 2) * mp, mp, mp);
+    c.fillStyle = '#15171c'; c.font = '700 32px ' + FF; c.fillText('Pindai untuk membuka', 540, y0 + tot + 82);
+    if (o.foot) { c.fillStyle = '#fff'; c.font = '700 36px ' + FF; c.fillText(o.foot, 540, 1292); }
+    return cv;
+  }
+
+  /* --- Lembar pratinjau --- */
+  var CSS = '#kps{position:fixed;inset:0;z-index:100000;background:#000a;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+    '#kps .b{background:var(--sf,#fff);color:var(--tx,#15171c);width:100%;max-width:440px;max-height:96dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:kpsu .28s}' +
+    '@media(min-width:600px){#kps{align-items:center;padding:20px}#kps .b{border-radius:22px}}' +
+    '@keyframes kpsu{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}' +
+    '#kps h3{margin:0;font-size:17px}#kps .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}' +
+    '#kps .x{border:0;background:var(--bg,#f5f6fa);color:var(--mt,#6b7280);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}' +
+    '#kps .im{display:block;width:100%;max-width:300px;margin:0 auto 14px;border-radius:16px;box-shadow:0 10px 30px #0003;aspect-ratio:4/5;background:var(--bg,#f5f6fa)}' +
+    '#kps .bt{display:flex;flex-direction:column;gap:8px}#kps button.k{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;cursor:pointer;background:var(--pr,#EF018D);color:#fff}' +
+    '#kps button.k.o{background:none;border:1px solid var(--ln,#e4e7ec);color:var(--tx,#15171c)}#kps .m{text-align:center;color:var(--mt,#6b7280);font-size:13px;min-height:18px;margin-top:8px}';
+  window.kpShare = function (o) {
+    var old = document.getElementById('kps'); if (old) old.remove();
+    if (!document.getElementById('kps-css')) { var st = document.createElement('style'); st.id = 'kps-css'; st.textContent = CSS; document.head.appendChild(st); }
+    var el = document.createElement('div'); el.id = 'kps';
+    el.innerHTML = '<div class="b" role="dialog" aria-modal="true" aria-label="Bagikan"><div class="h"><h3>Bagikan ' + String(o.nama).replace(/[<>&]/g, '') + '</h3><button class="x" aria-label="Tutup">✕</button></div><img class="im" alt="Kartu bagikan"><div class="bt"></div><div class="m"></div></div>';
+    document.body.appendChild(el);
+    var im = el.querySelector('.im'), bt = el.querySelector('.bt'), ms = el.querySelector('.m');
+    function close() { el.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    el.querySelector('.x').onclick = close; el.onclick = function (e) { if (e.target === el) close(); }; document.addEventListener('keydown', esc);
+    function note(t) { ms.textContent = t; }
+    var cv; try { cv = card(o); } catch (e) { note('Gambar gagal dibuat.'); return; }
+    cv.toBlob(function (blob) {
+      if (!blob) return note('Gambar gagal dibuat.');
+      var url = URL.createObjectURL(blob), fname = String(o.nama).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', file;
+      try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) {}
+      im.src = url;
+      function btn(t, f, ol) { var b = document.createElement('button'); b.className = 'k' + (ol ? ' o' : ''); b.textContent = t; b.onclick = f; bt.appendChild(b); }
+      var text = o.nama + (o.tag ? ' · ' + o.tag : '') + '\n' + o.url;
+      if (navigator.share) btn('Bagikan', function () {
+        var d = { title: o.nama, text: text };
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) d.files = [file]; else d.url = o.url;
+        navigator.share(d).catch(function () {});
+      });
+      btn('Unduh gambar', function () { var a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); note('Gambar diunduh.'); }, !!navigator.share);
+      btn('Salin tautan', function () {
+        function ok() { note('Tautan disalin.'); }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.url).then(ok, function () { prompt('Salin tautan:', o.url); });
+        else prompt('Salin tautan:', o.url);
+      }, true);
+    }, 'image/png');
+  };
+})();
+
+</script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbxyFyEVSwsyTBCiHeOwAGUENFmm10M5QwfPvBPmjfHUQMPYlGz5wNePglmhwlSVmK0h/exec';
-var C={produk:[],fin:[],toko:{}},CART=[],cur=null,Q='',F='all',loaded=false,failed=false;
+var C={produk:[],fin:[],toko:{}},CART=[],cur=null,Q='',F='all',loaded=false,failed=false,SESS=null,idT=null,idSeq=0;
 var $=function(s){return document.querySelector(s)},num=function(v){v=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(v)?v:0};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var rp=function(n){return 'Rp '+Math.round(n).toLocaleString('id-ID')};
-var OU={m2:'m²',lembar:'lembar',tetap:'pcs'},TN={m2:'Per ukuran (m²)',lembar:'Per lembar',tetap:'Paket'};
-var IC={img:'<svg class="sv" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21"/></svg>',
-x:'<svg class="sv" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',ok:'<svg class="sv" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
-warn:'<svg class="sv" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>'};
+var OU={m2:'m²',lembar:'lembar',tetap:'pcs'},TN={m2:'Per Ukuran (m²)',lembar:'Per Lembar',tetap:'Paket'};
+var P=function(d){return '<svg class="sv" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'};
+var IC={img:P('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21'),x:P('M18 6L6 18M6 6l12 12'),ok:P('M20 6L9 17l-5-5'),
+warn:P('M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01'),info:P('M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01'),
+user:P('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),arr:P('M9 18l6-6-6-6')};
 try{CART=JSON.parse(localStorage.getItem('kp_cart')||'[]')}catch(e){}
+try{SESS=JSON.parse(localStorage.getItem('kp_cust')||'null')}catch(e){}
 function saveCart(){try{localStorage.setItem('kp_cart',JSON.stringify(CART))}catch(e){}}
+function setSess(o){SESS=o;try{localStorage.setItem('kp_cust',JSON.stringify(o))}catch(e){}updateAcc()}
+function clearSess(){SESS=null;try{localStorage.removeItem('kp_cust')}catch(e){}updateAcc()}
+function updateAcc(){var f=SESS?String(SESS.nama||'').split(' ')[0]:'';$('#tt').textContent=SESS?'Halo, '+f:'Ketuk untuk masuk';$('#tt').className=SESS?'on':'';$('#ad').className='dot'+(SESS?' on':'')}
+function toast(t){kpSound.play('ok');var e=$('#ts');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},3200)}
+function api(b){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function normTel(t){var d=String(t||'').replace(/\D/g,'');if(d.indexOf('62')===0)d=d.slice(2);else if(d.charAt(0)==='0')d=d.slice(1);return /^8\d{7,12}$/.test(d)?'62'+d:''}
 function ceilTo(v,s){return s>0?Math.ceil(v/s-1e-9)*s:v}
 function price(pr,it){
-  var q=Math.max(0,num(it.q)),r={luas:0,out:0,sub:0,err:''},base=0,fc=0;
+  var q=Math.max(0,Math.floor(num(it.q))),r={luas:0,out:0,sat:0,sub:0,err:''},base=0,fc=0;
   if(pr.tipe==='m2'){var pm=num(it.p)/100,lm=num(it.l)/100;
     if(!(pm>0&&lm>0))r.err='Isi panjang dan lebar.';
-    if(pr.maxP&&pm>pr.maxP+1e-9)r.err='Panjang maksimal '+pr.maxP+' m.';
-    if(pr.maxL&&lm>pr.maxL+1e-9)r.err='Lebar maksimal '+pr.maxL+' m.';
-    r.luas=Math.round(Math.max(ceilTo(pm,pr.step)*ceilTo(lm,pr.step),pr.minLuas)*1e4)/1e4;base=pr.hU*r.luas*q;r.out=r.luas*q;
-  }else if(pr.tipe==='lembar'){var t=pr.tier.slice().sort(function(a,b){return b.min-a.min}),tr=t.filter(function(x){return q>=x.min})[0]||t[t.length-1]||{hU:0};base=tr.hU*q;r.out=q}
-  else{base=pr.hU*q;r.out=q}
+    else if(pr.maxP&&pm>pr.maxP+1e-9)r.err='Panjang maksimal '+pr.maxP+' m.';
+    else if(pr.maxL&&lm>pr.maxL+1e-9)r.err='Lebar maksimal '+pr.maxL+' m.';
+    r.luas=Math.round(Math.max(ceilTo(pm,pr.step)*ceilTo(lm,pr.step),pr.minLuas)*1e4)/1e4;r.sat=pr.hU;base=pr.hU*r.luas*q;r.out=r.luas*q;
+  }else if(pr.tipe==='lembar'){var t=pr.tier.slice().sort(function(a,b){return b.min-a.min}),tr=t.filter(function(x){return q>=x.min})[0]||t[t.length-1]||{hU:0};r.sat=tr.hU;base=tr.hU*q;r.out=q}
+  else{r.sat=pr.hU;base=pr.hU*q;r.out=q}
   if(!(q>0))r.err=r.err||'Jumlah harus lebih dari 0.';
-  if(pr.minQ&&q<pr.minQ)r.err='Minimal pesan '+pr.minQ+' '+OU[pr.tipe]+'.';
+  if(!r.err&&pr.minQ&&q<pr.minQ)r.err='Minimal pesan '+pr.minQ+' '+OU[pr.tipe]+'.';
   (it.fin||[]).forEach(function(id){var f=C.fin.filter(function(x){return x.id===id})[0];if(!f)return;fc+=f.sat==='m2'?f.h*r.out:f.sat==='order'?f.h:f.h*q});
   r.sub=ceilTo(base+fc,pr.bulat);return r}
 var from=function(p){var v=p.tipe==='lembar'?Math.min.apply(null,p.tier.map(function(t){return t.hU}).concat([1e12])):p.hU;return '<small>mulai</small> '+rp(v)+' <small>/ '+OU[p.tipe]+'</small>'};
 function bg(p){return p.img?'background-image:url(\''+esc(p.img)+'\')':''}
 function draw(){
-  var types=[];C.produk.forEach(function(p){if(types.indexOf(p.tipe)<0)types.push(p.tipe)});
-  $('#ch').innerHTML=types.length>1?['all'].concat(types).map(function(t){return '<button class="chip'+(F===t?' on':'')+'" onclick="F=\''+t+'\';draw()">'+(t==='all'?'Semua':TN[t])+'</button>'}).join(''):'';
+  var types=[],cnt={};C.produk.forEach(function(p){cnt[p.tipe]=(cnt[p.tipe]||0)+1;if(types.indexOf(p.tipe)<0)types.push(p.tipe)});
+  $('#ch').innerHTML=types.length>1?['all'].concat(types).map(function(t){return '<button class="chip'+(F===t?' on':'')+'" onclick="F=\''+t+'\';draw()">'+(t==='all'?'Semua':TN[t])+'<small>'+(t==='all'?C.produk.length:cnt[t])+'</small></button>'}).join(''):'';
+  var tk=C.toko||{};$('#bn').innerHTML=(tk.buka===false?'<div class="bn cl">'+IC.warn+'<div>'+esc(tk.tutup||'Toko sedang tutup. Anda tetap bisa melihat produk.')+'</div></div>':'')+(tk.banner?'<div class="bn">'+IC.info+'<div>'+esc(tk.banner)+'</div></div>':'');
   var q=Q.trim().toLowerCase(),L=C.produk.map(function(p,i){return{p:p,i:i}}).sort(function(a,b){return(a.p.habis?1:0)-(b.p.habis?1:0)}).filter(function(x){return(F==='all'||x.p.tipe===F)&&(!q||(x.p.n+' '+x.p.desc).toLowerCase().indexOf(q)>=0)});
-  $('#gr').innerHTML=L.map(function(x,k){var p=x.p;return '<button class="pc'+(p.habis?' out':'')+'" style="animation-delay:'+Math.min(k,12)*40+'ms" onclick="openP('+x.i+')"><div class="im" style="'+bg(p)+'">'+(p.img?'':IC.img)+(p.habis?'<span class="sold">Habis</span>':'')+'</div><div class="b"><b>'+esc(p.n)+'</b><span class="tp">'+TN[p.tipe]+'</span><div class="pr">'+from(p)+'</div></div></button>'}).join('');
-  $('#st').innerHTML=L.length?'':failed&&!C.produk.length?'<div class="state">'+IC.warn+'<div>Produk belum bisa dimuat. Periksa koneksi Anda.</div><button onclick="load()">Coba lagi</button></div>'
-    :'<div class="state">'+IC.img+'<div>'+(C.produk.length?'Tidak ada produk yang cocok.':'Belum ada produk tersedia.')+'</div></div>';
+  if(!loaded&&!C.produk.length&&!failed)$('#gr').innerHTML=new Array(8).join('<div class="sk"><i></i><b></b><b></b></div>').replace(/^/,'<div class="sk"><i></i><b></b><b></b></div>');
+  else $('#gr').innerHTML=L.map(function(x,k){var p=x.p;return '<button class="pc'+(p.habis?' out':'')+'" style="animation-delay:'+Math.min(k,12)*40+'ms" onclick="openP('+x.i+')"><div class="im" style="'+bg(p)+'">'+(p.img?'':IC.img)+(p.habis?'<span class="sold">Habis</span>':'')+'</div>'+(p.label&&!p.habis?'<span class="lb">'+esc(p.label)+'</span>':'')+'<div class="b"><b>'+esc(p.n)+'</b><span class="tp">'+TN[p.tipe]+'</span><div class="pr">'+from(p)+'</div><span class="go">'+(p.habis?'Lihat Detail':'Hitung &amp; Pesan')+IC.arr.replace('class="sv"','class="sv" style="width:15px;height:15px"')+'</span></div></button>'}).join('');
+  $('#st').innerHTML=(!loaded&&!failed&&!C.produk.length)?'':L.length?'':failed&&!C.produk.length?'<div class="state">'+IC.warn+'<div>Produk belum bisa dimuat. Periksa koneksi Anda.</div><button onclick="load()">Coba lagi</button></div>'
+    :'<div class="state">'+IC.img+'<div>'+(C.produk.length?'Tidak ada produk yang cocok dengan “'+esc(Q)+'”.':'Belum ada produk tersedia.')+'</div></div>';
+  $('#qx').classList.toggle('on',!!Q);$('#rc').textContent=Q.trim()?(L.length?L.length+' produk ditemukan':''):'';
   var n=CART.length,t=CART.reduce(function(a,c){return a+c.sub},0);
   $('#cb').classList.toggle('on',n>0);$('#cn').textContent='Keranjang · '+n+' item';$('#ct').textContent=rp(t);
   var cc=$('#cc');cc.hidden=!n;cc.textContent=n;
   $('#wa').classList.toggle('on',!!C.toko.telp);
-  $('#ft').textContent=(C.toko.nama||'KIYA PRINTING')+(C.toko.tag?' · '+C.toko.tag:'')}
-function cl(){$('#sh').classList.remove('on');document.body.style.overflow=''}
+  $('#ft').textContent=(C.toko.nama||'KIYA PRINTING')+(C.toko.tag?' · '+C.toko.tag:'');
+  if(C.toko.nama)$('#tn').textContent=C.toko.nama}
+function cl(){clearTimeout(idT);idSeq++;$('#sh').classList.remove('on');document.body.style.overflow=''}
 function show(h,wide){var b=$('#sb');b.className='sb'+(wide?' wide':'');b.innerHTML=h;$('#sh').classList.add('on');b.scrollTop=0;document.body.style.overflow='hidden'}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')cl()});
 function waNo(){return(C.toko.telp||'').replace(/\D/g,'').replace(/^0/,'62')}
-function chat(){var w=waNo();if(w)location.href='https://wa.me/'+w+'?text='+encodeURIComponent('Halo, saya mau tanya produk.')}
+function waGo(m){var w=waNo();if(w)location.href='https://wa.me/'+w+'?text='+encodeURIComponent(m)}
+function chat(){waGo('Halo, saya mau tanya produk.')}
 function hdr(t){return '<div class="sh"><h3>'+t+'</h3><button class="x" onclick="cl()" aria-label="Tutup">'+IC.x+'</button></div>'}
+
+/* ---------- Detail produk ---------- */
 function openP(i){
   var p=C.produk[i];cur={pi:i,p:100,l:100,q:p.minQ||1,fin:[],cat:'',file:''};
   var f=p.fins.map(function(id){return C.fin.filter(function(x){return x.id===id})[0]}).filter(Boolean);
   show(hdr(esc(p.n))+'<div class="bd"><div class="dg two"><div class="pic"><div class="im" style="'+bg(p)+'">'+(p.img?'':IC.img)+'</div>'+(p.desc?'<p>'+esc(p.desc)+'</p>':'')+'<p>'+TN[p.tipe]+' · '+from(p)+'</p></div><div>'
   +(p.habis?'<div class="wb">'+IC.warn+'Stok produk ini sedang habis. Hubungi kami untuk info ketersediaan.</div>':'')
   +(p.tipe==='m2'?'<div class="g2"><div><label class="l" for="ip">Panjang (cm)</label><input id="ip" type="number" inputmode="decimal" min="1" value="100" oninput="cur.p=this.value;calc()"></div><div><label class="l" for="il">Lebar (cm)</label><input id="il" type="number" inputmode="decimal" min="1" value="100" oninput="cur.l=this.value;calc()"></div></div><div class="mt" style="margin-top:6px">'+(p.maxL?'Lebar maks. '+p.maxL+' m. ':'')+(p.step?'Ukuran dibulatkan ke atas per '+p.step+' m. ':'')+(p.minLuas?'Minimal '+p.minLuas+' m².':'')+'</div>':'')
-  +'<label class="l">Jumlah ('+OU[p.tipe]+')</label><div class="sp"><button type="button" onclick="stp(-1)" aria-label="Kurangi">−</button><input id="iq" type="number" inputmode="numeric" min="1" value="'+cur.q+'" oninput="cur.q=this.value;calc()"><button type="button" onclick="stp(1)" aria-label="Tambah">+</button></div>'
+  +'<label class="l">Jumlah ('+(p.tipe==='m2'?'pcs':OU[p.tipe])+')</label><div class="sp"><button type="button" onclick="stp(-1)" aria-label="Kurangi">−</button><input id="iq" type="number" inputmode="numeric" min="1" value="'+cur.q+'" oninput="cur.q=this.value;calc()"><button type="button" onclick="stp(1)" aria-label="Tambah">+</button></div>'
   +(f.length?'<label class="l">Finishing (opsional)</label>'+f.map(function(x){return '<label class="ck"><input type="checkbox" onchange="tgF(\''+x.id+'\',this.checked)"><span>'+esc(x.n)+'</span><small>+'+rp(x.h)+' '+({pcs:'/ pcs',m2:'/ m²',order:'/ order'}[x.sat]||'')+'</small></label>'}).join(''):'')
+  +'<div class="pinfo" id="pi"></div>'
   +'<label class="l" for="ic">Catatan (opsional)</label><textarea id="ic" rows="2" oninput="cur.cat=this.value" placeholder="Warna, bahan, instruksi khusus…"></textarea>'
   +'<label class="l" for="if">Link file desain (opsional)</label><input id="if" inputmode="url" oninput="cur.file=this.value" placeholder="Tempel link Google Drive dsb.">'
+  +'<div class="mt" style="margin-top:6px">Belum punya desain? Tidak apa-apa, tim kami bisa bantu lewat WhatsApp.</div>'
   +'<div class="err" id="pe"></div></div></div></div><div class="ft"><div class="tt"><small>Perkiraan harga</small><b id="pp"></b></div><button class="btn" id="pb" onclick="addCart()">'+(p.habis?'Stok Habis':'Tambah ke Keranjang')+'</button></div>',true);calc()}
 function stp(d){var e=$('#iq'),v=Math.max(1,Math.round(num(e.value))+d);e.value=v;cur.q=v;calc()}
-function tgF(id,on){cur.fin=on?cur.fin.concat(id):cur.fin.filter(function(x){return x!==id})}
-function calc(){var r=price(C.produk[cur.pi],cur);$('#pp').textContent=r.err?'—':rp(r.sub);$('#pe').textContent=r.err;$('#pb').disabled=!!r.err||!!C.produk[cur.pi].habis}
+function tgF(id,on){cur.fin=on?cur.fin.concat(id):cur.fin.filter(function(x){return x!==id});calc()}
+function calc(){var p=C.produk[cur.pi],r=price(p,cur);$('#pp').textContent=r.err?'—':rp(r.sub);$('#pe').textContent=r.err;$('#pb').disabled=!!r.err||!!p.habis;
+  $('#pi').innerHTML=r.err?'':p.tipe==='m2'?'<span>Luas dihitung</span><b>'+(Math.round(r.luas*100)/100).toLocaleString('id-ID')+' m² × '+Math.max(1,Math.floor(num(cur.q)))+' pcs</b>':'<span>Harga satuan</span><b>'+rp(r.sat)+' / '+OU[p.tipe]+'</b>'}
 function addCart(){var p=C.produk[cur.pi],r=price(p,cur);if(r.err||p.habis)return;
-  CART.push({pid:p.id,pn:p.n,p:num(cur.p),l:num(cur.l),q:num(cur.q),fin:cur.fin.slice(),cat:cur.cat.trim(),file:cur.file.trim(),sub:r.sub,ou:OU[p.tipe],tipe:p.tipe});saveCart();draw();cl();toastC()}
-function toastC(){var b=$('.cbtn');b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:350})}
+  CART.push({pid:p.id,pn:p.n,p:num(cur.p),l:num(cur.l),q:Math.floor(num(cur.q)),fin:cur.fin.slice(),cat:cur.cat.trim(),file:cur.file.trim(),sub:r.sub,ou:OU[p.tipe],tipe:p.tipe});saveCart();draw();cl();toast('Ditambahkan ke keranjang');
+  var b=$('.cbtn');b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:350})}
+
+/* ---------- Identitas: isi nomor dulu, nama terisi otomatis bila terdaftar ---------- */
+var PRE=null;try{PRE=JSON.parse(localStorage.getItem('kp_pre')||'null')}catch(e){}
+function setPre(o){PRE=o;try{o?localStorage.setItem('kp_pre',JSON.stringify(o)):localStorage.removeItem('kp_pre')}catch(e){}}
+function idBox(cls,icon,html){return '<div class="idb '+cls+'">'+icon+'<div>'+html+'</div></div>'}
+function fillName(ni,nama,tn){ni.value=nama;ni.readOnly=true;ni.dataset.auto='1';ni.dataset.tn=tn;ni.classList.add('ro')}
+function unlockName(ni){ni.readOnly=false;ni.classList.remove('ro');ni.dataset.auto='';ni.dataset.tn=''}
+/* tid = input nomor, nid = input nama, bid = kotak keterangan */
+function cekTel(tid,nid,bid){
+  clearTimeout(idT);var box=$('#'+bid),ti=$('#'+tid),ni=$('#'+nid);if(!box||!ti||!ni)return;
+  var tn=normTel(ti.value);
+  if(ni.dataset.auto==='1'&&ni.dataset.tn!==tn){unlockName(ni);ni.value=''}      // nomor diganti: lepas nama yang terisi otomatis
+  if(!tn){box.innerHTML='';return}
+  if(SESS&&normTel(SESS.tel)===tn){fillName(ni,SESS.nama,tn);box.innerHTML=idBox('ok',IC.ok,'Masuk sebagai <b>'+esc(SESS.nama)+'</b>.');return}
+  box.innerHTML='<div class="idb">Memeriksa nomor…</div>';var my=++idSeq;
+  idT=setTimeout(function(){api({action:'cek',tel:ti.value}).then(function(j){
+    if(my!==idSeq||!$('#'+bid))return;
+    if(j.state==='terdaftar'&&j.nama){fillName(ni,j.nama,tn);$('#'+bid).innerHTML=idBox('ok',IC.ok,'Nomor terdaftar. Nama terisi otomatis: <b>'+esc(j.nama)+'</b>.')}
+    else if(j.state==='terdaftar')$('#'+bid).innerHTML=idBox('wn',IC.warn,'Nomor sudah terdaftar atas nama <b>'+esc(j.hint)+'</b>. Isi nama lengkap sesuai data terdaftar.');
+    else if(j.state==='baru')$('#'+bid).innerHTML=idBox('',IC.info,'Nomor baru. Isi nama Anda, akun dibuat otomatis setelah pesanan pertama.');
+    else $('#'+bid).innerHTML=idBox('er',IC.warn,esc(j.error||'Tidak bisa memeriksa saat ini.'));
+  }).catch(function(){if(my===idSeq&&$('#'+bid))$('#'+bid).innerHTML=''})},500)}
+
+/* ---------- Keranjang & kirim ---------- */
 function openCart(){
   if(!CART.length)return show(hdr('Keranjang')+'<div class="bd"><div class="state">'+IC.img+'<div>Keranjang masih kosong.</div><button onclick="cl()">Pilih produk</button></div></div>');
-  var t=CART.reduce(function(a,c){return a+c.sub},0);
-  show(hdr('Keranjang')+'<div class="bd">'+CART.map(function(c,i){return '<div class="row"><div><b>'+esc(c.pn)+'</b>'+(soldIn().indexOf(c)>=0?' <span class="sold" style="position:static">Habis</span>':'')+'<div class="mt">'+(c.tipe==='m2'?c.p+' × '+c.l+' cm · ':'')+c.q+' '+(c.tipe==='m2'?'pcs':c.ou)+'</div></div><div style="text-align:right"><b>'+rp(c.sub)+'</b><div><button class="rm" onclick="rm('+i+')">Hapus</button></div></div></div>'}).join('')
-  +'<div class="tot"><span>Total perkiraan</span><b>'+rp(t)+'</b></div>'
-  +'<label class="l" for="fn">Nama</label><input id="fn" autocomplete="name" placeholder="Nama Anda"><label class="l" for="ft2">Nomor WhatsApp</label><input id="ft2" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"><label class="l" for="fa">Alamat / keterangan pengambilan (opsional)</label><textarea id="fa" rows="2"></textarea>'
-  +'<input class="hp" id="fh" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="err" id="fe"></div><button class="btn f" id="fb" onclick="send()">Kirim Pesanan</button><p class="mt" style="text-align:center">Harga final dikonfirmasi tim kami sebelum produksi.</p></div>')}
+  var t=CART.reduce(function(a,c){return a+c.sub},0),tk=C.toko||{},closed=tk.buka===false,low=tk.min&&t<tk.min;
+  var pt=SESS?SESS.tel:PRE?PRE.tel:'',pn=SESS?SESS.nama:PRE?(PRE.nama||''):'';
+  show(hdr('Keranjang')+'<div class="bd">'+(closed?'<div class="wb">'+IC.warn+esc(tk.tutup||'Toko sedang tutup.')+'</div>':'')+CART.map(function(c,i){return '<div class="row"><div><b>'+esc(c.pn)+'</b>'+(soldIn().indexOf(c)>=0?' <span class="sold" style="position:static">Habis</span>':'')+'<div class="mt">'+(c.tipe==='m2'?c.p+' × '+c.l+' cm · ':'')+c.q+' '+(c.tipe==='m2'?'pcs':c.ou)+'</div></div><div style="text-align:right"><b>'+rp(c.sub)+'</b><div><button class="rm" onclick="rm('+i+')">Hapus</button></div></div></div>'}).join('')
+  +'<div class="tot"><span>Total perkiraan</span><b>'+rp(t)+'</b></div>'+(low?'<div class="wb">'+IC.warn+'Minimal total pesanan online '+rp(tk.min)+'.</div>':'')
+  +(SESS?'<div class="idb ok" style="margin-bottom:4px">'+IC.ok+'<div>Masuk sebagai <b>'+esc(SESS.nama)+'</b>. Data diisi otomatis.</div></div>':PRE?'<div class="idb" style="margin-bottom:4px">'+IC.info+'<div>Nomor Anda sudah disimpan. Akun dibuat otomatis setelah pesanan pertama.</div></div>':'')
+  +'<label class="l" for="ft2">Nomor WhatsApp aktif</label><input id="ft2" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" value="'+esc(pt)+'" oninput="cekTel(\'ft2\',\'fn\',\'fi\')"><div class="mt" style="margin-top:5px">Isi nomor lebih dulu. Jika sudah terdaftar, nama terisi otomatis. Kami menghubungi Anda lewat nomor ini.</div><div class="idw" id="fi"></div>'
+  +'<label class="l" for="fn">Nama</label><input id="fn" autocomplete="name" placeholder="Nama Anda" value="'+esc(pn)+'">'
+  +'<label class="l" for="fa">Alamat / keterangan pengambilan (opsional)</label><textarea id="fa" rows="2"></textarea>'
+  +'<input class="hp" id="fh" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="err" id="fe"></div><button class="btn f" id="fb" onclick="send()"'+(closed||low?' disabled':'')+'>Kirim Pesanan</button><p class="mt" style="text-align:center">Harga final dikonfirmasi tim kami sebelum produksi.</p>'
+  +(waNo()?'<button class="lnk" onclick="waGo(\'Halo, saya ingin dibantu membuat pesanan.\')">Kesulitan memesan? Minta dibantu via WhatsApp</button>':'')+(SESS?'<div id="rh"></div>':'')+'</div>');
+  if(pt)cekTel('ft2','fn','fi');
+  if(SESS)loadCartHist()}
 function rm(i){CART.splice(i,1);saveCart();draw();openCart()}
 function soldIn(){return CART.filter(function(c){var p=C.produk.filter(function(x){return x.id===c.pid})[0];return p&&p.habis})}
 function send(){
   var so=soldIn();if(so.length)return $('#fe').textContent='Stok habis: '+so.map(function(c){return c.pn}).join(', ')+'. Hapus dari keranjang.';
   var nama=$('#fn').value.trim(),tel=$('#ft2').value.trim();
   if(!nama)return $('#fe').textContent='Isi nama Anda.';
-  if(tel.replace(/\D/g,'').length<8)return $('#fe').textContent='Isi nomor WhatsApp yang valid.';
+  if(!normTel(tel))return $('#fe').textContent='Isi nomor WhatsApp yang valid, contoh 081234567890.';
   $('#fb').disabled=true;$('#fb').textContent='Mengirim…';$('#fe').textContent='';
-  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'order',nama:nama,tel:tel,alamat:$('#fa').value,hp:$('#fh').value,
-    items:CART.map(function(c){return{pid:c.pid,p:c.p,l:c.l,q:c.q,fin:c.fin,cat:c.cat,file:c.file}})})})
-  .then(function(r){return r.json()}).then(function(j){
+  api({action:'order',nama:nama,tel:tel,alamat:$('#fa').value,hp:$('#fh').value,items:CART.map(function(c){return{pid:c.pid,p:c.p,l:c.l,q:c.q,fin:c.fin,cat:c.cat,file:c.file}})})
+  .then(function(j){
     if(!j.ok){$('#fe').textContent=j.error||'Gagal mengirim.';$('#fb').disabled=false;$('#fb').textContent='Kirim Pesanan';return}
-    CART=[];saveCart();draw();var wa=waNo(),msg='Halo, saya '+nama+'. Pesanan online '+j.ref+' sebesar '+rp(j.total)+'. Mohon konfirmasi.';
-    show(hdr('Pesanan terkirim')+'<div class="bd done"><div class="ok">'+IC.ok+'</div><h3 style="margin:0 0 6px">Terima kasih!</h3><p style="margin:0">Nomor pesanan <b>'+esc(j.ref)+'</b><br>Total perkiraan <b>'+rp(j.total)+'</b></p><p class="mt">Tim kami akan memeriksa file dan menghubungi Anda.</p>'
-    +(wa?'<button class="btn f" onclick="location.href=\'https://wa.me/'+wa+'?text='+encodeURIComponent(msg)+'\'">Konfirmasi via WhatsApp</button>':'')+'<button class="btn o f" onclick="cl()">Tutup</button></div>');
+    var login=!!j.s;if(login){setSess({nama:j.nama||nama,tel:j.tel,s:j.s});setPre(null)}
+    CART=[];saveCart();draw();var msg='Halo, saya '+nama+'. Pesanan online '+j.ref+' sebesar '+rp(j.total)+'. Mohon konfirmasi.';
+    show(hdr('Pesanan terkirim')+'<div class="bd done"><div class="ok">'+IC.ok+'</div><h3 style="margin:0 0 6px">Terima kasih!</h3><p style="margin:0">Nomor pesanan <b>'+esc(j.ref)+'</b><br>Total perkiraan <b>'+rp(j.total)+'</b></p><p class="mt">Tim kami akan memeriksa file dan menghubungi Anda lewat WhatsApp.</p>'
+    +(login?'<div class="idb ok" style="text-align:left;margin:8px 0">'+IC.ok+'<div>Anda otomatis masuk. Pantau status pesanan di riwayat.</div></div><button class="btn f" onclick="showRiwayat()">Lihat riwayat pesanan</button>'
+      :j.state==='beda'?'<div class="idb wn" style="text-align:left;margin:8px 0">'+IC.warn+'<div>Nomor ini terdaftar atas nama lain, jadi riwayat tidak dibuka otomatis. Masuk lewat logo bila perlu.</div></div>':'')
+    +(waNo()?'<button class="btn '+(login?'o ':'')+'f" onclick="waGo(\''+msg.replace(/'/g,"\\'")+'\')">Konfirmasi via WhatsApp</button>':'')+'<button class="btn o f" onclick="cl()">Tutup</button></div>');
   }).catch(function(){$('#fe').textContent='Koneksi gagal. Coba lagi.';$('#fb').disabled=false;$('#fb').textContent='Kirim Pesanan'});
 }
-function hide(){var e=$('#ld');if(!e)return;e.classList.add('out');setTimeout(function(){e.remove()},600)}
-var t0=Date.now(),MIN=2300;
-function done(){var w=Math.max(0,MIN-(Date.now()-t0));setTimeout(hide,w)}
+
+/* ---------- Akun: masuk & riwayat ---------- */
+function openAcc(){SESS?showRiwayat():showLogin()}
+function showLogin(msg){
+  var pt=PRE?PRE.tel:'',pn=PRE?(PRE.nama||''):'';
+  show(hdr('Masuk')+'<div class="bd"><p class="mt" style="margin-top:0">Isi nomor WhatsApp Anda. Jika sudah terdaftar, nama terisi otomatis dan Anda bisa melihat riwayat pesanan.</p>'+(msg?'<div class="idb wn" style="margin-bottom:6px">'+IC.warn+'<div>'+esc(msg)+'</div></div>':'')
+  +'<label class="l" for="lt">Nomor WhatsApp</label><input id="lt" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" value="'+esc(pt)+'" oninput="cekTel(\'lt\',\'ln\',\'lb\')"><div class="idw" id="lb"></div>'
+  +'<label class="l" for="ln">Nama</label><input id="ln" autocomplete="name" placeholder="Terisi otomatis bila nomor terdaftar" value="'+esc(pn)+'">'
+  +'<button class="btn f" id="lgb" onclick="doLogin()">Masuk</button><button class="lnk" onclick="openIntro()">Bagaimana cara kerjanya?</button></div>');
+  if(pt)cekTel('lt','ln','lb');setTimeout(function(){var e=$('#lt');if(e&&!e.value)e.focus()},80)}
+function doLogin(){
+  var t=$('#lt').value.trim(),n=$('#ln').value.trim(),b=$('#lb');clearTimeout(idT);idSeq++;
+  if(!normTel(t))return b.innerHTML=idBox('er',IC.warn,'Isi nomor WhatsApp yang valid, contoh 081234567890.');
+  if(SESS&&normTel(SESS.tel)===normTel(t))return showRiwayat();
+  $('#lgb').disabled=true;$('#lgb').textContent='Memeriksa…';
+  api({action:'login',tel:t,nama:n}).then(function(j){
+    $('#lgb').disabled=false;$('#lgb').textContent='Masuk';
+    if(j.state==='cocok'&&j.s){setSess({nama:j.nama,tel:j.tel,s:j.s});setPre(null);toast('Berhasil masuk');return showRiwayat()}
+    if(j.state==='baru'){setPre({tel:j.tel||t,nama:n});b.innerHTML=idBox('ok',IC.ok,'Nomor belum terdaftar. Data Anda disimpan dan akan terisi otomatis saat memesan. Akun dibuat otomatis setelah pesanan pertama.')+'<button class="btn f" style="margin-top:10px" onclick="cl();draw()">Mulai Belanja</button>';return}
+    if(j.state==='beda'){b.innerHTML=idBox('wn',IC.warn,'Nama tidak cocok dengan data terdaftar (<b>'+esc(j.hint)+'</b>). Periksa penulisan nama Anda.');return}
+    b.innerHTML=idBox('er',IC.warn,esc(j.error||'Gagal masuk.'));
+  }).catch(function(){$('#lgb').disabled=false;$('#lgb').textContent='Masuk';b.innerHTML=idBox('er',IC.warn,'Koneksi gagal. Coba lagi.')})}
+function keluar(){clearSess();cl();toast('Anda sudah keluar')}
+var PGL=['Dicek','Desain','ACC','Produksi','Siap'],STC=['#6b7280','#01AEF2','#d97706','#EF018D','#16a34a','#6b7280'];
+function fdt(s){try{var d=new Date(String(s).slice(0,10)+'T00:00:00');return isNaN(d)?esc(s):d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}catch(e){return esc(s)}}
+function ordHTML(o,i){
+  var c=o.step<0?'#dc2626':STC[o.step]||STC[0],web=String(o.ref).indexOf('WEB-')===0,pay='';
+  if(!web&&o.total>0)pay=o.paid>=o.total-0.5?'<span class="badge" style="--c:#16a34a">Lunas</span>':o.paid>0?'<span class="badge" style="--c:#d97706">DP · sisa '+rp(o.total-o.paid)+'</span>':'<span class="badge" style="--c:#dc2626">Belum bayar</span>';
+  var pg=o.step>=0?'<div class="pg" style="--c:'+c+'">'+PGL.map(function(_,k){return '<i class="'+(k<=Math.min(o.step,4)&&!(o.step===0&&web&&o.st.indexOf('Menunggu')===0)?'on':'')+'"></i>'}).join('')+'</div><div class="pgl">'+PGL.map(function(x){return '<span>'+x+'</span>'}).join('')+'</div>':'';
+  return '<div class="oc" style="animation-delay:'+Math.min(i,8)*50+'ms"><div class="t"><div><b>'+esc(o.ref)+'</b><div class="mt">'+fdt(o.tgl)+'</div></div><span class="badge" style="--c:'+c+'">'+esc(o.st)+'</span></div>'+pg
+  +'<ul>'+(o.items||[]).map(function(x){return '<li><span>'+esc(x.pn)+' <span class="mt">'+(x.tipe==='m2'&&x.p&&x.l?x.p+'×'+x.l+' cm · ':'')+esc(x.q)+' '+(x.tipe==='m2'?'pcs':esc(x.ou||'pcs'))+'</span></span><span>'+(x.sub?rp(x.sub):'')+'</span></li>'}).join('')+'</ul>'
+  +'<div class="ft2"><div><b>'+rp(o.total)+'</b> '+pay+'</div>'+(waNo()?'<button class="btn o" onclick="waGo(\'Halo, saya mau tanya pesanan '+esc(o.ref)+'.\')">Tanya via WA</button>':'')+'</div></div>'}
+function showRiwayat(){
+  if(!SESS)return showLogin();
+  var ini=(SESS.nama||'?').trim().charAt(0).toUpperCase();
+  var head=hdr('Riwayat pesanan')+'<div class="bd"><div class="me"><div class="av">'+esc(ini)+'</div><div><b>'+esc(SESS.nama)+'</b><span class="mt">'+esc(SESS.tel)+'</span></div><button class="btn o" onclick="keluar()">Keluar</button></div><div id="ol"><div class="sk" style="margin-bottom:12px"><i style="aspect-ratio:5/2"></i><b></b></div><div class="sk"><i style="aspect-ratio:5/2"></i><b></b></div></div></div>';
+  show(head);
+  api({action:'riwayat',tel:SESS.tel,s:SESS.s}).then(function(j){
+    if(!j.ok){if(j.expired){clearSess();return showLogin('Sesi berakhir. Silakan masuk lagi.')}return $('#ol').innerHTML='<div class="idb er">'+IC.warn+'<div>'+esc(j.error||'Gagal memuat riwayat.')+'</div></div>'}
+    if(j.nama&&SESS.nama!==j.nama){SESS.nama=j.nama;setSess(SESS)}
+    $('#ol').innerHTML=j.orders.length?j.orders.map(ordHTML).join('')+'<button class="lnk" onclick="showRiwayat()">Muat ulang</button>':'<div class="empty2">'+IC.img+'<div>Belum ada pesanan.</div><button class="btn f" onclick="cl()">Mulai belanja</button></div>';
+  }).catch(function(){var e=$('#ol');if(e)e.innerHTML='<div class="idb er">'+IC.warn+'<div>Koneksi gagal.</div></div><button class="lnk" onclick="showRiwayat()">Coba lagi</button>'})}
+
+
+/* ---------- Riwayat ringkas di keranjang ---------- */
+function loadCartHist(){
+  var box=$('#rh');if(!box||!SESS)return;
+  box.innerHTML='<h4 class="rht">Riwayat Pesanan Anda</h4><div class="sk"><i style="aspect-ratio:6/1"></i><b></b></div>';
+  api({action:'riwayat',tel:SESS.tel,s:SESS.s}).then(function(j){
+    var b=$('#rh');if(!b)return;
+    if(!j.ok){if(j.expired)clearSess();b.innerHTML='';return}
+    var L=j.orders.slice(0,3);
+    b.innerHTML='<h4 class="rht"><span>Riwayat Pesanan Anda</span><span class="mt">'+esc(SESS.nama)+'</span></h4>'+(L.length?L.map(function(o){
+      var c=o.step<0?'#dc2626':STC[o.step]||STC[0];
+      return '<button class="rh" onclick="showRiwayat()"><span><b>'+esc(o.ref)+'</b><small>'+fdt(o.tgl)+' · '+(o.items||[]).length+' item · '+rp(o.total).replace(' ','\u00a0')+'</small></span><span class="badge" style="--c:'+c+'">'+esc(o.st)+'</span></button>'}).join('')
+      +'<button class="lnk" onclick="showRiwayat()">'+(j.orders.length>3?'Lihat Semua ('+j.orders.length+')':'Lihat Detail Riwayat')+'</button>':'<div class="mt">Belum ada pesanan sebelumnya.</div>');
+  }).catch(function(){var b=$('#rh');if(b)b.innerHTML=''})}
+
+/* ---------- Bagikan ---------- */
+function shareApp(){kpShare({nama:(C.toko&&C.toko.nama)||'KIYA PRINTING',tag:(C.toko&&C.toko.tag)||'Digital Printing',sub:'Pesan Cetak Online',foot:'Harga Langsung Terhitung',url:'https://aiidentity.web.id/website/kiyaprinting/produk/'})}
+
+/* ---------- Panduan alur ---------- */
+function openIntro(){
+  try{localStorage.setItem('kp_intro','1')}catch(e){}
+  show(hdr('Cara pesan di KIYA PRINTING')+'<div class="bd"><div class="how">'
+  +'<div><span class="n">1</span><span><b>Lihat produk tanpa login</b><p>Semua orang bisa membuka daftar produk, menghitung harga, dan mengisi keranjang. Tidak perlu daftar.</p></span></div>'
+  +'<div><span class="n">2</span><span><b>Pesan cukup dengan nomor WhatsApp</b><p>Isi nomor WhatsApp aktif lebih dulu. Jika sudah terdaftar, nama terisi otomatis. Setelah pesanan terkirim, akun Anda otomatis masuk. Tim kami konfirmasi lewat WhatsApp.</p></span></div>'
+  +'<div><span class="n">3</span><span><b>Lihat riwayat lewat logo</b><p>Ketuk logo KIYA di kiri atas, isi nomor WhatsApp Anda, lalu lihat status dan riwayat pesanan. Bila masuk lebih dulu, formulir pesanan langsung terisi.</p></span></div></div>'
+  +'<p class="mt" style="margin:12px 2px 0">Nomor WhatsApp menjadi kunci akun Anda. Gunakan nomor milik sendiri.'+(waNo()?' Kesulitan memesan sendiri? Kami bisa buatkan pesanannya lewat WhatsApp.':'')+'</p>'
+  +'<button class="btn f" onclick="cl()">Mengerti, mulai belanja</button>'+(SESS?'':'<button class="btn o f" onclick="showLogin()">Masuk / lihat riwayat</button>')+(waNo()?'<button class="lnk" onclick="chat()">Minta dibantu via WhatsApp</button>':'')+'</div>')}
+
+function hide(){var e=$('#ld');if(!e)return;e.classList.add('out');setTimeout(function(){e.remove()},600);
+  var seen=false;try{seen=localStorage.getItem('kp_intro')}catch(x){}if(!seen&&!SESS)setTimeout(openIntro,700)}
+var t0=Date.now(),MIN=2300,hid=false;
+function done(){var w=Math.max(0,MIN-(Date.now()-t0));setTimeout(function(){if(!hid){hid=true;hide()}},w)}
 function load(){
   failed=false;
   fetch(API+'?action=catalog').then(function(r){return r.json()}).then(function(j){
-    if(!j.ok)throw 0;C=j;try{localStorage.setItem('kp_cat',JSON.stringify(j))}catch(e){}
-    if(C.toko.nama)$('#tn').textContent=C.toko.nama;draw();done()
-  }).catch(function(){failed=true;try{C=JSON.parse(localStorage.getItem('kp_cat'))||C}catch(e){}draw();done()})}
-draw();load();setTimeout(hide,8000);
+    if(!j.ok)throw 0;C=j;loaded=true;try{localStorage.setItem('kp_cat',JSON.stringify(j))}catch(e){}draw();done()
+  }).catch(function(){failed=true;loaded=true;try{C=JSON.parse(localStorage.getItem('kp_cat'))||C}catch(e){}draw();done()})}
+(function(){var b=$('#snd');if(b){b.innerHTML=kpSound.icon();b.setAttribute('aria-label',kpSound.on()?'Matikan suara':'Nyalakan suara')}})();
+updateAcc();draw();load();setTimeout(function(){if(!hid){hid=true;hide()}},8000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
