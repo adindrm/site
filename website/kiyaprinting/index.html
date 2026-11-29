@@ -1311,7 +1311,7 @@
     function navHTML() {
       return `<div class="brand">${logoSVG('currentColor')}<div><b>${esc(D.cfg.nama || 'KIYA PRINTING')}</b><small>${esc(D.cfg.tag || '')}</small></div><button class="bs ${cur === 'set' ? 'on' : ''}" onclick="go('set')" aria-label="Pengaturan" title="Pengaturan">${I('set')}</button></div>` +
         navItems() +
-        `<div class="nvf"><a href="https://aiidentity.web.id/website/kiyaprinting/produk/" target="_blank" rel="noopener"><svg class="sv" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-5h4v5"/></svg><span>Lihat Halaman Produk<small>Tampilan untuk pelanggan</small></span><svg class="sv" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div>`;
+        `<div class="nvf"><a href="https://aiidentity.web.id/website/kiyaprinting/produk" target="_blank" rel="noopener"><svg class="sv" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-5h4v5"/></svg><span>Lihat Halaman Produk<small>Tampilan untuk pelanggan</small></span><svg class="sv" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div>`;
     }
     /* Menu bergrup: "Transaksi" berupa dropdown berisi Pesanan Cetak & Invoice Manual */
     let TG = null;
