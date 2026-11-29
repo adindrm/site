@@ -1,19 +1,19 @@
-const V = 'kiya-v4',
-  SHELL = [
-    './',
-    'index.html',
-    'produk.html',
-    'manifest.webmanifest',
-    'manifest-produk.webmanifest',
-    'icons/icon-192.png',
-    'icons/icon-512.png',
-    'icons/apple-touch-icon.png'
-  ];
+const V = 'kiya-v5';
+const SHELL = [
+  './',
+  'index.html',
+  'produk.html',
+  'manifest.webmanifest',
+  'manifest-produk.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/apple-touch-icon.png'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(V)
-      .then(c => c.addAll(SHELL).catch(() => {}))
+      .then(c => Promise.allSettled(SHELL.map(f => c.add(f))))
       .then(() => self.skipWaiting())
   );
 });
@@ -36,14 +36,20 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(r)
       .then(res => {
-        if (res.ok) {
+        if (res.status === 200) {
           const cp = res.clone();
-          caches.open(V).then(c => c.put(r, cp));
+          e.waitUntil(caches.open(V).then(c => c.put(r, cp)).catch(() => {}));
         }
         return res;
       })
-      .catch(() =>
-        caches.match(r).then(m => m || caches.match('index.html'))
-      )
+      .catch(async () => {
+        const hit = await caches.match(r, { ignoreSearch: true });
+        if (hit) return hit;
+        if (r.mode === 'navigate') {
+          const page = await caches.match(u.pathname.includes('produk') ? 'produk.html' : 'index.html');
+          if (page) return page;
+        }
+        return Response.error();
+      })
   );
 });
