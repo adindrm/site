@@ -1791,6 +1791,7 @@
       const lb = om - hpp - ops;
       return { rows, om, hpp, ops, lb, mg: om > 0 ? lb / om * 100 : null, trx, kas: sum(allPays().filter(x => inR(x.tgl)), x => x.j) };
     }
+    const modalBahan = () => sum(D.bahan, b => Array.isArray(b.lots) ? sum(b.lots, l => Math.max(0, num(l.q)) * num(l.h)) : Math.max(0, num(b.q)) * num(b.h));
     const finSaldo = () => sum(allPays(), x => x.j) - sum(D.pnota, nbTot) - sum(D.opex || [], o => num(o.j));
     function finOpen(m, pr) {
       if (m) FS.m = m; if (pr != null) FS.p = pr;
@@ -1806,6 +1807,7 @@
           + dRow('Biaya operasional', `${per} · dari catatan biaya`, '- ' + rp(c.ops))
           + dRow('Profit Bersih (Laba)', 'Omzet - HPP - biaya operasional', `<span style="color:${col(c.lb)}">${rp(c.lb)}</span>`)
           + dRow('Margin Laba', tr ? `<span style="color:${c.mg != null && pv0.mg != null && c.mg < pv0.mg ? 'var(--ex,#dc2626)' : 'var(--ok)'}">${tr}</span>` : 'Belum ada omzet pada periode ini', pctF(c.mg))
+          + dRow('Modal Bahan Dimiliki', `Nilai stok sekarang · ${D.bahan.filter(b => num(b.q) > 0).length} jenis bahan, stok x harga beli tiap batch`, rp(modalBahan()))
           + dRow('Saldo Kas (Cash on Hand)', 'Semua kas masuk - pembelian bahan - biaya operasional', `<span style="color:${col(finSaldo())}">${rp(finSaldo())}</span>`)
           + `<div class="mt" style="margin-top:10px;font-size:12px">HPP invoice manual dihitung Rp 0 (belum ada data modal). Saldo kas adalah perkiraan dari transaksi yang tercatat di aplikasi, bukan saldo rekening bank.</div>`;
       } else {
@@ -1867,6 +1869,7 @@
         <div class="hd">${now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
         <div class="hn">${rp(omzet)}</div>
         <div class="hs">Omzet hari ini · ${ordHari} pesanan · kas masuk ${rp(kas)}</div>
+        <div class="hs" style="margin-top:3px">Modal bahan dimiliki ${rp(modalBahan())} · ${D.bahan.filter(b => num(b.q) > 0).length} jenis bahan</div>
         <div class="hlink">Ketuk untuk rincian keuangan ›</div>
         <div class="hq"><button class="btn" onclick="newOrder()">+ Pesanan Baru</button><button class="btn o" onclick="go('mi');miForm()">+ Invoice</button><button class="btn o" onclick="go('nb');nbForm()">+ Nota Pembelian</button></div>
       </div>`;
