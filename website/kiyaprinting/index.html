@@ -56,6 +56,37 @@
       }
     }
 
+
+    /* ===== Gerbang login admin ===== */
+    #lg{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);overflow:auto;animation:lgf .35s ease-out}
+    #lg::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 15% 0%,color-mix(in srgb,var(--cy) 22%,transparent),transparent),radial-gradient(55% 45% at 100% 100%,color-mix(in srgb,var(--pr) 20%,transparent),transparent);pointer-events:none}
+    #lg .lgc{position:relative;width:100%;max-width:380px;background:var(--sf);border:1px solid var(--ln);border-radius:24px;padding:30px 24px 22px;box-shadow:0 20px 60px #0003;text-align:center;animation:lgu .45s cubic-bezier(.2,.8,.2,1)}
+    #lg .lgc::after{content:"";position:absolute;left:24px;right:24px;top:0;height:4px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--cy) 0 33%,var(--pr) 33% 66%,var(--ye) 66%)}
+    #lg .lgm{width:84px;height:auto;margin:0 auto 10px;display:block;overflow:visible}
+    #lg .lgm [data-c=y]{fill:#FDF202}#lg .lgm [data-c=m]{fill:#EF018D}#lg .lgm [data-c=c]{fill:#01AEF2}#lg .lgm [data-c=k]{fill:var(--lk)}
+    #lg .lgm polyline{fill:none;stroke:var(--lk);stroke-linecap:round}
+    #lg h2{margin:0;font-size:20px;letter-spacing:.04em}
+    #lg .lgs{margin:4px 0 20px;color:var(--mt);font-size:14px}
+    #lg form{text-align:left}
+    #lg label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+    #lg .lgw{position:relative}
+    #lg input[type=password],#lg input[type=text].lgp{width:100%;padding:13px 46px 13px 14px;border:1.5px solid var(--ln);border-radius:14px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;transition:border-color .15s,box-shadow .15s}
+    #lg input:focus{outline:0;border-color:var(--cy);box-shadow:0 0 0 4px color-mix(in srgb,var(--cy) 22%,transparent)}
+    #lg.bad input.lgp{border-color:var(--ex);animation:lgk .35s}
+    #lg .lge{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;color:var(--mt);border-radius:50%;cursor:pointer;display:grid;place-items:center}
+    #lg .lge:hover{background:var(--bg)}
+    #lg .lge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    #lg .lgx{min-height:20px;margin:8px 0 0;font-size:13px;color:var(--ex)}
+    #lg .lgb{width:100%;margin-top:6px;padding:14px;border:0;border-radius:14px;background:var(--pr);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s,filter .15s}
+    #lg .lgb:active{transform:scale(.98)}#lg .lgb:disabled{opacity:.7;cursor:wait}
+    #lg .lgb i{display:none;width:18px;height:18px;border:2.5px solid #fff5;border-top-color:#fff;border-radius:50%;animation:lgr .7s linear infinite}
+    #lg .lgb:disabled i{display:block}
+    #lg .lgh{margin:16px 0 0;font-size:12.5px;color:var(--mt);line-height:1.5}
+    #lg .lgo{display:block;margin:12px auto 0;border:0;background:none;color:var(--cy);font:inherit;font-weight:600;font-size:14px;cursor:pointer;padding:6px}
+    @keyframes lgf{from{opacity:0}to{opacity:1}}@keyframes lgu{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+    @keyframes lgk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}@keyframes lgr{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#lg,#lg *{animation:none!important}}
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0; min-height: 100vh; min-width: 280px; overflow-x: hidden;
@@ -95,6 +126,20 @@
     .brand .bs:active { transform: rotate(60deg) scale(.88); }
     .brand .bs.on { color: var(--pr); background: color-mix(in srgb, var(--pr) 14%, transparent); }
     .brand .bs .sv { width: 22px; height: 22px; }
+    .nwo { grid-column: 1 / -1; margin-bottom: 12px; border: 1.5px solid var(--pr); background: color-mix(in srgb, var(--pr) 7%, var(--sf)); animation: nwp 1.8s ease-in-out 3; }
+    .nwt { display: flex; align-items: center; gap: 8px; color: var(--pr); min-width: 0; } .nwt .sv { width: 22px; height: 22px; flex: none; }
+    .nwi { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin-top: 8px; border: 1px solid var(--ln); border-radius: 12px; background: var(--sf); text-align: left; color: var(--tx); }
+    .nwi small { display: block; color: var(--mt); }
+    @keyframes nwp { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--pr) 22%, transparent); } }
+    /* Tombol di dasar sidebar */
+    #nav { display: flex; flex-direction: column; }
+    #nav > * { flex: none; }
+    .nvf { margin-top: auto; position: sticky; bottom: 0; background: var(--sf); border-top: 1px solid var(--ln); padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .nvf a { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; text-decoration: none; color: #fff; font-weight: 600; background: linear-gradient(120deg, var(--cy), var(--pr)); box-shadow: 0 4px 14px color-mix(in srgb, var(--pr) 30%, transparent); transition: transform .15s, filter .15s; }
+    .nvf a:hover { filter: brightness(1.06); } .nvf a:active { transform: scale(.98); }
+    .nvf a:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
+    .nvf a span { flex: 1; min-width: 0; line-height: 1.25; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .nvf a small { display: block; font-weight: 400; opacity: .9; font-size: 12px; }
+    .nvf .sv { width: 22px; height: 22px; flex: none; }
     .nv {
       display: flex; align-items: center; gap: 14px; width: calc(100% - 10px);
       padding: 12px 20px; border: 0; background: none; text-align: left; color: var(--mt);
@@ -608,8 +653,49 @@
     /* ===== Sinkron Google Sheets (KIYA PRINTING) ===== */
     (function () {
       var URL_API = 'https://script.google.com/macros/s/AKfycbxyFyEVSwsyTBCiHeOwAGUENFmm10M5QwfPvBPmjfHUQMPYlGz5wNePglmhwlSVmK0h/exec'; // URL Web App (/exec)
-      var TOKEN = ''; try { TOKEN = localStorage.getItem('kp_tok') || ''; if (!TOKEN) { TOKEN = (prompt('Masukkan token admin (sama dengan TOKEN di Code.gs):') || '').trim(); if (TOKEN) localStorage.setItem('kp_tok', TOKEN); } } catch (e) {}
+      function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+      function stale() { try { return localStorage.getItem('kp_tok_day') !== today(); } catch (e) { return false; } }
+      var TOKEN = ''; try { TOKEN = localStorage.getItem('kp_tok') || ''; if (TOKEN && stale()) { localStorage.removeItem('kp_tok'); TOKEN = ''; } } catch (e) {}
       window.KPAPI = { url: URL_API, tok: TOKEN };
+      window.KPlogout = function () { try { localStorage.removeItem('kp_tok'); } catch (e) {} location.reload(); };
+
+      function showLogin(msg) {
+        if (document.getElementById('lg')) return;
+        var EYE = '<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        var EYE0 = '<svg viewBox="0 0 24 24"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>';
+        var logo = document.querySelector('#ld svg'), lg = document.createElement('div');
+        lg.id = 'lg';
+        lg.innerHTML = '<div class="lgc" role="dialog" aria-modal="true" aria-labelledby="lgt"><div id="lgm"></div>'
+          + '<h2 id="lgt">KIYA PRINTING</h2><p class="lgs">Masuk sebagai admin</p>'
+          + '<form id="lgf" autocomplete="on"><input type="text" name="username" value="admin" autocomplete="username" hidden>'
+          + '<label for="lgp">Kode akses admin</label><div class="lgw"><input class="lgp" id="lgp" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kode akses" required autofocus>'
+          + '<button type="button" class="lge" id="lge" aria-label="Tampilkan kode akses">' + EYE + '</button></div>'
+          + '<div class="lgx" id="lgx" role="alert"></div>'
+          + '<button class="lgb" id="lgb" type="submit"><i></i><span>Masuk</span></button></form>'
+          + '<p class="lgh">Kode akses sama dengan yang Anda atur di Code.gs. Demi keamanan, kode diminta sekali setiap hari.</p><button type="button" class="lgo" id="lgo" hidden>Lanjut tanpa sinkron (offline)</button></div>';
+        document.body.appendChild(lg);
+        if (logo) { var c = logo.cloneNode(true); c.setAttribute('class', 'lgm'); c.removeAttribute('style'); lg.querySelector('#lgm').replaceWith(c); }
+        var inp = lg.querySelector('#lgp'), err = lg.querySelector('#lgx'), btn = lg.querySelector('#lgb');
+        function fail(t) { err.textContent = t; lg.classList.remove('bad'); void lg.offsetWidth; lg.classList.add('bad'); }
+        if (msg) err.textContent = msg;
+        lg.querySelector('#lge').onclick = function () {
+          var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; inp.classList.add('lgp');
+          this.innerHTML = show ? EYE0 : EYE; this.setAttribute('aria-label', show ? 'Sembunyikan kode akses' : 'Tampilkan kode akses'); inp.focus();
+        };
+        lg.querySelector('#lgf').onsubmit = function (e) {
+          e.preventDefault();
+          var t = inp.value.trim(); if (!t) return fail('Kode akses belum diisi.');
+          btn.disabled = true; err.textContent = ''; lg.classList.remove('bad');
+          fetch(URL_API + '?action=ping&token=' + encodeURIComponent(t)).then(function (r) { return r.json(); }).then(function (j) {
+            if (j && j.ok) { try { localStorage.setItem('kp_tok', t); localStorage.setItem('kp_tok_day', today()); } catch (x) {} btn.querySelector('span').textContent = 'Berhasil…'; location.reload(); }
+            else { btn.disabled = false; fail(j && j.error === 'token salah' ? 'Kode akses salah. Periksa lagi.' : (j && j.error) || 'Gagal masuk.'); inp.select(); }
+          }).catch(function () { btn.disabled = false; fail('Tidak bisa terhubung. Periksa internet Anda.'); var o = lg.querySelector('#lgo'); o.hidden = false; o.onclick = function () { lg.remove(); }; });
+        };
+        setTimeout(function () { inp.focus(); }, 60);
+      }
+      window.KPlogin = showLogin;
+      function TokenWasStale() { try { return !!localStorage.getItem('kp_tok_day') && stale(); } catch (e) { return false; } }
+      if (!TOKEN) showLogin(TokenWasStale() ? 'Demi keamanan, kode akses diminta sekali setiap hari. Silakan masuk lagi.' : '');
       var KEY = 'mm', TSK = 'mm_ts', DELAY = 2500;
       var ls = window.localStorage, setI = Storage.prototype.setItem, remI = Storage.prototype.removeItem;
       var timer = null, busy = false, again = false;
@@ -641,6 +727,7 @@
       function schedule() { clearTimeout(timer); timer = setTimeout(push, DELAY); }
 
       function push(force) {
+        if (!TOKEN) return;
         if (busy) { again = true; return; }
         var raw = ls.getItem(KEY);
         if (!raw) return;
@@ -656,14 +743,15 @@
             badge('Data cloud lebih baru', false);
             if (confirm('Data di Google Sheets lebih baru (perangkat lain).\nOK = ambil data cloud\nBatal = timpa cloud dengan data ini')) pull(true);
             else push(true);
-          } else badge('Gagal: ' + (j.error || '?'), false);
+          } else { if (j.error === 'token salah') { try { localStorage.removeItem('kp_tok'); } catch (e) {} TOKEN = ''; showLogin('Kode akses berubah atau salah. Silakan masuk lagi.'); } badge('Gagal: ' + (j.error || '?'), false); }
         }).catch(function () { badge('Offline - ditunda', false); })
           .then(function () { busy = false; if (again) { again = false; schedule(); } });
       }
 
       function pull(ask) {
+        if (!TOKEN) return;
         fetch(URL_API + '?action=load&token=' + encodeURIComponent(TOKEN)).then(function (r) { return r.json(); }).then(function (j) {
-          if (!j.ok) { if (j.error === 'token salah') { try { localStorage.removeItem('kp_tok'); } catch (e) {} } return badge('Gagal: ' + (j.error || '?'), false); }
+          if (!j.ok) { if (j.error === 'token salah') { try { localStorage.removeItem('kp_tok'); } catch (e) {} TOKEN = ''; showLogin('Kode akses berubah atau salah. Silakan masuk lagi.'); } return badge('Gagal: ' + (j.error || '?'), false); }
           var localTs = num(TSK), localBase = num('mm_base');
           if (j.data && j.ts > localBase && (ask || j.ts > localTs)) {
             setI.call(ls, KEY, JSON.stringify(j.data));
@@ -682,8 +770,266 @@
       window.addEventListener('load', function () { pull(false); });
       document.addEventListener('visibilitychange', function () {
         if (document.hidden && timer) { clearTimeout(timer); push(); }
+        if (!document.hidden && TOKEN && stale()) {
+          try { localStorage.removeItem('kp_tok'); } catch (e) {} TOKEN = ''; window.KPAPI.tok = '';
+          showLogin('Hari sudah berganti. Masukkan kode akses lagi untuk melanjutkan.');
+        }
       });
     })();
+  </script>
+
+  <script>
+/* ===== Suara antarmuka (disintesis, tanpa file audio) ===== */
+(function () {
+  var AC = null, ON = true, last = 0, lastKey = 0;
+  try { ON = localStorage.getItem('kp_snd') !== '0'; } catch (e) {}
+  function ctx() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } }
+    if (AC.state === 'suspended') AC.resume().catch(function () {});
+    return AC;
+  }
+  function tone(f, d, type, v, to, at) {
+    var c = ctx(); if (!c) return;
+    var t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.12, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.03);
+  }
+  var S = {
+    tap: function () { tone(520, 0.06, 'sine', 0.10, 380); },
+    nav: function () { tone(640, 0.05, 'triangle', 0.09); tone(820, 0.05, 'triangle', 0.07, 0, 0.04); },
+    primary: function () { tone(440, 0.08, 'sine', 0.12); tone(660, 0.11, 'sine', 0.12, 0, 0.07); },
+    pop: function () { tone(300, 0.08, 'sine', 0.12, 640); },
+    close: function () { tone(420, 0.09, 'sine', 0.10, 250); },
+    warn: function () { tone(230, 0.12, 'square', 0.05, 160); },
+    plus: function () { tone(700, 0.05, 'sine', 0.10, 860); },
+    minus: function () { tone(560, 0.05, 'sine', 0.10, 430); },
+    on: function () { tone(660, 0.06, 'sine', 0.10); tone(880, 0.08, 'sine', 0.10, 0, 0.05); },
+    off: function () { tone(660, 0.06, 'sine', 0.10); tone(440, 0.08, 'sine', 0.10, 0, 0.05); },
+    focus: function () { tone(900, 0.03, 'sine', 0.04); },
+    key: function () { tone(1250, 0.02, 'triangle', 0.035); },
+    ok: function () { tone(523, 0.10, 'sine', 0.12); tone(659, 0.10, 'sine', 0.12, 0, 0.09); tone(784, 0.18, 'sine', 0.12, 0, 0.18); },
+    err: function () { tone(220, 0.22, 'sawtooth', 0.06, 120); },
+    order: function () {               // dering "ding-dong" untuk pesanan masuk
+      tone(988, 0.55, 'sine', 0.2); tone(1976, 0.35, 'sine', 0.05);
+      tone(784, 0.8, 'sine', 0.2, 0, 0.28); tone(1568, 0.5, 'sine', 0.05, 0, 0.28);
+    }
+  };
+  function play(n) {
+    if (!ON || !S[n]) return;
+    var now = Date.now(); if (now - last < 25 && n !== 'order' && n !== 'ok' && n !== 'err') return; last = now;
+    try { S[n](); } catch (e) {}
+  }
+  var ICON_ON = '<svg class="sv" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  var ICON_OFF = '<svg class="sv" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>';
+  window.kpSound = {
+    play: play, on: function () { return ON; }, icon: function () { return ON ? ICON_ON : ICON_OFF; },
+    toggle: function () { ON = !ON; try { localStorage.setItem('kp_snd', ON ? '1' : '0'); } catch (e) {} if (ON) S.on(); return ON; }
+  };
+  window.sndT = function (b) {
+    var on = kpSound.toggle(); b.innerHTML = kpSound.icon();
+    b.setAttribute('aria-label', on ? 'Matikan suara' : 'Nyalakan suara'); b.setAttribute('title', on ? 'Suara aktif' : 'Suara mati');
+  };
+
+  /* Pilih suara menurut jenis elemen */
+  var RULES = [
+    ['.x,.cx,[aria-label="Tutup"],.close,[data-snd=close]', 'close'],
+    ['.rm,.btn.d,[data-snd=warn]', 'warn'],
+    ['.sp button', function (t) { return /^\s*[−-]\s*$/.test(t.textContent) ? 'minus' : 'plus'; }],
+    ['.nv,.tabs button,.seg button,.chip,.br,.hb,.ic,.bs,.mn button', 'nav'],
+    ['.btn:not(.o),.fbar button,.cbtn,.lgb,.k:not(.o)', 'primary'],
+    ['.fab,.pc,.wa,.oc,.rh,.nwi', 'pop']
+  ];
+  function pick(t) {
+    for (var i = 0; i < RULES.length; i++) if (t.matches(RULES[i][0])) return typeof RULES[i][1] === 'function' ? RULES[i][1](t) : RULES[i][1];
+    return 'tap';
+  }
+  var INTER = 'button,a[href],[onclick],summary,[role=button],.pc,.chip,.nv,.btn';
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest(INTER); if (!t) return;
+    if (t.disabled || t.getAttribute('aria-disabled') === 'true' || t.matches('label.ck')) return;
+    play(pick(t));
+  }, true);
+  document.addEventListener('focusin', function (e) {
+    var t = e.target; if (!t.matches || !t.matches('input,textarea,select')) return;
+    if (/^(checkbox|radio|hidden|button|submit|file|range)$/.test(t.type)) return; play('focus');
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t.matches || !t.matches('input,textarea') || /^(checkbox|radio|range|file)$/.test(t.type)) return;
+    var n = Date.now(); if (n - lastKey < 70) return; lastKey = n; play('key');
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.matches) return;
+    if (t.matches('input[type=checkbox],input[type=radio]')) play(t.checked ? 'on' : 'off');
+    else if (t.matches('select')) play('tap'); else if (t.matches('input[type=file]')) play('pop');
+  });
+  /* Buka kunci audio pada sentuhan pertama (aturan autoplay browser) */
+  var unlock = function () { ctx(); document.removeEventListener('pointerdown', unlock, true); document.removeEventListener('keydown', unlock, true); };
+  document.addEventListener('pointerdown', unlock, true); document.addEventListener('keydown', unlock, true);
+  /* Pesan galat / info status yang muncul otomatis */
+  function watch() {
+    if (!window.MutationObserver || !document.body) return;
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        if (t && t.closest && t.closest('.err') && (t.textContent || '').trim() && m.type !== 'attributes') play('err');
+        [].forEach.call(m.addedNodes || [], function (n) {
+          if (n.nodeType !== 1 || !n.classList || !n.classList.contains('idb')) return;
+          if (n.classList.contains('ok')) play('ok'); else if (n.classList.contains('er') || n.classList.contains('wn')) play('err');
+        });
+      });
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
+  if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
+})();
+
+  </script>
+  <script>
+/* ===== Bagikan aplikasi: gambar kartu + QR (tanpa pustaka luar) ===== */
+(function () {
+  /* --- Encoder QR (mode byte, koreksi M, versi 1-6) --- */
+  var EXP = [], LOG = [];
+  (function () { var x = 1; for (var i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 285; } for (i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; })();
+  function mul(a, b) { return a && b ? EXP[LOG[a] + LOG[b]] : 0; }
+  function gen(d) { var p = [1]; for (var i = 0; i < d; i++) { var q = []; for (var j = 0; j <= p.length; j++) q[j] = 0; for (j = 0; j < p.length; j++) { q[j] ^= p[j]; q[j + 1] ^= mul(p[j], EXP[i]); } p = q; } return p; }
+  function rem(data, g) { var d = g.length - 1, r = []; for (var i = 0; i < d; i++) r[i] = 0; data.forEach(function (b) { var f = b ^ r[0]; r.shift(); r.push(0); if (f) for (var k = 0; k < d; k++) r[k] ^= mul(g[k + 1], f); }); return r; }
+  var VT = [null, [10, 1, 16], [16, 1, 28], [26, 1, 44], [18, 2, 32], [24, 2, 43], [16, 4, 27]]; // [EC/blok, jumlah blok, data/blok]
+  var AL = [0, 0, 18, 22, 26, 30, 34];
+  function qr(text) {
+    var bytes = unescape(encodeURIComponent(text)).split('').map(function (c) { return c.charCodeAt(0); });
+    var v = 1; while (v <= 6 && bytes.length > VT[v][1] * VT[v][2] - 2) v++;
+    if (v > 6) throw new Error('teks terlalu panjang');
+    var t = VT[v], cap = t[1] * t[2], bits = [];
+    function put(val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+    put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+    put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    var cw = []; for (var i = 0; i < bits.length; i += 8) { var x = 0; for (var j = 0; j < 8; j++) x = x << 1 | bits[i + j]; cw.push(x); }
+    for (var pad = 0; cw.length < cap; pad++) cw.push(pad % 2 ? 0x11 : 0xEC);
+    var g = gen(t[0]), blocks = [], ecs = [];
+    for (i = 0; i < t[1]; i++) { var d = cw.slice(i * t[2], (i + 1) * t[2]); blocks.push(d); ecs.push(rem(d, g)); }
+    var all = []; for (i = 0; i < t[2]; i++) blocks.forEach(function (b) { all.push(b[i]); });
+    for (i = 0; i < t[0]; i++) ecs.forEach(function (e) { all.push(e[i]); });
+    var n = 17 + 4 * v, m = [], fn = [];
+    for (i = 0; i < n; i++) { m.push([]); fn.push([]); for (j = 0; j < n; j++) { m[i].push(false); fn[i].push(false); } }
+    function sf(x, y, d) { m[y][x] = d; fn[y][x] = true; }
+    for (i = 0; i < n; i++) { sf(6, i, i % 2 === 0); sf(i, 6, i % 2 === 0); }
+    [[3, 3], [n - 4, 3], [3, n - 4]].forEach(function (c) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var xx = c[0] + dx, yy = c[1] + dy; if (xx >= 0 && xx < n && yy >= 0 && yy < n) { var ds = Math.max(Math.abs(dx), Math.abs(dy)); sf(xx, yy, ds !== 2 && ds !== 4); } }
+    });
+    if (v >= 2) { var a = AL[v]; for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) sf(a + dx, a + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    function fmt(mask) {
+      var data = 0 << 3 | mask, r = data; for (var k = 0; k < 10; k++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var b = ((data << 10) | r) ^ 0x5412; function bit(k) { return ((b >>> k) & 1) !== 0; }
+      for (k = 0; k <= 5; k++) sf(8, k, bit(k)); sf(8, 7, bit(6)); sf(8, 8, bit(7)); sf(7, 8, bit(8)); for (k = 9; k < 15; k++) sf(14 - k, 8, bit(k));
+      for (k = 0; k < 8; k++) sf(n - 1 - k, 8, bit(k)); for (k = 8; k < 15; k++) sf(8, n - 15 + k, bit(k)); sf(8, n - 8, true);
+    }
+    fmt(0);
+    var idx = 0, total = all.length * 8;
+    for (var right = n - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < n; vert++) for (j = 0; j < 2; j++) {
+        var x2 = right - j, up = ((right + 1) & 2) === 0, y2 = up ? n - 1 - vert : vert;
+        if (!fn[y2][x2] && idx < total) { m[y2][x2] = ((all[idx >>> 3] >>> (7 - (idx & 7))) & 1) !== 0; idx++; }
+      }
+    }
+    var MF = [function (x, y) { return (x + y) % 2 === 0; }, function (x, y) { return y % 2 === 0; }, function (x, y) { return x % 3 === 0; }, function (x, y) { return (x + y) % 3 === 0; },
+      function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; }, function (x, y) { return x * y % 2 + x * y % 3 === 0; },
+      function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; }, function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; }];
+    function apply(k) { for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (!fn[y][x] && MF[k](x, y)) m[y][x] = !m[y][x]; }
+    function pen() {
+      var p = 0, y, x, run, dark = 0;
+      for (var pass = 0; pass < 2; pass++) for (y = 0; y < n; y++) { run = 1; for (x = 1; x < n; x++) { var c = pass ? m[x][y] : m[y][x], pv = pass ? m[x - 1][y] : m[y][x - 1]; if (c === pv) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+      for (y = 0; y < n - 1; y++) for (x = 0; x < n - 1; x++) if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+      for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (m[y][x]) dark++;
+      return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+    }
+    var best = 0, bp = 1e9;
+    for (var k = 0; k < 8; k++) { apply(k); fmt(k); var pp = pen(); if (pp < bp) { bp = pp; best = k; } apply(k); }
+    apply(best); fmt(best);
+    return m;
+  }
+  window.kpQR = qr;
+
+  /* --- Kartu gambar --- */
+  var LOGO = [['#FDF202', 'M167.5,56.6c2.1,0,3.4,2.4,2.1,4.2v0l-56.9,73.7c-1.5,2-4.7,0.9-4.7-1.6V59.3c0-1.4,1.2-2.6,2.6-2.6H167.5z'],
+    ['#EF018D', 'M214.6,72.1v145.3c0,1.7-2.2,2.3-3.1,0.9l-27.9-45l-2.5-4.1L160,135l-0.6-1c-0.4-0.6-0.3-1.4,0.1-2L211.7,71C212.7,69.9,214.6,70.6,214.6,72.1z'],
+    ['#01AEF2', 'M171.2,235.3h-59.6c-1.5,0-2.8-1.3-2.8-2.8v-28c0-1.5,1.3-2.8,2.8-2.8h45.3c1,0,2,0.6,2.5,1.5l14.3,28C174.7,233.1,173.3,235.3,171.2,235.3z'],
+    ['#020001', 'M105,207.5v25.1c0,1.4-1.2,2.6-2.6,2.6H80.8c-0.9,0-1.7,0-2.6,0c0-0.9,0-1.7,0-2.6V59.3c0-0.9,0-1.7,0-2.6c0.9,0,1.8,0,2.6,0h20.7c1.4,0,2.6,1.2,2.6,2.6v85c0,0.6-0.2,1.2-0.6,1.6l-4.1,5.2l-2.2,2.8l-4.3,5.5l-7.4,9.2l-0.3,0.4l0,0l-0.9,1.2l-0.2,0.2l1.1,1.9l0.2,0.4l1.1,1.8l0.7,1.1l2.4,4.2l3.6,6.2l1.5,2.7l0.2,0.4l1.7,3l1.1,1.9l1.3,2.3l5.6,9.7C104.9,206.6,105,207,105,207.5z'],
+    ['#020001', 'M136.2,155.2l-5,6.3c-3.1,3.9-0.3,9.5,4.6,9.5h0c4.2,0,6.9-4.5,4.9-8.2c-1.1-2.1-1-4.7,0.5-6.5l10-12.6c2.6-3.2,7.6-2.9,9.7,0.7l15.4,26.6l2.4,4.1c12,20.1,24,40.2,35.9,60.3c-9.6-0.1-19.2-0.1-28.7-0.2c-2.1,0-4-1.1-5.1-2.9l-18.2-31.6c-1.1-1.8-3-2.9-5.1-2.9H105l0-0.1l-3.4-5.8l-4.6-8c-2-3.4-3.9-6.9-6-10.3c-0.5-0.8-1-1.7-1.5-2.5c-0.1-0.1-0.1-0.3,0-0.4c0.4-0.5,1.7-2.1,1.7-2.1c2.6-3.3,9.8-12.3,12.4-15.6c0,0,0,0,0,0l0.4-0.5v0l0.8-1l4.3-5.4l0.1-0.1l63-79.1l0,0l6.3-7.9c1.1-1.4,2.8-2.2,4.6-2.2h31.4v0l-60.5,76v0L136.2,155.2z']];
+  var FF = '"Segoe UI",system-ui,-apple-system,Roboto,sans-serif';
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function fit(c, t, w, size, wt) { do { c.font = wt + ' ' + size + 'px ' + FF; size -= 2; } while (c.measureText(t).width > w && size > 24); }
+  function card(o) {
+    var W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
+    var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#01AEF2'); g.addColorStop(0.55, '#8a4fd8'); g.addColorStop(1, '#EF018D'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.12)'; [[110, 90, 230], [1010, 330, 170], [60, 1180, 200], [980, 1230, 260]].forEach(function (a) { c.beginPath(); c.arc(a[0], a[1], a[2], 0, 7); c.fill(); });
+    c.fillStyle = '#FDF202'; c.beginPath(); c.moveTo(W, 1140); c.lineTo(W, H); c.lineTo(820, H); c.closePath(); c.globalAlpha = .9; c.fill(); c.globalAlpha = 1;
+    c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 70; c.shadowOffsetY = 26; c.fillStyle = '#fff'; rr(c, 70, 100, 940, 1120, 60); c.fill(); c.restore();
+    c.save(); rr(c, 70, 100, 940, 1120, 60); c.clip(); ['#01AEF2', '#EF018D', '#FDF202'].forEach(function (k, i) { c.fillStyle = k; c.fillRect(70 + i * 313.4, 100, 313.4, 18); }); c.restore();
+    c.save(); c.translate(540 - 95, 170); c.scale(1.2, 1.2); c.translate(-70, -50);
+    LOGO.forEach(function (l) { c.fillStyle = l[0]; c.fill(new Path2D(l[1])); });
+    c.strokeStyle = '#020001'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+    [[217.4, 57.6, 217.4, 239, 78.8, 239], [219.6, 59.8, 219.6, 241.2, 81, 241.2], [221.8, 61.9, 221.8, 243.4, 83.2, 243.4]].forEach(function (p) { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.stroke(); });
+    c.restore();
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = '#15171c'; fit(c, String(o.nama).toUpperCase(), 820, 78, 800); c.fillText(String(o.nama).toUpperCase(), 540, 540);
+    if (o.tag) { c.fillStyle = '#6b7280'; fit(c, o.tag, 820, 34, 600); c.fillText(o.tag, 540, 592); }
+    if (o.sub) {
+      c.font = '700 30px ' + FF; var tw = c.measureText(o.sub).width + 64; rr(c, 540 - tw / 2, 626, tw, 62, 31);
+      c.fillStyle = 'rgba(239,1,141,.10)'; c.fill(); c.fillStyle = '#d4007f'; c.fillText(o.sub, 540, 668);
+    }
+    var q = qr(o.url), n = q.length, mp = Math.floor(400 / (n + 4)), tot = mp * (n + 4), x0 = (W - tot) / 2, y0 = 752;
+    rr(c, x0 - 22, y0 - 22, tot + 44, tot + 44, 36); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#e4e7ec'; c.stroke();
+    c.fillStyle = '#000'; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q[y][x]) c.fillRect(x0 + (x + 2) * mp, y0 + (y + 2) * mp, mp, mp);
+    c.fillStyle = '#15171c'; c.font = '700 32px ' + FF; c.fillText('Pindai untuk membuka', 540, y0 + tot + 82);
+    if (o.foot) { c.fillStyle = '#fff'; c.font = '700 36px ' + FF; c.fillText(o.foot, 540, 1292); }
+    return cv;
+  }
+
+  /* --- Lembar pratinjau --- */
+  var CSS = '#kps{position:fixed;inset:0;z-index:100000;background:#000a;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+    '#kps .b{background:var(--sf,#fff);color:var(--tx,#15171c);width:100%;max-width:440px;max-height:96dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:kpsu .28s}' +
+    '@media(min-width:600px){#kps{align-items:center;padding:20px}#kps .b{border-radius:22px}}' +
+    '@keyframes kpsu{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}' +
+    '#kps h3{margin:0;font-size:17px}#kps .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}' +
+    '#kps .x{border:0;background:var(--bg,#f5f6fa);color:var(--mt,#6b7280);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}' +
+    '#kps .im{display:block;width:100%;max-width:300px;margin:0 auto 14px;border-radius:16px;box-shadow:0 10px 30px #0003;aspect-ratio:4/5;background:var(--bg,#f5f6fa)}' +
+    '#kps .bt{display:flex;flex-direction:column;gap:8px}#kps button.k{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;cursor:pointer;background:var(--pr,#EF018D);color:#fff}' +
+    '#kps button.k.o{background:none;border:1px solid var(--ln,#e4e7ec);color:var(--tx,#15171c)}#kps .m{text-align:center;color:var(--mt,#6b7280);font-size:13px;min-height:18px;margin-top:8px}';
+  window.kpShare = function (o) {
+    var old = document.getElementById('kps'); if (old) old.remove();
+    if (!document.getElementById('kps-css')) { var st = document.createElement('style'); st.id = 'kps-css'; st.textContent = CSS; document.head.appendChild(st); }
+    var el = document.createElement('div'); el.id = 'kps';
+    el.innerHTML = '<div class="b" role="dialog" aria-modal="true" aria-label="Bagikan"><div class="h"><h3>Bagikan ' + String(o.nama).replace(/[<>&]/g, '') + '</h3><button class="x" aria-label="Tutup">✕</button></div><img class="im" alt="Kartu bagikan"><div class="bt"></div><div class="m"></div></div>';
+    document.body.appendChild(el);
+    var im = el.querySelector('.im'), bt = el.querySelector('.bt'), ms = el.querySelector('.m');
+    function close() { el.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    el.querySelector('.x').onclick = close; el.onclick = function (e) { if (e.target === el) close(); }; document.addEventListener('keydown', esc);
+    function note(t) { ms.textContent = t; }
+    var cv; try { cv = card(o); } catch (e) { note('Gambar gagal dibuat.'); return; }
+    cv.toBlob(function (blob) {
+      if (!blob) return note('Gambar gagal dibuat.');
+      var url = URL.createObjectURL(blob), fname = String(o.nama).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', file;
+      try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) {}
+      im.src = url;
+      function btn(t, f, ol) { var b = document.createElement('button'); b.className = 'k' + (ol ? ' o' : ''); b.textContent = t; b.onclick = f; bt.appendChild(b); }
+      var text = o.nama + (o.tag ? ' · ' + o.tag : '') + '\n' + o.url;
+      if (navigator.share) btn('Bagikan', function () {
+        var d = { title: o.nama, text: text };
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) d.files = [file]; else d.url = o.url;
+        navigator.share(d).catch(function () {});
+      });
+      btn('Unduh gambar', function () { var a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); note('Gambar diunduh.'); }, !!navigator.share);
+      btn('Salin tautan', function () {
+        function ok() { note('Tautan disalin.'); }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.url).then(ok, function () { prompt('Salin tautan:', o.url); });
+        else prompt('Salin tautan:', o.url);
+      }, true);
+    }, 'image/png');
+  };
+})();
+
   </script>
 
   <script>
@@ -964,7 +1310,8 @@
     function dr(o) { $('#dr').classList.toggle('on', !!o); }
     function navHTML() {
       return `<div class="brand">${logoSVG('currentColor')}<div><b>${esc(D.cfg.nama || 'KIYA PRINTING')}</b><small>${esc(D.cfg.tag || '')}</small></div><button class="bs ${cur === 'set' ? 'on' : ''}" onclick="go('set')" aria-label="Pengaturan" title="Pengaturan">${I('set')}</button></div>` +
-        navItems();
+        navItems() +
+        `<div class="nvf"><a href="https://aiidentity.web.id/website/kiyaprinting/produk/" target="_blank" rel="noopener"><svg class="sv" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-5h4v5"/></svg><span>Lihat Halaman Produk<small>Tampilan untuk pelanggan</small></span><svg class="sv" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div>`;
     }
     /* Menu bergrup: "Transaksi" berupa dropdown berisi Pesanan Cetak & Invoice Manual */
     let TG = null;
@@ -999,6 +1346,7 @@
     /* ---------- Notifikasi ---------- */
     function notifs() {
       const L = [], nt = D.nota, t = today();
+      { const w = neList(); if (w.length) L.push({ c: 'var(--pr)', i: 'bell', t: w.length + ' pesanan baru dari halaman produk', h: '<div class="mt">' + w.slice(0, 3).map(x => esc(x.pn) + ' · ' + rp(x.total)).join('<br>') + '</div>', a: [['Lihat', "neOpen('" + w[0].id + "')"], ['Tandai dibaca', 'neDone()', 1]] }); }
       if (!D.produk.length) L.push({ c: 'var(--cy)', i: 'doc', t: 'Mulai di sini',
         h: '<div class="mt">Siapkan bahan, finishing, dan formula harga di Inventori.</div><ol class="mt"><li>Isi bahan baku & habis pakai, lalu buka siklus.</li><li>Isi jasa finishing.</li><li>Buat produk & formula harga, lalu aktifkan.</li></ol>',
         a: [['Buka Inventori', "TAB.inv='bb';go('inv')"], ['Isi data contoh', 'seed()', 1]] });
@@ -1026,7 +1374,7 @@
       { const m = MENU.find(m => m[0] === cur); $('#ttl').textContent = m[3] ? m[3] + ' · ' + m[1] : m[1]; }
       $('#nav').innerHTML = navHTML();
       { const nn = notifs().length;
-        $('#ha').innerHTML = `<button class="ic" onclick="theme()" aria-label="Ganti tema">${I(isDark() ? 'sun' : 'moon')}</button><button class="ic" onclick="np(1)" aria-label="Notifikasi${nn ? ' (' + nn + ')' : ''}">${I('bell')}${nn ? `<span class="bdg">${nn > 9 ? '9+' : nn}</span>` : ''}</button>`;
+        $('#ha').innerHTML = `<button class="ic" id="snd" onclick="sndT(this)" aria-label="${kpSound.on() ? 'Matikan suara' : 'Nyalakan suara'}" title="${kpSound.on() ? 'Suara aktif' : 'Suara mati'}">${kpSound.icon()}</button><button class="ic" onclick="shareApp()" aria-label="Bagikan aplikasi"><svg class="sv" viewBox="0 0 24 24"><path d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button><button class="ic" onclick="theme()" aria-label="Ganti tema">${I(isDark() ? 'sun' : 'moon')}</button><button class="ic" onclick="np(1)" aria-label="Notifikasi${nn ? ' (' + nn + ')' : ''}">${I('bell')}${nn ? `<span class="bdg">${nn > 9 ? '9+' : nn}</span>` : ''}</button>`;
         if ($('#np').classList.contains('on')) npDraw(); }
       $('#fab').style.display = cur === 'trx' || cur === 'dash' ? '' : 'none';
       const mn = $('#mn');
@@ -1127,7 +1475,20 @@
         x(); o.onPick(m, t);
       });
     }
-    function toast(m) { const e = $('#tst'); e.textContent = m; e.classList.add('on'); clearTimeout(tsT); tsT = setTimeout(() => e.classList.remove('on'), 3200); }
+    /* ---------- Pesanan baru dari halaman produk (notifikasi dashboard) ---------- */
+    var NEWW = []; try { NEWW = JSON.parse(localStorage.getItem('kp_neww') || '[]'); } catch (e) {}
+    var BASE_TITLE = document.title.replace(/^\(\d+\)\s*/, '');
+    function neList() { return NEWW.filter(x => find(D.nota, x.id)); }
+    function neSave() { try { localStorage.setItem('kp_neww', JSON.stringify(NEWW)); } catch (e) {} const n = neList().length; document.title = (n ? '(' + n + ') ' : '') + BASE_TITLE; }
+    function neDone() { NEWW = []; neSave(); render(); }
+    function neOpen(id) { NEWW = NEWW.filter(x => x.id !== id); neSave(); render(); notaDet(id); }
+    function neCard() {
+      const L = neList(); if (!L.length) return '';
+      return `<div class="card nwo" role="alert"><div class="sh"><div class="nwt"><svg class="sv" viewBox="0 0 24 24"><path d="${P.bell}"/></svg><b>${L.length} pesanan baru dari halaman produk</b></div><button class="btn o s" onclick="neDone()">Tandai dibaca</button></div>`
+        + L.slice(0, 3).map(x => `<button class="nwi" onclick="neOpen('${x.id}')"><span><b>${esc(x.pn)}</b><small>${esc(x.no)} · ${rp(x.total)}</small></span><span class="mt">Lihat ›</span></button>`).join('')
+        + (L.length > 3 ? `<div class="mt" style="margin-top:8px">+${L.length - 3} pesanan lainnya</div>` : '') + '</div>';
+    }
+    function toast(m, q) { if (!q) kpSound.play(/(gagal|salah|tidak bisa|error|bentrok|offline|habis|ditolak)/i.test(m) ? 'err' : 'ok'); const e = $('#tst'); e.textContent = m; e.classList.add('on'); clearTimeout(tsT); tsT = setTimeout(() => e.classList.remove('on'), 3200); }
     const tabs = (k, list) => `<div class="tabs${list.length === 3 ? ' n3' : ''}${list.length > 3 && list.length % 2 ? ' odd' : ''}">${list.map(t =>
       `<button type="button" class="${TAB[k] === t[0] ? 'on' : ''}" onclick="TAB.${k}='${t[0]}';render()">${t[1]}${t[2] != null ? ` <small>${t[2]}</small>` : ''}</button>`).join('')}</div>`;
     const R = {};
@@ -1215,7 +1576,7 @@
       const siap = nt.filter(n => !n.ambil && spkOf(n).every(s => STI(s.st) >= 4)).length, belum = nt.filter(n => sisa(n) > 0.5).length;
       const ordHari = nt.filter(n => n.tgl === t).length, totTiket = cnt.reduce((a, c) => a + c, 0);
 
-      let h = '';
+      let h = neCard();
       const now = new Date(), hr = now.getHours(), sapa = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam';
       h += `<div class="hero">
         <div class="hg">${sapa}, ${esc(D.cfg.nama || 'KIYA PRINTING')}</div>
@@ -2777,6 +3138,7 @@
           ${D.legacy ? '<button class="btn o" onclick="expData(1)">Unduh data aplikasi lama</button>' : ''}</div></div>
         <div class="card"><h3>Lainnya</h3>
           <div class="sa"><button class="btn o" onclick="seed()">Isi data contoh</button>
+          <button class="btn o" onclick="ask('Keluar dari akun admin di perangkat ini? Anda perlu memasukkan kode akses lagi. Data tetap aman di Google Sheets.',()=>window.KPlogout(),'Keluar')">Keluar (ganti kode akses)</button>
           <button class="btn d" onclick="ask('Hapus semua data? Tidak bisa dibatalkan.',()=>{D=blank();save();go('dash')},'Hapus Semua',1)">Hapus Semua Data</button></div></div>`;
     };
     function saveCfg() {
@@ -2919,7 +3281,7 @@
        ===================================================================== */
     function etUp(inp, cb) {
       const f = inp.files && inp.files[0]; if (!f) return;
-      const A = window.KPAPI; if (!A || !A.tok) return toast('Token admin belum diisi');
+      const A = window.KPAPI; if (!A || !A.tok) return toast('Kode akses admin belum diisi');
       toast('Mengunggah foto…');
       const im = new Image(), u = URL.createObjectURL(f);
       im.onload = () => {
@@ -2961,13 +3323,14 @@
       }
       return h;
     };
+    function shareApp() { kpShare({ nama: D.cfg.nama || 'KIYA PRINTING', tag: D.cfg.tag || 'Digital Printing', sub: 'Aplikasi Kelola Usaha', foot: 'Pesanan · Produksi · Inventori', url: 'https://aiidentity.web.id/website/kiyaprinting/' }); }
     async function importWeb() {
       const A = window.KPAPI; if (!A || !A.tok || !window.KPsynced || importWeb.b || document.hidden) return;
       importWeb.b = 1;
       try {
         const j = await (await fetch(A.url + '?action=inbox&token=' + encodeURIComponent(A.tok))).json();
         if (!j.ok || !j.orders.length) return;
-        const done = []; let made = 0;
+        const done = [], fresh = []; let made = 0;
         j.orders.forEach(o => {
           if (D.nota.some(n => n.wid === o.ref)) { done.push(o.ref); return; }
           const iso = new Date().toISOString(), tgl = today(), no = nextNo('KP-', tgl), items = []; let sub = 0;
@@ -2983,22 +3346,27 @@
             sub += r.sub;
           });
           if (!items.length) { done.push(o.ref); return; }
-          let plg = D.plg.find(x => x.tel && x.tel === o.tel) || D.plg.find(x => x.n.toLowerCase() === o.nama.toLowerCase());
+          const nt = v => { v = String(v || '').replace(/\D/g, ''); return v.startsWith('62') ? '0' + v.slice(2) : v.startsWith('8') ? '0' + v : v; };
+          let plg = D.plg.find(x => x.tel && nt(x.tel) === nt(o.tel)) || D.plg.find(x => x.n.toLowerCase() === o.nama.toLowerCase());
           if (!plg) { plg = { id: uid(), n: o.nama, tel: o.tel, tipe: 'umum', alamat: o.alamat || '' }; D.plg.push(plg); }
           else { if (!plg.tel) plg.tel = o.tel; if (!plg.alamat && o.alamat) plg.alamat = o.alamat; }
           const n = { id: uid(), no, tgl, plg: plg.id, pn: plg.n, tel: o.tel, th: 'umum', items, sub, disk: 0, total: sub, bayar: [],
             ket: ('Pesanan web ' + o.ref + (o.alamat ? ' · ' + o.alamat : '') + (o.ket ? ' · ' + o.ket : '')).trim(), ambil: '', t: iso, src: 'web', wid: o.ref };
-          D.nota.push(n);
+          D.nota.push(n); fresh.push({ id: n.id, no, pn: plg.n, total: sub, t: iso });
           items.forEach((it, i) => {
             if (it.jn === 'jual') { const bh = find(D.bahan, it.bb); if (bh) lotTake(bh, it.bbUse); return; }
             D.spk.push({ id: uid(), no: 'SPK' + no.slice(2) + '-' + (i + 1), nid: n.id, iid: it.id, st: 'antre', log: [{ st: 'antre', t: iso, k: 'SPK otomatis dari pesanan web ' + o.ref }], stok: 0, done: 0, cyc: [] });
           });
           done.push(o.ref); made++;
         });
-        if (made) { save(); render(); toast(made + ' pesanan baru dari halaman produk'); }
+        if (made) {
+          fresh.forEach(f => NEWW.unshift(f)); neSave(); save(); render(); toast(made + ' pesanan baru dari halaman produk', 1); kpSound.play('order');
+          try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Pesanan baru', { body: made + ' pesanan dari halaman produk' }); } catch (e) {}
+        }
         if (done.length) await fetch(A.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: A.tok, action: 'ack', ids: done }) });
       } catch (e) {} finally { importWeb.b = 0; }
     }
+    neSave();
     setTimeout(importWeb, 5000); setInterval(importWeb, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(importWeb, 800); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
