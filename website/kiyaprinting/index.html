@@ -481,6 +481,13 @@
     .hero::before { width: 220px; height: 220px; right: -60px; top: -90px; background: #01AEF2; opacity: .35; }
     .hero::after { width: 160px; height: 160px; right: 80px; bottom: -100px; background: #FDF202; opacity: .22; }
     .hero > * { position: relative; z-index: 1; }
+    .hero.clk { cursor: pointer; transition: transform .12s; } .hero.clk:active { transform: scale(.992); }
+    .hero .hlink { font-size: 12px; opacity: .8; margin-top: 8px; }
+    #cf .fin { max-width: 460px; max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+    #cf .fin .seg { margin: 10px 0 4px; }
+    #cf .fin .pc { border: 1px solid var(--ln); border-radius: 14px; padding: 12px; margin-top: 8px; background: var(--bg); }
+    #cf .fin .pg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    #cf .fin .pg b { display: block; font-size: 14.5px; overflow-wrap: anywhere; }
     .hero .hg { font-size: 13px; opacity: .9; }
     .hero .hd { font-size: 12px; opacity: .75; margin-top: 2px; }
     .hero .hn { font-size: 30px; font-weight: 800; letter-spacing: -.01em; margin: 14px 0 2px; overflow-wrap: anywhere; }
@@ -1116,6 +1123,7 @@
       produk: [],  // formula harga
       plg: [],     // pelanggan
       nota: [],    // transaksi
+      opex: [],    // biaya operasional: {id,tgl,ket,j}
       pnota: [],   // nota pembelian: {id,no,tgl,toko,items:[{bid,n,q,s,h}],ongkir,ket,st,file:{id,name,type,size}|null}
       minv: [],    // invoice manual: {id,no,tgl,nama,tel,alamat,items:[{d,q,h}],disk,dp,ket}
       spk: [],     // tiket produksi per item
@@ -1430,22 +1438,37 @@
     const allTels = () => uniq([].concat(D.plg.map(p => p.tel), D.minv.map(v => v.tel), D.nota.map(n => n.tel)));
 
     /* ---------- Stempel TERBAYARKAN (tampil bila sisa pembayaran 0) ---------- */
-    const STAMP = '<div class="stampx" style="position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);border:4px double #16a34a;color:#16a34a;border-radius:10px;padding:6px 20px;font:800 28px/1.15 system-ui,sans-serif;letter-spacing:.12em;opacity:.8;pointer-events:none;text-align:center;white-space:nowrap;z-index:2;-webkit-print-color-adjust:exact;print-color-adjust:exact">TERBAYARKAN</div>';
-    const withStamp = (html, lunas) => `<div style="position:relative">${lunas ? STAMP : ''}${html}</div>`;
+    /* Jika sudah lunas: baris "Sisa" dihilangkan dan diganti stempel TERBAYARKAN tepat di posisinya */
+    const STAMP = '<span class="stampx" style="display:inline-block;transform:rotate(-8deg);border:3px double #16a34a;color:#16a34a;border-radius:8px;padding:3px 14px;font:800 20px/1.2 system-ui,sans-serif;letter-spacing:.1em;opacity:.85;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact">TERBAYARKAN</span>';
+    const sisaRow = (lunas, v) => lunas
+      ? `<tr><td colspan="2" style="text-align:center;padding:10px 0 6px;border:0">${STAMP}</td></tr>`
+      : `<tr><td><b>Sisa</b></td><td class="r"><b>${rp(Math.max(0, v))}</b></td></tr>`;
+    const withStamp = (html) => html;
     const payTR = list => !list.length ? '<tr><td>Dibayar</td><td class="r">Rp 0</td></tr>'
       : list.length === 1 && !list[0].tgl ? `<tr><td>Dibayar</td><td class="r">${rp(num(list[0].j))}</td></tr>`
       : list.map(b => `<tr><td>Dibayar ${fd(b.tgl)} · ${esc(b.ket || 'Bayar')}${b.met ? ' (' + esc(b.met) + ')' : ''}</td><td class="r">${rp(num(b.j))}</td></tr>`).join('') +
         (list.length > 1 ? `<tr><td>Total dibayar</td><td class="r">${rp(sum(list, b => num(b.j)))}</td></tr>` : '');
     const miPays = v => v.bayar && v.bayar.length ? v.bayar : (num(v.dp) > 0 ? [{ tgl: v.tgl, j: num(v.dp), ket: 'DP' }] : []);
-    const notaHTML = n => withStamp(notaHTML0(n), n.total > 0 && sisa(n) <= 0.5);
-    const miHTML = v => withStamp(miHTML0(v), miTot(v) > 0 && miSisa(v) <= 0.5);
+    const notaHTML = n => notaHTML0(n);
+    const miHTML = v => miHTML0(v);
 
     /* ---------- Bagikan lewat WhatsApp ---------- */
+    var SALV = 'Kak'; try { SALV = localStorage.getItem('kp_sal') || 'Kak'; } catch (e) {}
     function docMsg(jenis, no, nama, lines, total, dibayar, ket, rek) {
       const C = D.cfg, s = Math.max(0, total - dibayar);
-      return `Halo ${nama},\nberikut ${jenis} ${no} dari ${C.nama}:\n\n${lines.join('\n')}\n\nTotal: ${rp(total)}\nDibayar: ${rp(dibayar)}\n` +
+      return `Halo ${SALV ? SALV + ' ' : ''}${nama},\nberikut ${jenis} ${no} dari ${C.nama}:\n\n${lines.join('\n')}\n\nTotal: ${rp(total)}\nDibayar: ${rp(dibayar)}\n` +
         (s <= 0.5 ? 'Status: TERBAYARKAN ✅' : `Sisa pembayaran: ${rp(s)}` + (rek && C.bayar ? `\nPembayaran: ${C.bayar}` : '')) +
         `\n\n${ket || C.foot || ''}${C.telp ? '\n' + C.nama + ' · ' + C.telp : ''}`;
+    }
+    const notaMsg = n => docMsg('invoice', n.no, n.pn, n.items.map(it => `• ${it.pn} (${it.tipe === 'm2' ? `${fmt(it.p)}×${fmt(it.l)} cm × ${fmt(it.q)}` : `${fmt(it.q)} ${it.ou}`}) — ${rp(it.sub)}`), n.total, sum(n.bayar || [], b => num(b.j)), n.ket, true);
+    /* Kirim ulang invoice yang sudah tersimpan (tanpa menyimpan ulang) */
+    function notaWa(id) {
+      const n = find(D.nota, id); if (!n) return;
+      shareSheet({ only: true, tel: n.tel, noun: `Invoice <b>${esc(n.no)}</b> · ${esc(n.pn)} · ${rp(n.total)}`, onPick: (m, t) => { shareOpen(t || n.tel, notaMsg(n)); } });
+    }
+    function miWa(id) {
+      const v = find(D.minv, id); if (!v) return;
+      shareSheet({ only: true, tel: v.tel, noun: `Invoice <b>${esc(v.no)}</b> · ${esc(v.nama)} · ${rp(miTot(v))}`, onPick: (m, t) => { shareOpen(t || v.tel, miMsg(v)); } });
     }
     function shareOpen(tel, msg) {
       const u = waLink({ tel }, msg);
@@ -1456,19 +1479,25 @@
     /* Overlay pilihan: Simpan / Bagikan / Simpan & Bagikan. Nomor tujuan ditarik dari field nomor pelanggan. */
     function shareSheet(o) {
       const e = $('#cf'), x = () => e.classList.remove('on');
-      e.innerHTML = `<div class="cb isheet"><div class="mh"><b style="font-size:17px">Simpan atau Bagikan</b><button type="button" class="x" id="shx" aria-label="Tutup">✕</button></div>
+      e.innerHTML = `<div class="cb isheet"><div class="mh"><b style="font-size:17px">${o.only ? 'Kirim via WhatsApp' : 'Simpan atau Bagikan'}</b><button type="button" class="x" id="shx" aria-label="Tutup">✕</button></div>
         <p class="mt" style="margin:6px 0 10px;font-size:13.5px">${o.noun}</p>
+        <label>Sapaan pelanggan</label>
+        <div class="seg" id="shs">${['Ibu', 'Bapak', 'Kak'].map(k => `<button type="button" data-s="${k}" class="${k === SALV ? 'on' : ''}">${k}</button>`).join('')}</div>
         <label>Nomor WhatsApp tujuan</label>
         <input id="shn" inputmode="tel" autocomplete="off" list="dlShT" value="${esc(o.tel || '')}" placeholder="08xxxxxxxxxx">${dl('dlShT', allTels())}
         <div class="mt" style="font-size:12px;margin-top:4px">Diambil dari No. HP / WA pelanggan.</div>
         <div class="err" id="sherr"></div>
-        <button type="button" class="so" data-m="save">${I('save')}<span><b>Simpan</b><small>Simpan di sistem saja.</small></span></button>
+        ${o.only ? `<button type="button" class="so pri" data-m="share">${I('send')}<span><b>Kirim ke WhatsApp</b><small>Pesan invoice dibuka di WhatsApp.</small></span></button>` : `<button type="button" class="so" data-m="save">${I('save')}<span><b>Simpan</b><small>Simpan di sistem saja.</small></span></button>
         <button type="button" class="so" data-m="share">${I('send')}<span><b>Bagikan</b><small>Kirim via WhatsApp, tanpa simpan.</small></span></button>
-        <button type="button" class="so pri" data-m="both">${I('chk')}<span><b>Simpan & Bagikan</b><small>Simpan, lalu kirim via WhatsApp.</small></span></button>
+        <button type="button" class="so pri" data-m="both">${I('chk')}<span><b>Simpan & Bagikan</b><small>Simpan, lalu kirim via WhatsApp.</small></span></button>`}
         <div class="fb"><button type="button" class="btn o" id="shb">Batal</button></div></div>`;
       e.classList.add('on');
       $('#shx').onclick = $('#shb').onclick = x;
       e.onclick = v => { if (v.target === e) x(); };
+      e.querySelectorAll('#shs button').forEach(b => b.onclick = () => {
+        SALV = b.dataset.s; try { localStorage.setItem('kp_sal', SALV); } catch (er) {}
+        e.querySelectorAll('#shs button').forEach(x => x.classList.toggle('on', x === b));
+      });
       e.querySelectorAll('.so').forEach(b => b.onclick = () => {
         const m = b.dataset.m, t = $('#shn').value.trim();
         if (m !== 'save' && !waLink({ tel: t }, 'x')) return $('#sherr').textContent = 'Nomor WhatsApp tidak valid.';
@@ -1562,6 +1591,106 @@
       $('#dy').onclick = () => { x(); d.g(); };
       e.onclick = v => { if (v.target === e) x(); };
     }
+
+    /* ---------- Rincian keuangan (klik kartu hero Dashboard) ---------- */
+    let FS = { m: 'all', p: 0 };
+    const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    function finIn(p, prev) {
+      const d = new Date();
+      if (p === 0) { if (prev) d.setDate(d.getDate() - 1); const k = ymd(d); return x => String(x || '').slice(0, 10) === k; }
+      if (prev) d.setMonth(d.getMonth() - 1, 1);
+      const k = ymd(d).slice(0, 7); return x => String(x || '').slice(0, 7) === k;
+    }
+    const pctF = v => v == null ? '-' : v.toFixed(1).replace('.', ',') + '%';
+    const allPays = () => D.nota.flatMap(n => (n.bayar || []).map(b => ({ tgl: b.tgl || n.tgl, j: num(b.j) })))
+      .concat(D.minv.flatMap(v => miPays(v).map(b => ({ tgl: b.tgl || v.tgl, j: num(b.j) }))));
+    /* Hitung omzet, HPP, biaya operasional, laba & kas per produk untuk satu periode */
+    function finCalc(p, prev) {
+      const inR = finIn(p, prev), P = {};
+      const get = (k, nm, man) => P[k] || (P[k] = { nm, man, om: 0, hpp: 0, kas: 0, ops: 0 });
+      let trx = 0;
+      D.nota.forEach(n => {
+        const f = num(n.sub) > 0 ? n.total / n.sub : 1, d = inR(n.tgl);
+        if (d) trx++;
+        n.items.forEach(it => {
+          const r = get('n:' + String(it.pn).toLowerCase(), it.pn, false);
+          if (d) { r.om += it.sub * f; r.hpp += biaya(it).tot; }
+          const sh = n.total > 0 ? it.sub * f / n.total : 0;
+          (n.bayar || []).forEach(b => { if (inR(b.tgl || n.tgl)) r.kas += num(b.j) * sh; });
+        });
+      });
+      D.minv.forEach(v => {
+        const sb = miSub(v), f = sb > 0 ? miTot(v) / sb : 1, d = inR(v.tgl), t = miTot(v);
+        if (d) trx++;
+        v.items.forEach(it => {
+          const r = get('m:' + String(it.d).trim().toLowerCase(), it.d, true), sub = num(it.q) * num(it.h);
+          if (d) r.om += sub * f;
+          const sh = t > 0 ? sub * f / t : 0;
+          miPays(v).forEach(b => { if (inR(b.tgl || v.tgl)) r.kas += num(b.j) * sh; });
+        });
+      });
+      const rows = Object.values(P).filter(r => r.om || r.kas);
+      const om = sum(rows, r => r.om), hpp = sum(rows, r => r.hpp), ops = sum((D.opex || []).filter(o => inR(o.tgl)), o => num(o.j));
+      rows.forEach(r => { r.ops = om > 0 ? ops * r.om / om : 0; r.lb = r.om - r.hpp - r.ops; r.mg = r.om > 0 ? r.lb / r.om * 100 : null; });
+      rows.sort((a, b) => b.om - a.om);
+      const lb = om - hpp - ops;
+      return { rows, om, hpp, ops, lb, mg: om > 0 ? lb / om * 100 : null, trx, kas: sum(allPays().filter(x => inR(x.tgl)), x => x.j) };
+    }
+    const finSaldo = () => sum(allPays(), x => x.j) - sum(D.pnota, nbTot) - sum(D.opex || [], o => num(o.j));
+    function finOpen(m, pr) {
+      if (m) FS.m = m; if (pr != null) FS.p = pr;
+      const c = finCalc(FS.p, false), pv0 = finCalc(FS.p, true), per = ['Hari ini', 'Bulan ini'][FS.p], lbl = ['kemarin', 'bulan lalu'][FS.p];
+      const col = v => v < 0 ? 'var(--ex,#dc2626)' : 'var(--ok)';
+      let body;
+      if (FS.m === 'all') {
+        let tr = '';
+        if (c.mg != null && pv0.mg != null) { const dg = c.mg - pv0.mg; tr = `${Math.abs(dg) < 0.05 ? 'Stabil' : (dg > 0 ? '▲ Naik ' : '▼ Turun ') + Math.abs(dg).toFixed(1).replace('.', ',') + ' poin'} dibanding ${lbl} (${pctF(pv0.mg)})`; }
+        else if (c.mg != null) tr = `Belum ada pembanding ${lbl}`;
+        body = dRow('Omzet (Pendapatan Kotor)', `${per} · ${c.trx} transaksi`, rp(c.om))
+          + dRow('HPP (modal bahan)', 'Pengurang omzet', '- ' + rp(c.hpp))
+          + dRow('Biaya operasional', `${per} · dari catatan biaya`, '- ' + rp(c.ops))
+          + dRow('Profit Bersih (Laba)', 'Omzet − HPP − biaya operasional', `<span style="color:${col(c.lb)}">${rp(c.lb)}</span>`)
+          + dRow('Margin Laba', tr ? `<span style="color:${c.mg != null && pv0.mg != null && c.mg < pv0.mg ? 'var(--ex,#dc2626)' : 'var(--ok)'}">${tr}</span>` : 'Belum ada omzet pada periode ini', pctF(c.mg))
+          + dRow('Saldo Kas (Cash on Hand)', 'Semua kas masuk − pembelian bahan − biaya operasional', `<span style="color:${col(finSaldo())}">${rp(finSaldo())}</span>`)
+          + `<div class="mt" style="margin-top:10px;font-size:12px">HPP invoice manual dihitung Rp 0 (belum ada data modal). Saldo kas adalah perkiraan dari transaksi yang tercatat di aplikasi, bukan saldo rekening bank.</div>`;
+      } else {
+        body = c.rows.length ? c.rows.map(r => `<div class="pc"><div class="sh"><b>${esc(r.nm)}</b><span>${r.man ? '<span class="bd cy">Manual</span> ' : ''}<span class="bd ${r.mg != null && r.mg < 0 ? 'ex' : 'ok'}">${pctF(r.mg)}</span></span></div>
+          <div class="pg"><div><div class="mt">Omzet</div><b>${rp(r.om)}</b></div><div><div class="mt">Profit Bersih</div><b style="color:${col(r.lb)}">${rp(r.lb)}</b></div>
+          <div><div class="mt">Margin Laba</div><b>${pctF(r.mg)}</b></div><div><div class="mt">Kas diterima</div><b>${rp(r.kas)}</b></div></div></div>`).join('')
+          + `<div class="mt" style="margin-top:10px;font-size:12px">Biaya operasional dibagi sesuai porsi omzet tiap produk. Kas diterima = pembayaran ${per.toLowerCase()} yang masuk untuk produk tersebut. Saldo kas total ada di tab Keseluruhan.</div>`
+          : dNone(`Belum ada penjualan ${per.toLowerCase()}.`);
+      }
+      const e = $('#cf'), x = () => e.classList.remove('on');
+      e.innerHTML = `<div class="cb fin"><div class="mh"><b style="font-size:17px">Rincian Keuangan</b><button type="button" class="x" id="fx" aria-label="Tutup">✕</button></div>
+        <div class="seg" role="group"><button type="button" class="${FS.m === 'all' ? 'on' : ''}" onclick="finOpen('all')">Keseluruhan</button><button type="button" class="${FS.m === 'prod' ? 'on' : ''}" onclick="finOpen('prod')">Per Produk</button></div>
+        <div class="seg" role="group"><button type="button" class="${FS.p === 0 ? 'on' : ''}" onclick="finOpen(null,0)">Hari ini</button><button type="button" class="${FS.p === 1 ? 'on' : ''}" onclick="finOpen(null,1)">Bulan ini</button></div>
+        <div class="sum" style="margin:8px 0 12px">${body}</div>
+        <div class="fb"><button type="button" class="btn o" id="fn">Tutup</button><button type="button" class="btn" id="fo">+ Biaya Operasional</button></div></div>`;
+      e.classList.add('on');
+      $('#fx').onclick = $('#fn').onclick = x;
+      $('#fo').onclick = () => opexM();
+      e.onclick = v => { if (v.target === e) x(); };
+    }
+    function opexM() {
+      const e = $('#cf'), ym = today().slice(0, 7), l = (D.opex || []).filter(o => String(o.tgl).slice(0, 7) === ym).slice().reverse();
+      e.innerHTML = `<div class="cb isheet"><div class="mh"><b style="font-size:17px">Biaya Operasional</b><button type="button" class="x" id="ox" aria-label="Tutup">✕</button></div>
+        <p class="mt" style="margin:6px 0 4px;font-size:13px">Catat biaya di luar bahan baku, misalnya listrik, gaji, sewa, atau transport.</p>
+        <label>Keterangan</label><input id="okt" list="dlOk" autocomplete="off" placeholder="Mis. Listrik">${dl('dlOk', uniq((D.opex || []).map(o => o.ket)).concat(['Listrik', 'Gaji', 'Sewa', 'Transport', 'Internet']))}
+        <div class="g2"><div><label>Jumlah (Rp)</label><input id="oj" inputmode="decimal" placeholder="0"></div><div><label>Tanggal</label><input id="ot" type="date" value="${today()}"></div></div>
+        <div class="err" id="oer"></div>
+        <div class="fb"><button type="button" class="btn o" id="ob">Kembali</button><button type="button" class="btn" id="os">Simpan</button></div>
+        ${l.length ? `<div class="sec">Bulan ini</div>${l.map(o => `<div class="row"><div><b>${esc(o.ket)}</b><div class="mt">${fd(o.tgl)}</div></div><span>${rp(num(o.j))} <button type="button" class="x" aria-label="Hapus" onclick="opexDel('${o.id}')">✕</button></span></div>`).join('')}` : ''}</div>`;
+      e.classList.add('on');
+      $('#ox').onclick = $('#ob').onclick = () => finOpen();
+      e.onclick = v => { if (v.target === e) finOpen(); };
+      $('#os').onclick = () => {
+        const j = num($('#oj').value), k = $('#okt').value.trim(), t = $('#ot').value || today();
+        if (!k) return $('#oer').textContent = 'Isi keterangan biaya.';
+        if (!(j > 0)) return $('#oer').textContent = 'Isi jumlah lebih dari 0.';
+        (D.opex = D.opex || []).push({ id: uid(), tgl: t, ket: k, j }); save(); render(); toast('Biaya operasional tersimpan'); opexM();
+      };
+    }
+    function opexDel(id) { D.opex = (D.opex || []).filter(o => o.id !== id); save(); render(); toast('Biaya dihapus'); opexM(); }
     R.dash = function () {
       const t = today(), nt = D.nota;
       const omzet = sum(nt.filter(n => n.tgl === t), n => n.total);
@@ -1578,11 +1707,12 @@
 
       let h = neCard();
       const now = new Date(), hr = now.getHours(), sapa = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam';
-      h += `<div class="hero">
+      h += `<div class="hero clk" role="button" tabindex="0" aria-label="Lihat rincian keuangan" onclick="if(!event.target.closest('button'))finOpen()" onkeydown="if(event.key==='Enter'&&event.target===this)finOpen()">
         <div class="hg">${sapa}, ${esc(D.cfg.nama || 'KIYA PRINTING')}</div>
         <div class="hd">${now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
         <div class="hn">${rp(omzet)}</div>
         <div class="hs">Omzet hari ini · ${ordHari} pesanan · kas masuk ${rp(kas)}</div>
+        <div class="hlink">Ketuk untuk rincian keuangan ›</div>
         <div class="hq"><button class="btn" onclick="newOrder()">+ Pesanan Baru</button><button class="btn o" onclick="go('mi');miForm()">+ Invoice</button><button class="btn o" onclick="go('nb');nbForm()">+ Nota Pembelian</button></div>
       </div>`;
       h += `<div class="grid">
@@ -1912,6 +2042,7 @@
         <div class="sa">
           ${sisa(n) > 0 ? `<button type="button" class="btn" onclick="payM('${n.id}')">+ Pembayaran</button>` : ''}
           ${allDone && !n.ambil ? `<button type="button" class="btn" onclick="ambil('${n.id}')">Tandai Diambil</button>` : ''}
+          <button type="button" class="btn" onclick="notaWa('${n.id}')">Kirim ke WhatsApp</button>
           <button type="button" class="btn o" onclick="pvNota('${n.id}')">Preview Invoice</button>
           <button type="button" class="btn o" onclick="printNota('${n.id}')">Cetak / PDF</button>
           ${canCancel && !n.ambil ? `<button type="button" class="btn d" onclick="cancelNota('${n.id}')">Batalkan Nota</button>` : ''}
@@ -2013,7 +2144,7 @@
           ${n.disk ? `<tr><td>Diskon</td><td class="r">- ${rp(n.disk)}</td></tr>` : ''}
           <tr><td><b>Total</b></td><td class="r"><b>${rp(n.total)}</b></td></tr>
           ${payTR(n.bayar || [])}
-          <tr><td><b>Sisa</b></td><td class="r"><b>${rp(Math.max(0, sisa(n)))}</b></td></tr>
+          ${sisaRow(n.total > 0 && sisa(n) <= 0.5, sisa(n))}
         </tbody></table>
         ${C.bayar ? `<p><b>Pembayaran:</b> ${esc(C.bayar)}</p>` : ''}
         <p style="color:#555">${esc(n.ket || C.foot || '')}</p>`;
@@ -2903,7 +3034,8 @@
         return `<div class="card clk" onclick="${m ? 'miDet' : 'notaDet'}('${v.id}')">
         <div class="sh"><b>${esc(v.no)}</b><span><span class="bd ${m ? '' : 'cy'}">${m ? 'Manual' : 'Pesanan'}</span> ${m ? miB(v) : payB(v)}</span></div>
         <div class="row" style="border:0;padding:4px 0"><div><b>${esc(m ? v.nama : v.pn)}</b><div class="mt">${fd(v.tgl)} · ${v.items.length} item</div></div>
-          <div class="r"><b>${rp(m ? miTot(v) : v.total)}</b></div></div></div>`;
+          <div class="r"><b>${rp(m ? miTot(v) : v.total)}</b></div></div>
+        <div class="sa" style="margin:6px 0 0"><button type="button" class="btn o s" onclick="event.stopPropagation();${m ? 'miWa' : 'notaWa'}('${v.id}')">Kirim ke WhatsApp</button></div></div>`;
       }).join('');
     }
     let MF = null;
@@ -3053,7 +3185,7 @@
           <div class="row"><b>Total dibayar</b><b>${rp(num(v.dp))}</b></div>
           <div class="row"><b>Sisa</b><b style="color:${miSisa(v) > 0.5 ? 'var(--wr)' : 'var(--ok)'}">${rp(Math.max(0, miSisa(v)))}</b></div></div>
         ${v.ket ? `<div class="mt">${esc(v.ket)}</div>` : ''}
-        <div class="fb" style="flex-wrap:wrap">${miSisa(v) > 0.5 ? `<button type="button" class="btn" onclick="miPayM('${v.id}')">+ Pembayaran</button>` : ''}<button type="button" class="btn o" onclick="miForm('${v.id}')">Ubah</button><button type="button" class="btn o" onclick="pvMi('${v.id}')">Preview Invoice</button><button type="button" class="btn" onclick="miPrint('${v.id}')">Cetak / PDF</button></div>`;
+        <div class="fb" style="flex-wrap:wrap">${miSisa(v) > 0.5 ? `<button type="button" class="btn" onclick="miPayM('${v.id}')">+ Pembayaran</button>` : ''}<button type="button" class="btn o" onclick="miForm('${v.id}')">Ubah</button><button type="button" class="btn" onclick="miWa('${v.id}')">Kirim ke WhatsApp</button><button type="button" class="btn o" onclick="pvMi('${v.id}')">Preview Invoice</button><button type="button" class="btn" onclick="miPrint('${v.id}')">Cetak / PDF</button></div>`;
       fm.onsubmit = e => e.preventDefault();
       openM();
     }
@@ -3106,7 +3238,7 @@
           ${num(v.disk) ? `<tr><td>Diskon</td><td class="r">- ${rp(num(v.disk))}</td></tr>` : ''}
           <tr><td><b>Total</b></td><td class="r"><b>${rp(miTot(v))}</b></td></tr>
           ${payTR(miPays(v))}
-          <tr><td><b>Sisa</b></td><td class="r"><b>${rp(Math.max(0, miSisa(v)))}</b></td></tr>
+          ${sisaRow(miTot(v) > 0 && miSisa(v) <= 0.5, miSisa(v))}
         </tbody></table>
         ${miTipe(v) === 'rekening' && C.bayar ? `<p><b>Pembayaran:</b> ${esc(C.bayar)}</p>` : miTipe(v) === 'tunai' ? '<p><b>Pembayaran:</b> Tunai</p>' : ''}
         <p style="color:#555">${esc(v.ket || C.foot || '')}</p>`;
