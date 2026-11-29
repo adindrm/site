@@ -509,6 +509,7 @@
     .chb .bb { display: block; width: 100%; max-width: 64px; border-radius: 8px 8px 3px 3px; transform-origin: bottom; }
     .chb .bl { position: absolute; bottom: -22px; font-size: 11px; color: var(--mt); }
     .chb { margin-bottom: 26px; }
+    .chb.m { gap: 2px; } .chb.m .bv { display: none; } .chb.m .bb { border-radius: 4px 4px 2px 2px; } .chb.m .bl { font-size: 9.5px; }
     #mn.anim .chb .bb { animation: gy .7s cubic-bezier(.2,.8,.2,1) backwards; }
     @keyframes gy { from { transform: scaleY(0); } to { transform: none; } }
     .segb { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; background: var(--ln); margin: 10px 0 8px; }
@@ -1682,9 +1683,9 @@
        ===================================================================== */
     /* ---------- Overlay ringkasan kartu Dashboard (filter + tombol pengalihan) ---------- */
     const DSF = {
-      omzet: ['7 hari', '14 hari', '30 hari'], prod: ['Semua aktif', 'Persiapan', 'Cetak & Selesai'],
-      aktif: ['Semua', 'Siap diambil', 'Belum lunas'], piu: ['Semua', '≥ 3 hari', '≥ 7 hari'],
-      kas: ['Hari ini', '7 hari', '30 hari'], stok: ['Semua', 'Menipis', 'Habis'], siklus: ['Semua', '≥ 14 hari']
+      omzet: ['1 pekan', '2 pekan', '30 hari'], prod: ['Semua aktif', 'Persiapan', 'Cetak & Selesai'],
+      aktif: ['Semua', 'Siap diambil', 'Belum lunas'], piu: ['Semua', '≥ 3 hari', '≥ 1 pekan'],
+      kas: ['Hari ini', '1 pekan', '30 hari'], stok: ['Semua', 'Menipis', 'Habis'], siklus: ['Semua', '≥ 2 pekan']
     };
     let DS = { k: '', f: 0 };
     const dRow = (a, b, c) => `<div class="row"><div><b>${a}</b>${b ? `<div class="mt">${b}</div>` : ''}</div><b>${c}</b></div>`;
@@ -1695,7 +1696,7 @@
         const n = [7, 14, 30][f], l = nt.filter(x => inP(x.tgl, n)), tot = sum(l, x => x.total), per = {};
         l.forEach(x => per[x.tgl] = (per[x.tgl] || 0) + x.total);
         const best = Object.keys(per).sort((a, b) => per[b] - per[a])[0];
-        return { t: `Omzet ${n} Hari Terakhir`, h: dRow('Total omzet', '', rp(tot)) + dRow('Jumlah pesanan', '', l.length) + dRow('Rata-rata per hari', '', rp(tot / n)) + (best ? dRow('Hari tertinggi', fd(best), rp(per[best])) : dNone('Belum ada pesanan pada periode ini.')), l: 'Buka Transaksi', g: () => go('trx') };
+        return { t: `Omzet ${pkn(n)} Terakhir`, h: dRow('Total omzet', '', rp(tot)) + dRow('Jumlah pesanan', '', l.length) + dRow('Rata-rata per hari', '', rp(tot / n)) + (best ? dRow('Hari tertinggi', fd(best), rp(per[best])) : dNone('Belum ada pesanan pada periode ini.')), l: 'Buka Transaksi', g: () => go('trx') };
       }
       if (k === 'prod') {
         const live = liveSpk(), l = prodSet(live, ['aktif', 'siap', 'cetak'][f]), key = ['aktif', 'siap', 'cetak'][f];
@@ -1733,7 +1734,26 @@
         return { t: 'Siklus Habis Pakai', h: dRow('Siklus berjalan', '', l.length) + (l.length ? l.map(c => { const x = find(D.habis, c.bid) || {}; return dRow(esc(x.n || '-'), days(c.tm) + ' hari · output ' + fmt(c.out) + ' ' + esc(x.ou || ''), c.out > 0 ? rp(c.modal / c.out) : '-'); }).join('') : dNone('Tidak ada siklus pada filter ini.')), l: 'Buka Habis Pakai', g: () => { TAB.inv = 'hb'; go('inv'); } };
       }
     }
+    const pkn = n => n % 7 === 0 && n <= 14 ? n / 7 + ' Pekan' : n + ' Hari';
+    var OMZF = 0; try { OMZF = Math.min(2, Math.max(0, parseInt(localStorage.getItem('kp_omzf'), 10) || 0)); } catch (e) {}
+    /* Kartu omzet dashboard: rentang mengikuti filter yang terakhir dipilih di overlay Omzet */
+    function omzCard() {
+      const N = [7, 14, 30][OMZF], t = today(), nt = D.nota, many = N > 7, names = ['Ahd', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const dd = [...Array(N)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (N - 1 - i)); const k = ymd(d); return { k, d, v: sum(nt.filter(n => n.tgl === k), n => n.total) }; });
+      const mxv = Math.max(1, ...dd.map(x => x.v)), tot = sum(dd, x => x.v);
+      const kc = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace('.0', '').replace('.', ',') + 'jt' : v >= 1e3 ? Math.round(v / 1e3) + 'rb' : String(Math.round(v));
+      const lbl = (x, i) => !many ? names[x.d.getDay()] : (N === 14 || (N - 1 - i) % 5 === 0 ? String(x.d.getDate()) : '');
+      return `<div class="card clk" id="omzc" onclick="dsum('omzet')"><div class="sh"><h3 style="margin:0">Omzet ${pkn(N)}</h3><b>${rp(tot)}</b></div>
+        <div class="chb${many ? ' m' : ''}" role="img" aria-label="Grafik omzet ${pkn(N).toLowerCase()} terakhir">
+          ${dd.map((x, i) => { const hh = x.v ? Math.max(5, x.v / mxv * 92) : 3, td = x.k === t;
+            return `<div title="${fd(x.k)} · ${rp(x.v)}"><span class="bv">${x.v ? kc(x.v) : ''}</span><span class="bb" style="height:${hh}px;animation-delay:${i * (many ? .02 : .06)}s;background:${td ? 'var(--pr)' : 'color-mix(in srgb, var(--pr) 30%, transparent)'}"></span><span class="bl" ${td ? 'style="font-weight:700;color:var(--pr)"' : ''}>${lbl(x, i)}</span></div>`; }).join('')}
+        </div></div>`;
+    }
     function dsum(k, f) {
+      if (k === 'omzet') {
+        if (f == null) f = OMZF;
+        else if (f !== OMZF) { OMZF = f; try { localStorage.setItem('kp_omzf', String(f)); } catch (e) {} const c = $('#omzc'); if (c) c.outerHTML = omzCard(); }
+      }
       DS = { k, f: f || 0 };
       const d = dsData(k, DS.f); if (!d) return;
       const e = $('#cf'), x = () => e.classList.remove('on');
@@ -1807,7 +1827,7 @@
           + dRow('Biaya operasional', `${per} · dari catatan biaya`, '- ' + rp(c.ops))
           + dRow('Profit Bersih (Laba)', 'Omzet - HPP - biaya operasional', `<span style="color:${col(c.lb)}">${rp(c.lb)}</span>`)
           + dRow('Margin Laba', tr ? `<span style="color:${c.mg != null && pv0.mg != null && c.mg < pv0.mg ? 'var(--ex,#dc2626)' : 'var(--ok)'}">${tr}</span>` : 'Belum ada omzet pada periode ini', pctF(c.mg))
-          + dRow('Modal Bahan Dimiliki', `Nilai stok sekarang · ${D.bahan.filter(b => num(b.q) > 0).length} jenis bahan, stok x harga beli tiap batch`, rp(modalBahan()))
+          + dRow('Modal Bahan Dimiliki', `Nilai stok sekarang · ${D.bahan.filter(b => num(b.q) > 0).length} Jenis Bahan / ${D.produk.length} Produk`, rp(modalBahan()))
           + dRow('Saldo Kas (Cash on Hand)', 'Semua kas masuk - pembelian bahan - biaya operasional', `<span style="color:${col(finSaldo())}">${rp(finSaldo())}</span>`)
           + `<div class="mt" style="margin-top:10px;font-size:12px">HPP invoice manual dihitung Rp 0 (belum ada data modal). Saldo kas adalah perkiraan dari transaksi yang tercatat di aplikasi, bukan saldo rekening bank.</div>`;
       } else {
@@ -1866,10 +1886,10 @@
       const now = new Date(), hr = now.getHours(), sapa = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam';
       h += `<div class="hero clk" role="button" tabindex="0" aria-label="Lihat rincian keuangan" onclick="if(!event.target.closest('button'))finOpen()" onkeydown="if(event.key==='Enter'&&event.target===this)finOpen()">
         <div class="hg">${sapa}, ${esc(D.cfg.nama || 'KIYA PRINTING')}</div>
-        <div class="hd">${now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+        <div class="hd">${now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/Minggu/g, 'Ahad')}</div>
         <div class="hn">${rp(omzet)}</div>
         <div class="hs">Omzet hari ini · ${ordHari} pesanan · kas masuk ${rp(kas)}</div>
-        <div class="hs" style="margin-top:3px">Modal bahan dimiliki ${rp(modalBahan())} · ${D.bahan.filter(b => num(b.q) > 0).length} jenis bahan</div>
+        <div class="hs" style="margin-top:3px">Modal bahan dimiliki ${rp(modalBahan())} · <span style="white-space:nowrap">${D.bahan.filter(b => num(b.q) > 0).length} Jenis Bahan / ${D.produk.length} Produk</span></div>
         <div class="hlink">Ketuk untuk rincian keuangan ›</div>
         <div class="hq"><button class="btn" onclick="newOrder()">+ Pesanan Baru</button><button class="btn o" onclick="go('mi');miForm()">+ Invoice</button><button class="btn o" onclick="go('nb');nbForm()">+ Nota Pembelian</button></div>
       </div>`;
@@ -1879,16 +1899,7 @@
         <div class="stat kpi clk" style="--c:var(--ok)" onclick="dsum('kas')"><div class="ki"><svg class="sv" viewBox="0 0 24 24"><path d="${P.trend}"/></svg></div><div><div class="mt">Kas masuk hari ini</div><b>${rp(kas)}</b><small>${ordHari} pesanan baru</small></div></div>
         <div class="stat kpi clk" style="--c:${low.length ? 'var(--ex, #dc2626)' : 'var(--ok)'}" onclick="dsum('stok')"><div class="ki"><svg class="sv" viewBox="0 0 24 24"><path d="${low.length ? P.alert : P.chk}"/></svg></div><div><div class="mt">Stok menipis</div><b>${low.length}</b><small>${low.length ? 'perlu ditambah' : 'semua stok aman'}</small></div></div>
       </div>`;
-      // grafik omzet 7 hari
-      const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      const dd = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); const k = ym(d); return { k, l: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][d.getDay()], v: sum(nt.filter(n => n.tgl === k), n => n.total) }; });
-      const mxv = Math.max(1, ...dd.map(x => x.v)), tot7 = sum(dd, x => x.v);
-      const kc = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace('.0', '').replace('.', ',') + 'jt' : v >= 1e3 ? Math.round(v / 1e3) + 'rb' : String(Math.round(v));
-      h += `<div class="duo"><div class="card clk" onclick="dsum('omzet')"><div class="sh"><h3 style="margin:0">Omzet 7 Hari</h3><b>${rp(tot7)}</b></div>
-        <div class="chb" role="img" aria-label="Grafik omzet 7 hari terakhir">
-          ${dd.map((x, i) => { const hh = x.v ? Math.max(5, x.v / mxv * 92) : 3, td = x.k === t;
-            return `<div><span class="bv">${x.v ? kc(x.v) : ''}</span><span class="bb" style="height:${hh}px;animation-delay:${i * .06}s;background:${td ? 'var(--pr)' : 'color-mix(in srgb, var(--pr) 30%, transparent)'}"></span><span class="bl" ${td ? 'style="font-weight:700;color:var(--pr)"' : ''}>${x.l}</span></div>`; }).join('')}
-        </div></div>
+      h += `<div class="duo">${omzCard()}
         <div class="card clk" onclick="dsum('prod')"><div class="sh"><h3 style="margin:0">Progres Produksi</h3><span class="mt">${totTiket} tiket aktif</span></div>
         <div class="segb">${totTiket ? ST.map((s, i) => cnt[i] ? `<i style="flex:${cnt[i]};background:${s[2]}"></i>` : '').join('') : ''}</div>
         ${ST.map((s, i) => `<div class="lg" title="${s[1]}"><span class="dot" style="background:${s[2]}"></span><span>${['Antrean', 'Desain', 'ACC', 'Produksi', 'Selesai'][i]}</span><b>${cnt[i]}</b></div>`).join('')}</div></div>`;
