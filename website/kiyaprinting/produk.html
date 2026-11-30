@@ -570,7 +570,7 @@ function openP(i){
   +(f.length?'<label class="l">Finishing (opsional)</label>'+f.map(function(x){return '<label class="ck"><input type="checkbox" onchange="tgF(\''+x.id+'\',this.checked)"><span>'+esc(x.n)+'</span><small>+'+rp(x.h)+' '+({pcs:'/ pcs',m2:'/ m²',order:'/ order'}[x.sat]||'')+'</small></label>'}).join(''):'')
   +'<div class="pinfo" id="pi"></div>'
   +'<label class="l" for="ic">Catatan (opsional)</label><textarea id="ic" rows="2" oninput="cur.cat=this.value" placeholder="Warna, bahan, instruksi khusus…"></textarea>'
-  +'<label class="l" for="if">Link file desain (opsional)</label><input id="if" inputmode="url" oninput="cur.file=this.value" placeholder="Tempel link Google Drive dsb.">'
+  +'<label class="l" for="if">Nama/Link file desain (opsional)</label><input id="if" oninput="cur.file=this.value" placeholder="Nama file atau link Google Drive">'
   +'<div class="mt" style="margin-top:6px">Belum punya desain? Tidak apa-apa, tim kami bisa bantu lewat WhatsApp.</div>'
   +'<div class="err" id="pe"></div></div></div></div><div class="ft"><div class="tt"><small>Perkiraan harga</small><b id="pp"></b></div><button class="btn" id="pb" onclick="addCart()">'+(p.habis?'Stok Habis':'Tambah ke Keranjang')+'</button></div>',true);calc()}
 function stp(d){var e=$('#iq'),v=Math.max(1,Math.round(num(e.value))+d);e.value=v;cur.q=v;calc()}
