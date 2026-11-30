@@ -1072,6 +1072,8 @@
       c.font = '26px ' + FF;
       wrapT(c, String(d.kepada || '') + (d.tel ? ' · ' + d.tel : ''), W - 2 * M - kw).forEach(function (l) { c.fillText(l, M + kw, y); y += 34; });
       if (d.alamat) wrapT(c, d.alamat, W - 2 * M - kw).forEach(function (l) { if (l) { c.fillText(l, M + kw, y); y += 34; } });
+      if (d.untuk) { c.font = '700 26px ' + FF; var ul = 'Untuk:', uw = c.measureText(ul + ' ').width; c.fillStyle = '#15171c'; c.fillText(ul, M, y); c.font = '26px ' + FF;
+        wrapT(c, d.untuk, W - 2 * M - uw).forEach(function (l) { c.fillText(l, M + uw, y); y += 34; }); }
       y += 14;
       var cols = d.cols || [{ t: 'Item', w: 560, b: 1 }, { t: 'Harga', w: 200, a: 'r' }, { t: 'Subtotal', w: 208, a: 'r' }], cx = [], ac = M;
       cols.forEach(function (k) { cx.push(ac); ac += k.w; });
@@ -1080,17 +1082,22 @@
       cols.forEach(function (k, j) { c.textAlign = k.a === 'r' ? 'right' : 'left'; c.fillText(k.t, k.a === 'r' ? cx[j] + k.w - 14 : cx[j] + 14, y + 33); });
       c.textAlign = 'left'; y += 50;
       d.items.forEach(function (it) {
-        var cells = it.cells || [it.n + (it.s ? '\n' + it.s : ''), it.h, it.sub], L = [], rh = 1;
+        var cells = it.cells || [it.n + (it.s ? '\n' + it.s : ''), it.h, it.sub], L = [], S = [], H = [], rh = 0;
         cells.forEach(function (t, j) {
-          var k = cols[j]; c.font = (k.b ? '700 25px ' : '23px ') + FF;
-          L[j] = wrapT(c, t, k.w - 28); rh = Math.max(rh, L[j].length);
+          var k = cols[j], sm = t && typeof t === 'object' ? t.s : '', tx = t && typeof t === 'object' ? t.t : t;
+          c.font = (k.b ? '700 25px ' : '23px ') + FF; L[j] = wrapT(c, tx, k.w - 28);
+          c.font = '18px ' + FF; S[j] = sm ? wrapT(c, sm, k.w - 28) : [];
+          H[j] = L[j].length * 31 + S[j].length * 23; rh = Math.max(rh, H[j]);
         });
         cells.forEach(function (t, j) {
-          var k = cols[j]; c.font = (k.b ? '700 25px ' : '23px ') + FF; c.fillStyle = k.b ? '#15171c' : '#4b5563';
+          var k = cols[j], rx = k.a === 'r' ? cx[j] + k.w - 14 : cx[j] + 14;
           c.textAlign = k.a === 'r' ? 'right' : 'left';
-          L[j].forEach(function (l, i) { c.fillText(l, k.a === 'r' ? cx[j] + k.w - 14 : cx[j] + 14, y + 38 + i * 31); });
+          c.font = (k.b ? '700 25px ' : '23px ') + FF; c.fillStyle = k.b ? '#15171c' : '#4b5563';
+          L[j].forEach(function (l, i) { c.fillText(l, rx, y + 38 + i * 31); });
+          c.font = '18px ' + FF; c.fillStyle = '#6b7280';
+          S[j].forEach(function (l, i) { c.fillText(l, rx, y + 38 + (L[j].length - 1) * 31 + 23 + i * 23); });
         });
-        c.textAlign = 'left'; y += 38 + (rh - 1) * 31 + 20; c.fillStyle = '#e5e7eb'; c.fillRect(M, y, W - 2 * M, 2); y += 2;
+        c.textAlign = 'left'; y += 7 + rh + 20; c.fillStyle = '#e5e7eb'; c.fillRect(M, y, W - 2 * M, 2); y += 2;
       });
       y += 22;
       d.rows.forEach(function (r) {
@@ -1136,7 +1143,7 @@
     var im = el.querySelector('.im'), bt = el.querySelector('.bt'), ms = el.querySelector('.m');
     function close() { el.remove(); document.removeEventListener('keydown', esc); }
     function esc(e) { if (e.key === 'Escape') close(); }
-    el.querySelector('.x').onclick = close; el.onclick = function (e) { if (e.target === el) close(); }; document.addEventListener('keydown', esc);
+    el.querySelector('.x').onclick = close; document.addEventListener('keydown', esc);
     function note(t) { ms.textContent = t; }
     var cv; try { cv = card(o); } catch (e) { note('Gambar gagal dibuat.'); return; }
     cv.toBlob(function (blob) {
@@ -1260,12 +1267,17 @@
       if (o && o.v === 2) {
         D = Object.assign(blank(), o);
         if (D.cfg && D.cfg.tag === 'Digital Printing & Undangan') D.cfg.tag = 'Digital Printing';
+        if ('legacy' in D) { delete D.legacy; PURGE = 1; }   // sisa data aplikasi lama dibuang dari database
       } else {
-        D = blank();
-        if (o) D.legacy = o; // data aplikasi lama disimpan sebagai cadangan
+        D = blank();   // data format lama (bukan KIYA PRINTING) tidak dipakai lagi
       }
     }
+    var PURGE = 0;
+    setTimeout(function pg() { if (!PURGE) return; if (window.KPsynced) { PURGE = 0; save(); } else setTimeout(pg, 4000); }, 4000);   // bersihkan juga di Google Sheet setelah sinkron
+    var SV = 0, CURK = '', CURST = null, ST0 = '', INIT = null; const DRAFTS = {};   // draf form (lihat bagian Draf form)
+    const saveBg = () => { const sv = SV; save(); SV = sv; };   // simpan latar belakang: tidak dianggap menyimpan form
     function save() {
+      SV = 1; if (D && 'legacy' in D) delete D.legacy;
       try { localStorage.setItem(KEY, JSON.stringify(D)); }
       catch (e) { alert('Penyimpanan perangkat penuh. Ekspor cadangan lalu hapus data lama.'); }
     }
@@ -1353,15 +1365,21 @@
     const spec = it => (it.tipe === 'm2'
       ? `${fmt(it.p)}×${fmt(it.l)} cm (${fmt(it.luas)} m²) × ${fmt(it.q)}`
       : `${fmt(it.q)} ${it.ou}`) + (it.fin && it.fin.length ? ' · ' + it.fin.map(esc).join(', ') : '');
-    function nextNo(prefix, date) {
-      const k = prefix + String(date || today()).replace(/-/g, '').slice(2);
-      D.seq[k] = (D.seq[k] || 0) + 1;
-      return k + '-' + String(D.seq[k]).padStart(3, '0');
-    }
-    const peekNo = (prefix, date) => {
-      const k = prefix + String(date || today()).replace(/-/g, '').slice(2);
-      return k + '-' + String((D.seq[k] || 0) + 1).padStart(3, '0');
+    /* Penomoran: selalu memakai nomor terkecil yang masih kosong (nota dibatalkan = nomornya dipakai lagi) */
+    const noKey = (prefix, date) => prefix + String(date || today()).replace(/-/g, '').slice(2);
+    const freeNo = k => {
+      const u = new Set(), re = new RegExp('^' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-(\\d+)$');
+      [D.nota, D.pnota, D.minv].forEach(a => (a || []).forEach(x => { const m = re.exec(String(x.no || '')); if (m) u.add(+m[1]); }));
+      let i = 1; while (u.has(i)) i++; return i;
     };
+    function nextNo(prefix, date) {
+      const k = noKey(prefix, date), i = freeNo(k);
+      D.seq[k] = Math.max(D.seq[k] || 0, i);
+      return k + '-' + String(i).padStart(3, '0');
+    }
+    const peekNo = (prefix, date) => { const k = noKey(prefix, date); return k + '-' + String(freeNo(k)).padStart(3, '0'); };
+    /* Nomor SPK: urutan berikutnya yang masih kosong untuk nota tsb (item penjualan langsung tidak memakai nomor SPK) */
+    const spkNo = no => { const b = 'SPK' + no.slice(2) + '-'; let i = 1; while (D.spk.some(x => x.no === b + i)) i++; return b + i; };
     /* Pratinjau dokumen sebelum disimpan: back = kembali ke form, save = simpan */
     let PV = null;
     function pv(title, html, back, save, lb, ro) {
@@ -1524,9 +1542,36 @@
       try { localStorage.setItem('kp_theme', t); } catch (e) {}
       render();
     }
-    function openM() { $('#md').classList.add('on'); }
-    function cl() { $('#md').classList.remove('on'); }
-    $('#md').addEventListener('click', e => { if (e.target.id === 'md') cl(); });
+    /* ---------- Draf form: isian tidak hilang bila overlay tertutup tanpa disimpan ---------- */
+    const dclone = o => JSON.parse(JSON.stringify(o, (k, v) => (typeof Blob !== 'undefined' && v instanceof Blob ? undefined : v)));
+    const dtake = k => { const d = DRAFTS[k]; if (d) delete DRAFTS[k]; return d ? dclone(d) : null; };
+    const dkeep = (k, g, restored) => { CURK = k; CURST = g; ST0 = restored ? '' : JSON.stringify(dclone(g())); };
+    const dnote = () => setTimeout(() => toast('Isian sebelumnya dipulihkan'), 350);
+    const dctl = () => [...$('#fm').querySelectorAll('input,textarea,select')].filter(e => !/^(file|button|submit|hidden)$/.test(e.type));
+    const dvals = () => dctl().map(e => e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value);
+    const dtitle = () => { const h = $('#fm h3'); return h ? h.textContent.trim() : ''; };
+    function dInit() {   // dipanggil tiap isi overlay diganti: form sederhana dikenali dari judul + isi awalnya
+      if (CURK || !$('#md').classList.contains('on')) return;
+      SV = 0; INIT = null;
+      const t = dtitle(), v = dvals(); if (!t || !v.length) return;
+      INIT = { k: t + '|' + JSON.stringify(v), v };
+      const d = DRAFTS[INIT.k]; if (!d || d.length !== v.length) return;
+      const els = dctl();
+      els.forEach((e, i) => { if (e.type === 'checkbox' || e.type === 'radio') e.checked = !!d[i]; else e.value = d[i]; });
+      els.forEach(e => e.dispatchEvent(new Event(e.tagName === 'SELECT' || e.type === 'checkbox' || e.type === 'radio' ? 'change' : 'input', { bubbles: true })));
+      delete DRAFTS[INIT.k]; dnote();
+    }
+    function dCapture() {
+      if (!$('#md').classList.contains('on')) return;
+      try {
+        if (SV) { if (CURK) delete DRAFTS[CURK]; return; }                      // sudah tersimpan: tidak perlu draf
+        if (CURK) { const j = JSON.stringify(dclone(CURST())); if (j !== ST0) DRAFTS[CURK] = JSON.parse(j); return; }
+        if (INIT && dtitle() === INIT.k.split('|')[0]) { const v = dvals(); if (JSON.stringify(v) !== JSON.stringify(INIT.v)) DRAFTS[INIT.k] = v; }
+      } catch (e) {}
+    }
+    function openM() { SV = 0; $('#md').classList.add('on'); }
+    function cl() { dCapture(); $('#md').classList.remove('on'); CURK = ''; CURST = null; INIT = null; }
+    new MutationObserver(() => dInit()).observe($('#fm'), { childList: true });
     function ask(msg, fn, lb, danger) {
       const e = $('#cf'), x = () => e.classList.remove('on');
       e.innerHTML = `<div class="cb"><b style="font-size:17px">Konfirmasi</b>
@@ -1536,7 +1581,6 @@
       e.classList.add('on');
       $('#cn').onclick = x;
       $('#cy').onclick = () => { x(); fn(); };
-      e.onclick = v => { if (v.target === e) x(); };
     }
     /* Kartu pengalihan: form tetap tampil dulu; kartu ini muncul hanya saat form dilanjutkan tapi ada tahap yang harus dikerjakan dulu. */
     function gate(title, msg, steps, label, fn) {
@@ -1550,7 +1594,6 @@
       e.classList.add('on');
       $('#gn').onclick = x;
       $('#gy').onclick = () => { x(); cl(); fn(); };
-      e.onclick = v => { if (v.target === e) x(); };
     }
 
     let tsT = null;
@@ -1603,13 +1646,14 @@
       else if (ps.length === 1 && !ps[0].tgl) rows.push(['Dibayar', rp(num(ps[0].j))]);
       else { ps.forEach(b => rows.push(['Dibayar ' + fd(b.tgl) + ' · ' + (b.ket || 'Bayar') + (b.met ? ' (' + b.met + ')' : ''), rp(num(b.j))])); if (ps.length > 1) rows.push(['Total dibayar', rp(sum(ps, b => num(b.j)))]); }
     }
+    const fwdOf = n => n.th === 'reseller' ? [n.fn, n.ft].filter(Boolean).join(' · ') : '';
     function notaImgD(n) {
       const C = D.cfg, rows = [['Subtotal', rp(n.sub)]];
       if (n.disk) rows.push(['Diskon', '- ' + rp(n.disk)]);
       rows.push(['Total', rp(n.total), 1]); payRows(n.bayar || [], rows);
-      return { nama: C.nama, tag: C.tag || '', kontak: [C.alamat, C.telp].filter(Boolean).join(' · '), judul: 'INVOICE', no: n.no, tgl: fd(n.tgl), kepada: n.pn, tel: n.tel || '', alamat: '',
+      return { nama: C.nama, tag: C.tag || '', kontak: [C.alamat, C.telp].filter(Boolean).join(' · '), judul: 'INVOICE', no: n.no, tgl: fd(n.tgl), kepada: n.pn, tel: n.tel || '', alamat: '', untuk: fwdOf(n),
         cols: [{ t: 'No', w: 64 }, { t: 'Item', w: 250, b: 1 }, { t: 'Spesifikasi', w: 314 }, { t: 'Harga', w: 160, a: 'r' }, { t: 'Subtotal', w: 180, a: 'r' }],
-        items: n.items.map((it, i) => ({ cells: [String(i + 1), it.pn, specT(it), rp(it.sat) + '/' + it.ou, rp(it.sub)] })), rows,
+        items: n.items.map((it, i) => ({ cells: [String(i + 1), it.file ? { t: it.pn, s: it.file } : it.pn, specT(it), rp(it.sat) + '/' + it.ou, rp(it.sub)] })), rows,
         lunas: n.total > 0 && sisa(n) <= 0.5, sisa: rp(Math.max(0, sisa(n))), info: C.bayar || '', ket: n.ket || C.foot || '' };
     }
     function miImgD(v) {
@@ -1638,7 +1682,6 @@
         <div class="fb"><button type="button" class="btn o" id="imc">Tutup</button></div></div>`;
       e.classList.add('on');
       $('#imx').onclick = $('#imc').onclick = x;
-      e.onclick = v => { if (v.target === e) x(); };
       $('#imt').onclick = () => { if (shareOpen(tel, msg)) x(); };
       cv.toBlob(blob => {
         if (!blob) { $('#imn').textContent = 'Gambar gagal dibuat. Gunakan kirim teks saja.'; $('#imb').disabled = $('#imd').disabled = true; return; }
@@ -1683,7 +1726,6 @@
         <div class="fb"><button type="button" class="btn o" id="shb">Batal</button></div></div>`;
       e.classList.add('on');
       $('#shx').onclick = $('#shb').onclick = x;
-      e.onclick = v => { if (v.target === e) x(); };
       e.querySelectorAll('#shs button').forEach(b => b.onclick = () => {
         SALV = b.dataset.s; try { localStorage.setItem('kp_sal', SALV); } catch (er) {}
         e.querySelectorAll('#shs button').forEach(x => x.classList.toggle('on', x === b));
@@ -1802,7 +1844,6 @@
       e.classList.add('on');
       $('#dn').onclick = x;
       $('#dy').onclick = () => { x(); d.g(); };
-      e.onclick = v => { if (v.target === e) x(); };
     }
 
     /* ---------- Rincian keuangan (klik kartu hero Dashboard) ---------- */
@@ -1884,7 +1925,6 @@
       e.classList.add('on');
       $('#fx').onclick = $('#fn').onclick = x;
       $('#fo').onclick = () => opexM();
-      e.onclick = v => { if (v.target === e) x(); };
     }
     function opexM() {
       const e = $('#cf'), ym = today().slice(0, 7), l = (D.opex || []).filter(o => String(o.tgl).slice(0, 7) === ym).slice().reverse();
@@ -1897,7 +1937,6 @@
         ${l.length ? `<div class="sec">Bulan ini</div>${l.map(o => `<div class="row"><div><b>${esc(o.ket)}</b><div class="mt">${fd(o.tgl)}</div></div><span>${rp(num(o.j))} <button type="button" class="x" aria-label="Hapus" onclick="opexDel('${o.id}')">✕</button></span></div>`).join('')}` : ''}</div>`;
       e.classList.add('on');
       $('#ox').onclick = $('#ob').onclick = () => finOpen();
-      e.onclick = v => { if (v.target === e) finOpen(); };
       $('#os').onclick = () => {
         const j = num($('#oj').value), k = $('#okt').value.trim(), t = $('#ot').value || today();
         if (!k) return $('#oer').textContent = 'Isi keterangan biaya.';
@@ -1998,15 +2037,18 @@
     let F = null;
     const blankItem = () => ({ id: uid(), pid: '', p: '', l: '', q: 1, fin: [], cat: '', file: '' });
     function newOrder() {
-      if (typeof F === 'object' && F && F._keep) { F._keep = false; drawOrder(); toast('Draf pesanan dilanjutkan'); return; }
-      F = { plg: '', pn: '', tel: '', th: 'umum', tgl: today(), items: [blankItem()], disk: '', dp: '', met: 'Tunai', ket: '' };
-      drawOrder();
+      if (typeof F === 'object' && F && F._keep) { F._keep = false; dkeep('nota', () => F, true); drawOrder(); toast('Draf pesanan dilanjutkan'); return; }
+      const dd = dtake('nota');
+      F = dd || { plg: '', pn: '', tel: '', th: 'umum', fn: '', ft: '', tgl: today(), items: [blankItem()], disk: '', dp: '', met: 'Tunai', ket: '' };
+      dkeep('nota', () => F, !!dd); drawOrder(); if (dd) dnote();
     }
     function thSeg() {
       return [['umum', 'Umum'], ['reseller', 'Reseller / Korporat']].map(k =>
         `<button type="button" class="${F.th === k[0] ? 'on' : ''}" onclick="F.th='${k[0]}';thRe();oTot()">${k[1]}</button>`).join('');
     }
-    const thRe = () => { const e = $('#oth'); if (e) e.innerHTML = thSeg(); };
+    const fwdFields = () => F.th !== 'reseller' ? '' : `<div class="g2"><div><label>Nama pelanggan diteruskan (opsional)</label><input list="plgdl" autocomplete="off" value="${esc(F.fn || '')}" oninput="F.fn=this.value" placeholder="Tampil di invoice"></div>
+      <div><label>Nomor pelanggan (opsional)</label><input list="dlT" autocomplete="off" inputmode="tel" value="${esc(F.ft || '')}" oninput="F.ft=this.value" placeholder="08xxxxxxxxxx"></div></div>`;
+    const thRe = () => { const e = $('#oth'); if (e) e.innerHTML = thSeg(); const w = $('#ofw'); if (w) w.innerHTML = fwdFields(); };
     let INEW = -1;
     function itemFields(it, i, prods, ov) {
       const pr = find(D.produk, it.pid);
@@ -2023,7 +2065,7 @@
             : `<label>Jumlah (${OU[pr.tipe]})</label>${ni('q', '1')}`}
           ${fins.length ? `<label>Finishing</label>${fins.map(f => `<label class="ck"><input type="checkbox" ${it.fin.includes(f.id) ? 'checked' : ''} onchange="oFin(${i},'${f.id}',this.checked)">${esc(f.n)} <span class="mt">${rp(f.h)} ${FSAT[f.sat]}</span></label>`).join('')}` : ''}
           <label>Catatan cetak</label><input list="dlCat" autocomplete="off" value="${esc(it.cat)}" oninput="F.items[${i}].cat=this.value" placeholder="Mis. bahan doff, warna sesuai contoh">
-          ${jenisOf(pr) === 'jual' ? '' : `<label>File desain (link / nama file)</label><input list="dlFile" autocomplete="off" value="${esc(it.file)}" oninput="F.items[${i}].file=this.value" placeholder="Link Google Drive / nama file">`}
+          ${jenisOf(pr) === 'jual' ? '' : `<label>Nama/Link</label><input list="dlFile" autocomplete="off" value="${esc(it.file)}" oninput="F.items[${i}].file=this.value" placeholder="Nama file atau link Google Drive">`}
           <div class="ip" id="ip${i}"></div>` : ''}`;
     }
     function itemHTML(it, i, prods) {
@@ -2055,7 +2097,6 @@
         ${itemFields(it, i, prods, 1)}
         <div class="fb">${F.items.length > 1 ? `<button type="button" class="btn d" onclick="itemDel(${i})">Hapus item</button>` : ''}<button type="button" class="btn" onclick="itemDone(${i})">Selesai</button></div></div>`;
       e.classList.add('on');
-      e.onclick = v => { if (v.target === e) itemDone(i); };
       oTot();
     }
     function oPick(i, v) { F.items[i].pid = v; F.items[i].fin = []; openItem(i); }
@@ -2081,7 +2122,7 @@
           <div><label>No. HP / WA</label><input id="otel" list="dlT" autocomplete="off" value="${esc(F.tel)}" oninput="F.tel=this.value" inputmode="tel"></div>
           <div><label>Tanggal</label><input data-req type="date" value="${F.tgl}" oninput="F.tgl=this.value"></div>
         </div>
-        <label>Kategori harga</label><div class="seg" id="oth">${thSeg()}</div>
+        <label>Kategori harga</label><div class="seg" id="oth">${thSeg()}</div><div id="ofw">${fwdFields()}</div>
         <div class="sec">2 · Detail cetak & 3 · File desain</div>
         ${prods.length ? '' : '<div class="chip wr" style="margin-top:6px">Belum ada produk aktif. Siapkan dulu di Inventori.</div>'}
         ${itemBlock(prods)}
@@ -2157,7 +2198,7 @@
       const c = oCalc(), dp = num(F.dp);
       if (dp > c.total + 0.5) return er('Pembayaran melebihi total.');
       const draft = () => ({
-        no: peekNo('KP-', F.tgl), tgl: F.tgl, pn: F.pn.trim(), tel: F.tel.trim(), sub: c.sub, disk: c.disk, total: c.total, ket: F.ket.trim(),
+        no: peekNo('KP-', F.tgl), tgl: F.tgl, pn: F.pn.trim(), tel: F.tel.trim(), th: F.th, fn: F.th === 'reseller' ? (F.fn || '').trim() : '', ft: F.th === 'reseller' ? (F.ft || '').trim() : '', sub: c.sub, disk: c.disk, total: c.total, ket: F.ket.trim(),
         bayar: dp > 0 ? [{ j: dp }] : [],
         items: F.items.map((it, i) => {
           const pr = find(D.produk, it.pid), r = c.rs[i];
@@ -2191,7 +2232,7 @@
           };
         });
         const n = {
-          id: uid(), no, tgl: F.tgl, plg: plg.id, pn: plg.n, tel: F.tel.trim() || plg.tel || '', th: F.th,
+          id: uid(), no, tgl: F.tgl, plg: plg.id, pn: plg.n, tel: F.tel.trim() || plg.tel || '', th: F.th, fn: F.th === 'reseller' ? (F.fn || '').trim() : '', ft: F.th === 'reseller' ? (F.ft || '').trim() : '',
           items, sub: c.sub, disk: c.disk, total: c.total,
           bayar: dp > 0 ? [{ id: uid(), tgl: F.tgl, j: dp, met: F.met, ket: dp >= c.total ? 'Lunas' : 'DP' }] : [],
           ket: F.ket.trim(), ambil: '', t: iso
@@ -2204,7 +2245,7 @@
             return;
           }
           D.spk.push({
-            id: uid(), no: 'SPK' + no.slice(2) + '-' + (i + 1), nid: n.id, iid: it.id,
+            id: uid(), no: spkNo(no), nid: n.id, iid: it.id,
             st: 'antre', log: [{ st: 'antre', t: iso, k: 'SPK dibuat dari nota ' + no }], stok: 0, done: 0, cyc: []
           });
         });
@@ -2300,8 +2341,18 @@
         });
         D.spk = D.spk.filter(s => s.nid !== id);
         D.nota = D.nota.filter(x => x.id !== id);
-        save(); cl(); render(); toast('Nota dibatalkan');
+        try { const k = NEWW.filter(x => x.id !== id); NEWW.length = 0; k.forEach(x => NEWW.push(x)); neSave(); } catch (e) {}
+        if (n.wid) { D.dropq = D.dropq || []; if (!D.dropq.includes(n.wid)) D.dropq.push(n.wid); }
+        save(); cl(); render(); toast('Nota dibatalkan dan riwayatnya dihapus'); flushDrop();
       }, 'Batalkan', 1);
+    }
+    /* Pesanan web yang dibatalkan: hapus barisnya di sheet ORDERS (antrean dicoba lagi bila sedang offline) */
+    async function flushDrop() {
+      const A = window.KPAPI, q = (D.dropq || []).slice(); if (!q.length || !A || !A.url || !A.tok) return;
+      try {
+        const r = await (await fetch(A.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: A.tok, action: 'hapus', ids: q }) })).json();
+        if (r && r.ok) { D.dropq = D.dropq.filter(x => !q.includes(x)); saveBg(); }
+      } catch (e) {}
     }
     /* Revisi item: berlaku di tahap apa pun. Bila bahan sudah terpakai (SPK tahap cetak ke atas, atau penjualan langsung),
        selisih pemakaian bahan langsung dikurangi / dikembalikan ke stok. */
@@ -2321,7 +2372,7 @@
           : `<label>Jumlah (${OU[pr.tipe]})</label><input data-req="pos" id="eq" type="number" step="any" value="${it.q}">`}
         ${fins.length ? `<label>Finishing</label>${fins.map(f => `<label class="ck"><input type="checkbox" class="efin" value="${f.id}" ${E.fin.includes(f.id) ? 'checked' : ''}> ${esc(f.n)}</label>`).join('')}` : ''}
         <label>Catatan cetak</label><input id="ec" list="dlEc" autocomplete="off" value="${esc(it.cat)}">
-        <label>File desain</label><input id="ef" list="dlEf" autocomplete="off" value="${esc(it.file)}">${dl('dlEc', D.nota.flatMap(x => x.items.map(i => i.cat)))}${dl('dlEf', D.nota.flatMap(x => x.items.map(i => i.file)))}
+        <label>Nama/Link</label><input id="ef" list="dlEf" autocomplete="off" value="${esc(it.file)}">${dl('dlEc', D.nota.flatMap(x => x.items.map(i => i.cat)))}${dl('dlEf', D.nota.flatMap(x => x.items.map(i => i.file)))}
         <div class="err" id="eerr"></div>
         <div class="fb"><button type="button" class="btn o" onclick="notaDet('${nid}')">Batal</button><button class="btn">Simpan</button></div>`;
       fm.onsubmit = e => {
@@ -2371,6 +2422,7 @@
         <div class="mt">Subtotal ${rp(n.sub)}</div>
         <label>Diskon (Rp)</label><input id="nd" type="number" min="0" step="any" inputmode="decimal" value="${num(n.disk) || ''}" placeholder="0">
         <label>Nomor WhatsApp</label><input id="nt" type="tel" list="dlT" autocomplete="off" value="${esc(n.tel || '')}">
+        ${n.th === 'reseller' ? `<label>Nama pelanggan diteruskan (opsional)</label><input id="nfn" list="plgdl" autocomplete="off" value="${esc(n.fn || '')}"><label>Nomor pelanggan (opsional)</label><input id="nft" type="tel" list="dlT" autocomplete="off" value="${esc(n.ft || '')}">${dl('plgdl', allNames())}` : ''}
         <label>Catatan nota</label><input id="nk" list="dlKet" autocomplete="off" value="${esc(n.ket || '')}">${dl('dlT', allTels())}${dl('dlKet', D.nota.map(x => x.ket))}
         <div class="err" id="nerr"></div>
         <div class="fb"><button type="button" class="btn o" onclick="notaDet('${id}')">Batal</button><button class="btn">Simpan</button></div>`;
@@ -2378,6 +2430,7 @@
         e.preventDefault();
         const d = num($('#nd').value);
         if (d < 0 || d > n.sub) return $('#nerr').textContent = 'Diskon harus antara 0 dan subtotal.';
+        if (n.th === 'reseller') { n.fn = $('#nfn').value.trim(); n.ft = $('#nft').value.trim(); }
         n.disk = d; n.total = n.sub - d; n.tel = $('#nt').value.trim(); n.ket = $('#nk').value.trim();
         save(); render(); notaDet(id);
         if (sisa(n) < 0) toast('Perhatian: pembayaran melebihi total baru sebesar ' + rp(-sisa(n)));
@@ -2389,9 +2442,9 @@
           <div style="display:flex;gap:12px;align-items:center">${logoSVG('#020001', { width: '52', height: '65' })}
             <div><b style="font-size:18px;letter-spacing:.06em">${esc(C.nama)}</b><div>${esc(C.tag || '')}</div><div>${esc([C.alamat, C.telp].filter(Boolean).join(' · '))}</div></div></div>
           <div style="text-align:right"><b style="font-size:20px">INVOICE</b><div>${esc(n.no)}</div><div>${fd(n.tgl)}</div></div></div>
-        <p><b>Kepada:</b> ${esc(n.pn)}${n.tel ? ' · ' + esc(n.tel) : ''}</p>
+        <p><b>Kepada:</b> ${esc(n.pn)}${n.tel ? ' · ' + esc(n.tel) : ''}</p>${fwdOf(n) ? `<p><b>Untuk:</b> ${esc(fwdOf(n))}</p>` : ''}
         <table><thead><tr><th>No</th><th>Item</th><th>Spesifikasi</th><th class="r">Harga</th><th class="r">Subtotal</th></tr></thead><tbody>
-          ${n.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.pn)}</td><td>${spec(it)}${it.cat ? '<br>' + esc(it.cat) : ''}</td><td class="r">${rp(it.sat)}/${it.ou}</td><td class="r">${rp(it.sub)}</td></tr>`).join('')}
+          ${n.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.pn)}${it.file ? `<small style="display:block;font-size:10px;font-weight:400;line-height:1.3;margin-top:2px;color:#6b7280;overflow-wrap:anywhere">${esc(it.file)}</small>` : ''}</td><td>${spec(it)}${it.cat ? '<br>' + esc(it.cat) : ''}</td><td class="r">${rp(it.sat)}/${it.ou}</td><td class="r">${rp(it.sub)}</td></tr>`).join('')}
         </tbody></table>
         <table style="width:50%;margin-left:auto;margin-top:8px"><tbody>
           <tr><td>Subtotal</td><td class="r">${rp(n.sub)}</td></tr>
@@ -2619,7 +2672,7 @@
       dl('dlSum', D.bahan.map(x => x.sumber).concat(D.pnota.map(v => v.toko), D.pnota.flatMap(v => v.items.map(i => i.sm)))) +
       dl('dlSat', ['m²', 'lembar', 'rim', 'pcs', 'roll', 'botol'].concat(D.bahan.map(x => x.s), D.pnota.flatMap(v => v.items.map(i => i.s)))) +
       dl('dlJn', D.bahan.flatMap(b => (b.lots || []).map(l => l.jn)).concat(D.bahan.map(b => b.jn), D.pnota.flatMap(v => v.items.map(i => i.jn))));
-    function bbNew() { BF = { items: [bbBlank()] }; BNEW = -1; bbDraw(); openM(); }
+    function bbNew() { const dd = dtake('bahan'); BF = dd || { items: [bbBlank()] }; BNEW = -1; dkeep('bahan', () => BF, !!dd); bbDraw(); openM(); if (dd) dnote(); }
     function bbFields(it, i) {
       const inp = (k, ph, ex) => `<input ${ex || ''} value="${esc(it[k])}" oninput="BF.items[${i}].${k}=this.value;bbRows()" placeholder="${ph}">`;
       const nn = (k) => inp(k, '', 'type="number" step="any" inputmode="decimal"');
@@ -2654,7 +2707,6 @@
         ${bbFields(it, i)}
         <div class="fb">${BF.items.length > 1 ? `<button type="button" class="btn d" onclick="bbDel(${i})">Hapus Bahan</button>` : ''}<button type="button" class="btn" onclick="bbDone(${i})">Selesai</button></div></div>`;
       e.classList.add('on');
-      e.onclick = v => { if (v.target === e) bbDone(i); };
     }
     function bbDone(i) {
       const it = BF.items[i];
@@ -2877,11 +2929,13 @@
     let PF = null;
     function prodForm(id) {
       const p = id ? find(D.produk, id) : null;
-      if (!id && typeof PF === 'object' && PF && PF._keep) { PF._keep = false; drawPF(); toast('Draf produk dilanjutkan'); return; }
-      PF = p ? JSON.parse(JSON.stringify(p)) : {
+      if (!id && typeof PF === 'object' && PF && PF._keep) { PF._keep = false; dkeep('prod:new', () => PF, true); drawPF(); toast('Draf produk dilanjutkan'); return; }
+      const dk = 'prod:' + (id || 'new'), dd = dtake(dk);
+      PF = dd || (p ? JSON.parse(JSON.stringify(p)) : {
         id: null, n: '', tipe: 'm2', hU: '', hR: '', step: '', minLuas: 1, maxP: '', maxL: '', waste: '',
         tier: [{ min: 1, hU: '', hR: '' }], minQ: '', bulat: '', bb: '', bbq: 1, hb: [], fins: [], aktif: true, pub: false, desc: '', img: '', jenis: 'sendiri', vend: '', merek: '', sumber: ''
-      };
+      });
+      dkeep(dk, () => PF, !!dd); if (dd) dnote();
       PF.jenis = PF.jenis || 'sendiri';
       PF.tier = PF.tier && PF.tier.length ? PF.tier : [{ min: 1, hU: '', hR: '' }];
       PF.sim = { p: 100, l: 100, q: 1 };
@@ -3045,7 +3099,9 @@
     const nbItem = bid => { const b = find(D.bahan, bid); return { bid: bid || '', n: b ? b.n : '', q: '', s: b ? b.s : '', h: '', m: b ? b.merek || '' : '', sm: b ? b.sumber || '' : '', jn: '' }; };
     function nbForm(id, bid) {
       const v = id ? find(D.pnota, id) : null;
-      NF = v ? JSON.parse(JSON.stringify(v)) : { id: '', tgl: today(), toko: '', items: [nbItem(bid)], ongkir: '', ket: '', st: 0, file: null, stok: true };
+      const dk = 'nb:' + (id || 'new'), dd = dtake(dk);
+      NF = dd || (v ? JSON.parse(JSON.stringify(v)) : { id: '', tgl: today(), toko: '', items: [nbItem(bid)], ongkir: '', ket: '', st: 0, file: null, stok: true });
+      dkeep(dk, () => NF, !!dd); if (dd) dnote();
       NF.newFile = null; NF.dropFile = false;
       nbDraw(); openM();
     }
@@ -3085,7 +3141,6 @@
         ${nbFields(it, i)}
         <div class="fb">${NF.items.length > 1 ? `<button type="button" class="btn d" onclick="nbItemDel(${i})">Hapus item</button>` : ''}<button type="button" class="btn" onclick="nbItemDone(${i})">Selesai</button></div></div>`;
       e.classList.add('on');
-      e.onclick = v => { if (v.target === e) nbItemDone(i); };
       nbTotals();
     }
     function nbItemDone(i) {
@@ -3300,7 +3355,9 @@
     const miBlankItem = () => ({ d: '', q: 1, h: '' });
     function miForm(id) {
       const v = id ? find(D.minv, id) : null;
-      MF = v ? JSON.parse(JSON.stringify(v)) : { id: '', tgl: today(), nama: '', tel: '', alamat: '', items: [miBlankItem()], disk: '', dp: '', ket: '', tipe: 'tunai' };
+      const dk = 'mi:' + (id || 'new'), dd = dtake(dk);
+      MF = dd || (v ? JSON.parse(JSON.stringify(v)) : { id: '', tgl: today(), nama: '', tel: '', alamat: '', items: [miBlankItem()], disk: '', dp: '', ket: '', tipe: 'tunai' });
+      dkeep(dk, () => MF, !!dd); if (dd) dnote();
       miDraw();
       openM();
     }
@@ -3325,7 +3382,6 @@
         ${miFields(it, i)}
         <div class="fb">${MF.items.length > 1 ? `<button type="button" class="btn d" onclick="miItemDel(${i})">Hapus item</button>` : ''}<button type="button" class="btn" onclick="miDone(${i})">Selesai</button></div></div>`;
       e.classList.add('on');
-      e.onclick = v => { if (v.target === e) miDone(i); };
       miTotals();
     }
     function miDone(i) {
@@ -3524,8 +3580,7 @@
         <div class="card"><h3>Cadangan Data</h3>
           <div class="mt">Tersinkron ke Google Sheets saat online.</div>
           <div class="sa"><button class="btn o" onclick="expData()">Ekspor JSON</button>
-          <button class="btn o" onclick="$('#imp').click()">Impor JSON</button><input id="imp" type="file" accept="application/json" hidden onchange="impData(this)">
-          ${D.legacy ? '<button class="btn o" onclick="expData(1)">Unduh data aplikasi lama</button>' : ''}</div></div>
+          <button class="btn o" onclick="$('#imp').click()">Impor JSON</button><input id="imp" type="file" accept="application/json" hidden onchange="impData(this)"></div></div>
         <div class="card"><h3>Lainnya</h3>
           <div class="sa"><button class="btn o" onclick="seed()">Isi data contoh</button>
           <button class="btn o" onclick="ask('Keluar dari akun admin di perangkat ini? Anda perlu memasukkan kode akses lagi. Data tetap aman di Google Sheets.',()=>window.KPlogout(),'Keluar')">Keluar (ganti kode akses)</button>
@@ -3535,10 +3590,10 @@
       Object.assign(D.cfg, { nama: $('#sn').value.trim() || 'KIYA PRINTING', tag: $('#sg').value.trim(), alamat: $('#sa').value.trim(), telp: $('#st').value.trim(), bayar: $('#sb').value.trim(), foot: $('#sf').value.trim() });
       save(); render(); toast('Data usaha tersimpan');
     }
-    function expData(old) {
+    function expData() {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(old ? D.legacy : D, null, 2)], { type: 'application/json' }));
-      a.download = (old ? 'data-lama-' : 'kiya-printing-') + today() + '.json';
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }));
+      a.download = 'kiya-printing-' + today() + '.json';
       document.body.appendChild(a); a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
     }
@@ -3744,15 +3799,16 @@
           D.nota.push(n); fresh.push({ id: n.id, no, pn: plg.n, total: sub, t: iso });
           items.forEach((it, i) => {
             if (it.jn === 'jual') { const bh = find(D.bahan, it.bb); if (bh) lotTake(bh, it.bbUse); return; }
-            D.spk.push({ id: uid(), no: 'SPK' + no.slice(2) + '-' + (i + 1), nid: n.id, iid: it.id, st: 'antre', log: [{ st: 'antre', t: iso, k: 'SPK otomatis dari pesanan web ' + o.ref }], stok: 0, done: 0, cyc: [] });
+            D.spk.push({ id: uid(), no: spkNo(no), nid: n.id, iid: it.id, st: 'antre', log: [{ st: 'antre', t: iso, k: 'SPK otomatis dari pesanan web ' + o.ref }], stok: 0, done: 0, cyc: [] });
           });
           done.push(o.ref); made++;
         });
         if (made) {
-          fresh.forEach(f => NEWW.unshift(f)); neSave(); save(); render(); toast(made + ' pesanan baru dari halaman produk', 1); kpSound.play('order');
+          fresh.forEach(f => NEWW.unshift(f)); neSave(); saveBg(); render(); toast(made + ' pesanan baru dari halaman produk', 1); kpSound.play('order');
           try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Pesanan baru', { body: made + ' pesanan dari halaman produk' }); } catch (e) {}
         }
         if (done.length) await fetch(A.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: A.tok, action: 'ack', ids: done }) });
+        flushDrop();
       } catch (e) {} finally { importWeb.b = 0; }
     }
     neSave();
