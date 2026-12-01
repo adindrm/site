@@ -760,52 +760,128 @@
         if (this === ls && k === KEY) setI.call(ls, TSK, String(Date.now())); // reset sengaja, jangan ditimpa cloud
       };
 
-      function schedule() { clearTimeout(timer); timer = setTimeout(push, DELAY); }
+      /* ---- Sinkron banyak perangkat: gabung per catatan (bukan menimpa), cek perubahan berkala ---- */
+      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk'];
+      var SENT = 'mm_sent', needPull = false, lastAct = Date.now();
+      function jget(k, d) { try { var v = ls.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+      function jset(k, v) { try { setI.call(ls, k, JSON.stringify(v)); } catch (e) {} }
+      function hs(o) { var t = JSON.stringify(o), h = 5381, i; for (i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h; }
+      function rh(r) { var c = {}, k; for (k in r) if (k !== '_u') c[k] = r[k]; return hs(c); }
+      function hashes(doc) {
+        var H = {}; COLS.forEach(function (c) { (doc[c] || []).forEach(function (r) { if (r && r.id) H[c + ':' + r.id] = rh(r); }); });
+        if (doc.cfg) H['cfg:cfg'] = rh(doc.cfg); return H;
+      }
+      function stock(doc) {
+        var o = {}; (doc.bahan || []).forEach(function (b) { var l = {}; (b.lots || []).forEach(function (x) { l[x.id] = Number(x.q) || 0; }); o[b.id] = { d: Number(b.def) || 0, l: l }; });
+        return o;
+      }
+      function canon(o) {
+        if (o === null || typeof o !== 'object') return JSON.stringify(o);
+        if (Array.isArray(o)) return '[' + o.map(canon).join(',') + ']';
+        return '{' + Object.keys(o).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(o[k]); }).join(',') + '}';
+      }
+      function core(d) { var c = {}, k; for (k in d) if (k !== '_tomb') c[k] = d[k]; return c; }
+      /* beri cap waktu pada catatan yang berubah sejak sinkron terakhir; catat yang dihapus */
+      function stamp(doc, H, tomb) {
+        var now = Date.now(), cur = {};
+        COLS.forEach(function (c) { (doc[c] || []).forEach(function (r) { if (!r || !r.id) return; var k = c + ':' + r.id; cur[k] = 1; if (H[k] !== rh(r)) r._u = now; }); });
+        if (doc.cfg) { cur['cfg:cfg'] = 1; if (H['cfg:cfg'] !== rh(doc.cfg)) doc.cfg._u = now; }
+        Object.keys(H).forEach(function (k) { if (!cur[k] && k !== 'cfg:cfg' && !tomb[k]) tomb[k] = now; });
+      }
+      function canApply() {   // jangan mengganti data saat ada form terbuka atau sedang mengetik
+        var a = document.activeElement;
+        return !document.querySelector('#md.on, #cf.on') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+      }
+      function authFail(j) {
+        if (j && j.error === 'token salah') { try { localStorage.removeItem('kp_tok'); } catch (e) {} TOKEN = ''; showLogin('Kode akses berubah atau salah. Silakan masuk lagi.'); return true; }
+        return false;
+      }
+      function post(body) { return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
 
-      function push(force) {
+      function schedule() { clearTimeout(timer); timer = setTimeout(sync, DELAY); }
+
+      function adopt(M, notify) {   // pakai data hasil gabungan dari server
+        var d = Date.now();
+        setI.call(ls, KEY, JSON.stringify(M)); setI.call(ls, TSK, String(d)); setI.call(ls, SENT, String(d));
+        jset('mm_h', hashes(M)); jset('mm_bq', stock(M)); jset('mm_tomb', {}); needPull = false;
+        if (typeof window.kpApply === 'function') window.kpApply(M, notify); else location.reload();
+        badge('Sinkron ☁');
+      }
+
+      function sync() {
         if (!TOKEN) return;
         if (busy) { again = true; return; }
-        var raw = ls.getItem(KEY);
-        if (!raw) return;
-        busy = true;
-        badge('Menyimpan…');
-        fetch(URL_API, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // text/plain = tanpa preflight CORS
-          body: JSON.stringify({ token: TOKEN, action: 'save', data: JSON.parse(raw), base: num('mm_base'), force: force === true })
-        }).then(function (r) { return r.json(); }).then(function (j) {
-          if (j.ok) { setI.call(ls, 'mm_base', String(j.ts)); badge('Tersimpan ☁'); }
-          else if (j.conflict) {
-            badge('Data cloud lebih baru', false);
-            if (confirm('Data di Google Sheets lebih baru (perangkat lain).\nOK = ambil data cloud\nBatal = timpa cloud dengan data ini')) pull(true);
-            else push(true);
-          } else { if (j.error === 'token salah') { try { localStorage.removeItem('kp_tok'); } catch (e) {} TOKEN = ''; showLogin('Kode akses berubah atau salah. Silakan masuk lagi.'); } badge('Gagal: ' + (j.error || '?'), false); }
+        var raw = ls.getItem(KEY); if (!raw) return pull(true, true);
+        var doc; try { doc = JSON.parse(raw); } catch (e) { return; }
+        var t0 = num(TSK), H = jget('mm_h', null), BQ = jget('mm_bq', null), tomb = jget('mm_tomb', {});
+        if (!H) { var dirty0 = t0 !== num(SENT); H = dirty0 ? {} : hashes(doc); if (!BQ) BQ = dirty0 ? {} : stock(doc); }   // pertama kali di perangkat ini
+        if (!BQ) BQ = stock(doc);
+        stamp(doc, H, tomb);
+        busy = true; badge('Menyimpan…');
+        post({ token: TOKEN, action: 'sync', data: doc, tomb: tomb, bq: BQ, base: num('mm_base') }).then(function (j) {
+          if (!j.ok) {
+            if (authFail(j)) return badge('Masuk ulang', false);
+            if (j.error === 'aksi tidak dikenal') return legacyPush(raw);
+            return badge('Gagal: ' + (j.error || '?'), false);
+          }
+          var M = j.data, same = num(TSK) === t0, other = canon(core(M)) !== canon(core(doc));
+          setI.call(ls, 'mm_base', String(j.ts)); window.KPsynced = true;
+          if (!other) {                                   // tidak ada perubahan dari perangkat lain
+            jset('mm_h', hashes(M)); jset('mm_bq', stock(M)); jset('mm_tomb', {});
+            if (same) setI.call(ls, SENT, String(t0));
+            badge('Tersimpan ☁');
+          } else if (same && canApply()) {
+            adopt(M, true);
+          } else {                                         // ada perubahan lokal baru / sedang mengisi form: tunda
+            jset('mm_h', hashes(doc)); jset('mm_bq', stock(doc)); jset('mm_tomb', {});
+            if (same) setI.call(ls, SENT, String(t0));
+            needPull = true; badge('Data baru menunggu…');
+          }
+          if (j.renamed && j.renamed.length && typeof window.toast === 'function') window.toast('Nomor bentrok dengan perangkat lain: ' + j.renamed.map(function (x) { return x.from + ' → ' + x.to; }).join(', '));
         }).catch(function () { badge('Offline - ditunda', false); })
           .then(function () { busy = false; if (again) { again = false; schedule(); } });
       }
-
-      function pull(ask) {
-        if (!TOKEN) return;
-        fetch(URL_API + '?action=load&token=' + encodeURIComponent(TOKEN)).then(function (r) { return r.json(); }).then(function (j) {
-          if (!j.ok) { if (j.error === 'token salah') { try { localStorage.removeItem('kp_tok'); } catch (e) {} TOKEN = ''; showLogin('Kode akses berubah atau salah. Silakan masuk lagi.'); } return badge('Gagal: ' + (j.error || '?'), false); }
-          var localTs = num(TSK), localBase = num('mm_base');
-          if (j.data && j.ts > localBase && (ask || j.ts > localTs)) {
-            setI.call(ls, KEY, JSON.stringify(j.data));
-            setI.call(ls, 'mm_base', String(j.ts));
-            setI.call(ls, TSK, String(j.ts));
-            if (!sessionStorage.getItem('mm_rl')) { sessionStorage.setItem('mm_rl', '1'); location.reload(); }
-          } else {
-            sessionStorage.removeItem('mm_rl'); window.KPsynced = true;
-            badge(j.data ? 'Sinkron ☁' : 'Cloud kosong');
-            if (!j.data && ls.getItem(KEY)) push(true);  // unggah awal
-            else if (localTs > j.ts) schedule();         // ada perubahan lokal yang belum terkirim
-          }
-        }).catch(function () { badge('Offline', false); });
+      /* Server lama (tanpa aksi 'sync'): kirim cara lama agar data tetap tersimpan */
+      function legacyPush(raw) {
+        post({ token: TOKEN, action: 'save', data: JSON.parse(raw), base: num('mm_base'), force: true }).then(function (j) {
+          if (j.ok) { setI.call(ls, 'mm_base', String(j.ts)); setI.call(ls, SENT, String(num(TSK))); window.KPsynced = true; badge('Tersimpan - pasang Code.gs v3', false); }
+        }).catch(function () {});
       }
 
-      window.addEventListener('load', function () { pull(false); });
+      function pull(force, quiet) {   // ambil data cloud bila lebih baru dan tidak ada perubahan lokal yang belum terkirim
+        if (!TOKEN) return;
+        if (busy) { again = true; return; }
+        busy = true;
+        fetch(URL_API + '?action=load&token=' + encodeURIComponent(TOKEN)).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) { if (!authFail(j)) badge('Gagal: ' + (j.error || '?'), false); return; }
+          if (!j.data) { window.KPsynced = true; badge('Cloud kosong'); if (ls.getItem(KEY)) setTimeout(sync, 0); return; }      // unggah awal
+          if (ls.getItem(KEY) && num(TSK) !== num(SENT)) { setTimeout(sync, 0); return; }                                   // ada perubahan lokal: gabungkan
+          if (!force && j.ts <= num('mm_base')) { window.KPsynced = true; badge('Sinkron ☁'); return; }
+          if (!canApply()) { needPull = true; return; }
+          setI.call(ls, 'mm_base', String(j.ts)); window.KPsynced = true; adopt(j.data, !quiet);
+        }).catch(function () { badge('Offline', false); })
+          .then(function () { busy = false; if (again) { again = false; schedule(); } });
+      }
+
+      function interval() { var idle = Date.now() - lastAct; return idle < 120000 ? 10000 : idle < 600000 ? 30000 : 60000; }   // hemat kuota Apps Script
+      function tick() {
+        if (!TOKEN || document.hidden || busy) return;
+        if (num(TSK) !== num(SENT)) return schedule();
+        if (needPull) { if (canApply()) pull(true); return; }
+        fetch(URL_API + '?action=ts&token=' + encodeURIComponent(TOKEN)).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.ok) { if (j.ts > num('mm_base')) pull(false); } else authFail(j);
+        }).catch(function () {});
+      }
+      (function loop() { setTimeout(function () { tick(); loop(); }, interval()); })();
+      function act() { lastAct = Date.now(); }
+      ['pointerdown', 'keydown'].forEach(function (e) { document.addEventListener(e, act, true); });
+      window.KPpoke = function () { setTimeout(tick, 250); };
+
+      if (ls.getItem(SENT) === null) setI.call(ls, SENT, String(num(TSK) > num('mm_base') ? 0 : num(TSK)));
+      window.addEventListener('load', function () { if (ls.getItem(KEY) && num(TSK) !== num(SENT)) sync(); else pull(true, true); });
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden && timer) { clearTimeout(timer); push(); }
+        if (document.hidden && timer) { clearTimeout(timer); sync(); }
+        if (!document.hidden) setTimeout(tick, 300);
         if (!document.hidden && TOKEN && stale()) {
           try { localStorage.removeItem('kp_tok'); } catch (e) {} TOKEN = ''; window.KPAPI.tok = '';
           showLogin('Hari sudah berganti. Masukkan kode akses lagi untuk melanjutkan.');
@@ -1248,7 +1324,7 @@
       v: 2,
       cfg: { nama: 'KIYA PRINTING', tag: 'Digital Printing', alamat: '', telp: '', bayar: '', foot: 'Terima kasih atas pesanan Anda.' },
       bahan: [],   // bahan baku: {id,n,s,q,h,min}
-      habis: [],   // bahan habis pakai: {id,n,mesin,ou}
+      habis: [],   // bahan siklus: {id,n,mesin,ou, sb?: id stok yang ditarik, sq?: jumlah per siklus}
       siklus: [],  // {id,bid,modal,tm,c0,ket,out,st,tt,adj,c1,hpp}
       fin: [],     // jasa finishing: {id,n,sat,h}
       produk: [],  // formula harga
@@ -1302,6 +1378,13 @@
       if (need > 1e-9) b.def = r4(num(b.def) + need); // dipakai melebihi stok → minus, tertutup saat stok masuk
       lotSync(b);
     }
+    function lotCost(b, qty) {   // perkiraan biaya mengambil qty dari stok (urutan batch terlama dulu), tanpa mengubah stok
+      lotFix(); lotSync(b);
+      let need = num(qty), c = 0;
+      for (const l of b.lots) { if (need <= 1e-9) break; const k = Math.min(num(l.q), need); c += k * num(l.h); need = r4(need - k); }
+      if (need > 1e-9) c += need * num(b.h);
+      return Math.round(c);
+    }
     function lotPut(b, qty, h, jn, tgl, front) {
       lotFix(); lotSync(b);
       let q = num(qty);
@@ -1320,7 +1403,8 @@
       ['mi', 'Invoice', 'doc', 'Transaksi'],
       ['inv', 'Bahan & Produk', 'box', 'Inventori'],
       ['nb', 'Nota Pembelian', 'doc', 'Inventori'],
-      ['prod', 'Produksi', 'layers'],
+      ['prod', 'Tiket Produksi', 'layers', 'Produksi'],
+      ['bs', 'Bahan Siklus', 'box', 'Produksi'],
       ['man', 'Pelanggan & Riwayat', 'users', 'Manajemen'],
       ['et', 'Produk Etalase', 'box', 'Manajemen'],
       ['set', 'Pengaturan', 'set']
@@ -1498,10 +1582,10 @@
       const L = [], nt = D.nota, t = today();
       { const w = neList(); if (w.length) L.push({ c: 'var(--pr)', i: 'bell', t: w.length + ' pesanan baru dari halaman produk', h: '<div class="mt">' + w.slice(0, 3).map(x => esc(x.pn) + ' · ' + rp(x.total)).join('<br>') + '</div>', a: [['Lihat', "neOpen('" + w[0].id + "')"], ['Tandai dibaca', 'neDone()', 1]] }); }
       if (!D.produk.length) L.push({ c: 'var(--cy)', i: 'doc', t: 'Mulai di sini',
-        h: '<div class="mt">Siapkan bahan, finishing, dan formula harga di Inventori.</div><ol class="mt"><li>Isi bahan baku & habis pakai, lalu buka siklus.</li><li>Isi jasa finishing.</li><li>Buat produk & formula harga, lalu aktifkan.</li></ol>',
+        h: '<div class="mt">Siapkan bahan, finishing, dan formula harga di Inventori.</div><ol class="mt"><li>Isi stok dan bahan siklus, lalu buka siklus.</li><li>Isi jasa finishing.</li><li>Buat produk & formula harga, lalu aktifkan.</li></ol>',
         a: [['Buka Inventori', "TAB.inv='bb';go('inv')"], ['Isi data contoh', 'seed()', 1]] });
       D.bahan.filter(b => num(b.min) > 0 && num(b.q) <= num(b.min)).forEach(b => L.push({ c: 'var(--ex)', i: 'alert', t: 'Stok menipis · ' + esc(b.n), h: `<div class="mt">Sisa ${fmt(b.q)} ${esc(b.s)}, minimum ${fmt(b.min)}.</div>`, a: [['Tambah stok', `restock('${b.id}')`]] }));
-      D.habis.filter(x => !activeCyc(x.id)).forEach(x => L.push({ c: 'var(--wr)', i: 'alert', t: 'Belum ada siklus · ' + esc(x.n), h: '<div class="mt">Buka siklus agar HPP terhitung.</div>', a: [['Buka Habis Pakai', "TAB.inv='hb';go('inv')"]] }));
+      D.habis.filter(x => !activeCyc(x.id)).forEach(x => L.push({ c: 'var(--wr)', i: 'alert', t: 'Belum ada siklus · ' + esc(x.n), h: '<div class="mt">Buka siklus agar HPP terhitung.</div>', a: [['Buka Bahan Siklus', "go('bs')"]] }));
       const live = D.spk.filter(s => { const n = find(D.nota, s.nid); return n && !n.ambil && s.st !== 'selesai'; });
       const late = live.filter(s => days(find(D.nota, s.nid).tgl) >= 3);
       if (late.length) L.push({ c: 'var(--wr)', i: 'layers', t: `${late.length} pekerjaan sudah ≥ 3 hari`, h: '<div class="mt">Cek tiket di Produksi.</div>', a: [['Buka Produksi', "TAB.prod='aktif';go('prod')"]] });
@@ -1570,8 +1654,14 @@
       } catch (e) {}
     }
     function openM() { SV = 0; $('#md').classList.add('on'); }
-    function cl() { dCapture(); $('#md').classList.remove('on'); CURK = ''; CURST = null; INIT = null; }
+    function cl() { dCapture(); $('#md').classList.remove('on'); CURK = ''; CURST = null; INIT = null; if (window.KPpoke) window.KPpoke(); }
     new MutationObserver(() => dInit()).observe($('#fm'), { childList: true });
+    /* Data baru dari perangkat lain (dipanggil lapisan sinkron): ganti data di memori lalu gambar ulang */
+    window.kpApply = function (M, notify) {
+      D = Object.assign(blank(), M); delete D.legacy; lotFix();
+      try { render(); } catch (e) { console.error(e); }
+      if (notify) { try { toast('Data diperbarui dari perangkat lain'); } catch (e) {} }
+    };
     function ask(msg, fn, lb, danger) {
       const e = $('#cf'), x = () => e.classList.remove('on');
       e.innerHTML = `<div class="cb"><b style="font-size:17px">Konfirmasi</b>
@@ -1811,7 +1901,7 @@
       if (k === 'siklus') {
         let l = D.siklus.filter(c => c.st === 'aktif');
         if (f === 1) l = l.filter(c => days(c.tm) >= 14);
-        return { t: 'Siklus Habis Pakai', h: dRow('Siklus berjalan', '', l.length) + (l.length ? l.map(c => { const x = find(D.habis, c.bid) || {}; return dRow(esc(x.n || '-'), days(c.tm) + ' hari · output ' + fmt(c.out) + ' ' + esc(x.ou || ''), c.out > 0 ? rp(c.modal / c.out) : '-'); }).join('') : dNone('Tidak ada siklus pada filter ini.')), l: 'Buka Habis Pakai', g: () => { TAB.inv = 'hb'; go('inv'); } };
+        return { t: 'Siklus Bahan', h: dRow('Siklus berjalan', '', l.length) + (l.length ? l.map(c => { const x = find(D.habis, c.bid) || {}; return dRow(esc(x.n || '-'), days(c.tm) + ' hari · output ' + fmt(c.out) + ' ' + esc(x.ou || ''), c.out > 0 ? rp(c.modal / c.out) : '-'); }).join('') : dNone('Tidak ada siklus pada filter ini.')), l: 'Buka Bahan Siklus', g: () => go('bs') };
       }
     }
     const pkn = n => n % 7 === 0 && n <= 14 ? n / 7 + ' Pekan' : n + ' Hari';
@@ -1986,7 +2076,7 @@
       ];
       h += `<div class="card"><h3>Peringatan Inventori</h3>${warn.length ? warn.join('') : `<div class="okrow"><svg class="sv" viewBox="0 0 24 24"><path d="${P.chk}"/></svg>Semua aman, tidak ada peringatan.</div>`}</div>`;
       if (cyc.length) {
-        h += `<div class="card clk" onclick="dsum('siklus')"><h3>Siklus Habis Pakai Berjalan</h3>${cyc.map(c => {
+        h += `<div class="card clk" onclick="dsum('siklus')"><h3>Siklus Bahan Berjalan</h3>${cyc.map(c => {
           const x = find(D.habis, c.bid) || {};
           return `<div class="row"><div><b>${esc(x.n || '-')}</b><div class="mt">${days(c.tm)} hari · output ${fmt(c.out)} ${esc(x.ou || '')}</div></div>
             <div class="r"><b>${c.out > 0 ? rp(c.modal / c.out) : '-'}</b><div class="mt">HPP sementara / ${esc(x.ou || '')}</div></div></div>`;
@@ -2390,7 +2480,7 @@
           let sk = '';
           if (s && s.done && s.cyc && Math.abs(dOut) > 1e-9) s.cyc.forEach(cy => {
             const c = find(D.siklus, cy.sid);
-            if (c && c.st === 'aktif') { c.out = r4(num(c.out) + dOut); cy.amt = r4(num(cy.amt) + dOut); } else sk = ' Siklus habis pakai sudah ditutup, output tidak diubah.';
+            if (c && c.st === 'aktif') { c.out = r4(num(c.out) + dOut); cy.amt = r4(num(cy.amt) + dOut); } else sk = ' Siklus bahan sudah ditutup, output tidak diubah.';
           });
           Object.assign(it, { p: num(E.p), l: num(E.l), q: num(E.q), luas: r.luas, out: r.out, sat: r.sat, base: r.base, fc: r.fc, sub: r.sub,
             fin: E.fin.map(id => (find(D.fin, id) || {}).n).filter(Boolean), bbUse: nu,
@@ -2630,22 +2720,22 @@
        ===================================================================== */
     /* Inventori: 2 menu utama, masing-masing berisi 2 kartu pilihan. TAB.inv tetap bb/hb/fin/pr. */
     const INV_G = {
-      stok: { t: 'Bahan & Stok', k: ['bb', 'hb'] },
+      stok: { t: 'Bahan & Stok', k: ['bb'] },
       harga: { t: 'Produk & Harga', k: ['fin', 'pr'] }
     };
     const INV_S = {
-      bb: ['Bahan Baku', 'Stok kertas, flexi, stiker', () => D.bahan.length],
-      hb: ['Habis Pakai & Siklus', 'Tinta, lem, modal per siklus', () => D.habis.length],
+      bb: ['Stok', 'Stok kertas, flexi, stiker', () => D.bahan.length],
       fin: ['Finishing', 'Laminasi, potong, dll', () => D.fin.length],
       pr: ['Produk & Formula', 'Harga jual & HPP', () => D.produk.length]
     };
     const invGrp = k => INV_G.stok.k.includes(k) ? 'stok' : 'harga';
+    R.bs = function () { return invHB(); };   // Produksi › Bahan Siklus
     R.inv = function () {
+      if (TAB.inv === 'hb') TAB.inv = 'bb';
       const g = invGrp(TAB.inv), G = INV_G[g];
       let h = `<div class="tabs">${Object.keys(INV_G).map(x => `<button type="button" class="${g === x ? 'on' : ''}" onclick="TAB.inv='${INV_G[x].k[0]}';render()">${INV_G[x].t} <small>${sum(INV_G[x].k, k => INV_S[k][2]())}</small></button>`).join('')}</div>
-        <div class="subc">${G.k.map(k => `<button type="button" class="${TAB.inv === k ? 'on' : ''}" onclick="TAB.inv='${k}';render()"><b>${INV_S[k][0]}</b><span>${INV_S[k][1]}</span><small>${INV_S[k][2]()}</small></button>`).join('')}</div>`;
+        ${G.k.length > 1 ? `<div class="subc">${G.k.map(k => `<button type="button" class="${TAB.inv === k ? 'on' : ''}" onclick="TAB.inv='${k}';render()"><b>${INV_S[k][0]}</b><span>${INV_S[k][1]}</span><small>${INV_S[k][2]()}</small></button>`).join('')}</div>` : ''}`;
       if (TAB.inv === 'bb') h += invBB();
-      else if (TAB.inv === 'hb') h += invHB();
       else if (TAB.inv === 'fin') h += invFin();
       else h += invPR();
       return h;
@@ -2653,9 +2743,9 @@
 
     /* ---------- Bahan baku ---------- */
     function invBB() {
-      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Bahan Baku</h3><button class="btn s" onclick="bbForm()">+ Bahan</button></div>
+      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Stok</h3><button class="btn s" onclick="bbForm()">+ Bahan</button></div>
         <div class="mt" style="margin:4px 0 8px">Stok dicatat per batch dan dipakai dari yang terlama. Berkurang saat SPK masuk “Sedang Diproduksi”.</div>`;
-      if (!D.bahan.length) return h + '<div class="empty">Belum ada bahan baku.</div></div>';
+      if (!D.bahan.length) return h + '<div class="empty">Belum ada stok.</div></div>';
       h += D.bahan.map(b => {
         const low = num(b.min) > 0 && num(b.q) <= num(b.min);
         return `<div class="bbi"><div class="bbh"><div class="clk" onclick="bbForm('${b.id}')"><b>${esc(b.n)}</b>${num(b.q) <= 0 ? ' <span class="bd ex">Habis</span>' : low ? ' <span class="bd ex">Menipis</span>' : ''}
@@ -2691,7 +2781,7 @@
     }
     function bbDraw() {
       const fm = $('#fm'), sc = fm.scrollTop, many = BF.items.length > 1;
-      fm.innerHTML = `<div class="mh"><h3>Tambah Bahan Baku</h3><button type="button" class="x" onclick="bbDiscard()">✕</button></div>
+      fm.innerHTML = `<div class="mh"><h3>Tambah Stok</h3><button type="button" class="x" onclick="bbDiscard()">✕</button></div>
         ${bbDLs()}${dl('dlBn', D.bahan.map(x => x.n))}
         ${many ? '<div class="ilist" id="bbl"></div>' : `<div class="itm"><span class="itn">1</span><div class="itb">${bbFields(BF.items[0], 0)}</div></div>`}
         <button type="button" class="btn o s" onclick="bbAdd()">+ Tambah Bahan</button>
@@ -2725,7 +2815,7 @@
       const bad = l.findIndex(it => !String(it.n).trim() || !String(it.s).trim());
       if (bad >= 0) return toast(`Bahan ${BF.items.indexOf(l[bad]) + 1}: isi nama dan satuan.`);
       const same = it => D.bahan.find(x => x.n.toLowerCase() === it.n.trim().toLowerCase() && String(x.s).toLowerCase() === it.s.trim().toLowerCase()), dup = l.filter(same).length;
-      ask(`Simpan ${l.length} bahan baku?${dup ? ` ${dup} bahan sudah ada: stoknya ditambahkan sebagai batch baru (tanggal berbeda), bukan duplikat.` : ''}`, () => {
+      ask(`Simpan ${l.length} bahan?${dup ? ` ${dup} bahan sudah ada: stoknya ditambahkan sebagai batch baru (tanggal berbeda), bukan duplikat.` : ''}`, () => {
         l.forEach(it => {
           let b = same(it);
           if (!b) { b = { id: uid(), n: it.n.trim(), merek: String(it.merek).trim(), sumber: String(it.sumber).trim(), s: it.s.trim(), q: 0, h: num(it.h), min: num(it.min), lots: [], def: 0 }; D.bahan.push(b); }
@@ -2737,7 +2827,7 @@
     function bbForm(id) {
       if (!id) return bbNew();
       const b = id ? find(D.bahan, id) : null, fm = $('#fm'), used = b && D.produk.some(p => p.bb === b.id);
-      fm.innerHTML = `<div class="mh"><h3>${b ? 'Ubah' : 'Tambah'} Bahan Baku</h3><button type="button" class="x" onclick="cl()">✕</button></div>
+      fm.innerHTML = `<div class="mh"><h3>${b ? 'Ubah' : 'Tambah'} Stok</h3><button type="button" class="x" onclick="cl()">✕</button></div>
         ${dl('dlMrk', D.bahan.map(x => x.merek).concat(D.pnota.flatMap(v => v.items.map(i => i.m))))}${dl('dlSum', D.bahan.map(x => x.sumber).concat(D.pnota.map(v => v.toko), D.pnota.flatMap(v => v.items.map(i => i.sm))))}${dl('dlSat', ['m²', 'lembar', 'rim', 'pcs', 'roll', 'botol'].concat(D.bahan.map(x => x.s), D.pnota.flatMap(v => v.items.map(i => i.s))))}<label>Nama bahan</label><input id="bn" value="${esc(b ? b.n : '')}" placeholder="Contoh: Flexi Frontlite 280g" required>
         <div class="g2"><div><label>Merek</label><input id="bmk" list="dlMrk" autocomplete="off" value="${esc(b ? b.merek || '' : '')}" placeholder="Opsional"></div>
         <div><label>Sumber</label><input id="bsm" list="dlSum" autocomplete="off" value="${esc(b ? b.sumber || '' : '')}" placeholder="Toko / supplier"></div></div>
@@ -2775,10 +2865,10 @@
 
     /* ---------- Habis pakai & siklus HPP ---------- */
     function invHB() {
-      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Bahan Habis Pakai</h3>
-          <div class="sa" style="margin:0"><button class="btn o s" onclick="cmyk()">+ Set tinta CMYK</button><button class="btn s" onclick="hbForm()">+ Habis pakai</button></div></div>
+      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Bahan Siklus</h3>
+          <div class="sa" style="margin:0"><button class="btn o s" onclick="cmyk()">+ Set tinta CMYK</button><button class="btn s" onclick="hbForm()">+ Bahan siklus</button></div></div>
         <div class="mt" style="margin-top:6px">Tinta, toner, lem, dll. HPP per siklus = modal ÷ total output. Sebelum siklus ditutup, laba masih estimasi.</div></div>`;
-      if (!D.habis.length) return h + '<div class="card empty">Belum ada bahan habis pakai.</div>';
+      if (!D.habis.length) return h + '<div class="card empty">Belum ada bahan siklus.</div>';
       return h + D.habis.map(x => {
         const c = activeCyc(x.id), done = D.siklus.filter(s => s.bid === x.id && s.st === 'tutup').sort((a, b) => String(b.tt).localeCompare(String(a.tt)));
         const used = D.produk.filter(p => (p.hb || []).includes(x.id)).map(p => p.n);
@@ -2786,6 +2876,7 @@
           ${c ? '<span class="bd ok">Siklus aktif</span>' : '<span class="bd wr">Tidak ada siklus</span>'}</div>
           ${c ? `<div class="card" style="margin:10px 0 0;background:var(--bg)">
               <div class="row"><span class="mt">Dibuka</span><span>${fd(c.tm)} · ${days(c.tm)} hari</span></div>
+              ${c.sb && find(D.bahan, c.sb) ? `<div class="row"><span class="mt">Dari stok</span><span>${esc(find(D.bahan, c.sb).n)} × ${fmt(c.sq)} ${esc(find(D.bahan, c.sb).s)}</span></div>` : ''}
               <div class="row"><span class="mt">Modal</span><b>${rp(c.modal)}</b></div>
               <div class="row"><span class="mt">Output berjalan</span><b>${fmt(c.out)} ${esc(x.ou)}</b></div>
               <div class="row"><span class="mt">HPP sementara</span><b>${c.out > 0 ? rp(c.modal / c.out) + ' / ' + esc(x.ou) : '-'}</b></div></div>
@@ -2798,16 +2889,19 @@
     }
     function hbForm(id) {
       const x = id ? find(D.habis, id) : null, fm = $('#fm'), used = x && D.siklus.some(s => s.bid === x.id);
-      fm.innerHTML = `<div class="mh"><h3>${x ? 'Ubah' : 'Tambah'} Habis Pakai</h3><button type="button" class="x" onclick="cl()">✕</button></div>
+      fm.innerHTML = `<div class="mh"><h3>${x ? 'Ubah' : 'Tambah'} Bahan Siklus</h3><button type="button" class="x" onclick="cl()">✕</button></div>
         <label>Nama</label><input id="hn" list="dlHn" autocomplete="off" value="${esc(x ? x.n : '')}" placeholder="Contoh: Tinta Cyan / Lem Mesin Undangan" required>${dl('dlHn', D.habis.map(y => y.n))}${dl('dlHm', D.habis.map(y => y.mesin))}
         <div class="g2"><div><label>Mesin</label><input id="hm" list="dlHm" autocomplete="off" value="${esc(x ? x.mesin : '')}" placeholder="Contoh: Printer Outdoor"></div>
         <div><label>Satuan output</label><select id="ho">${['m²', 'lembar', 'pcs'].map(u => `<option ${x && x.ou === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
         <div class="mt" style="margin-top:6px">Samakan dengan satuan output produk yang memakainya (m² untuk produk per m², lembar, atau pcs).</div>
+        <label>Ambil dari stok (opsional)</label>
+        <select id="hsb"><option value="">Tidak dihubungkan</option>${D.bahan.map(b => `<option value="${b.id}" ${x && x.sb === b.id ? 'selected' : ''}>${esc(b.n)} · stok ${fmt(b.q)} ${esc(b.s)}</option>`).join('')}</select>
+        <label>Jumlah diambil per siklus</label><input id="hsq" type="number" min="0" step="any" value="${x && x.sq ? x.sq : 1}">
         <div class="fb">${x && !used ? `<button type="button" class="btn d" onclick="ask('Hapus bahan ini?',()=>{D.habis=D.habis.filter(y=>y.id!=='${x.id}');D.produk.forEach(p=>p.hb=(p.hb||[]).filter(h=>h!=='${x.id}'));save();cl();render()},'Hapus',1)">Hapus</button>` : ''}
         <button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
       fm.onsubmit = e => {
         e.preventDefault();
-        const d = { n: $('#hn').value.trim(), mesin: $('#hm').value.trim(), ou: $('#ho').value };
+        const sb = $('#hsb').value, d = { n: $('#hn').value.trim(), mesin: $('#hm').value.trim(), ou: $('#ho').value, sb, sq: sb ? (num($('#hsq').value) || 1) : 0 };
         if (!d.n) return;
         if (x) Object.assign(x, d); else D.habis.push(Object.assign({ id: uid() }, d));
         save(); cl(); render();
@@ -2829,26 +2923,39 @@
       };
       openM();
     }
+    function cycPull(bid) {   // modal mengikuti jumlah yang diambil dari stok, kecuali sudah diubah manual
+      const b = find(D.bahan, bid), q = num(($('#csq') || {}).value), m = $('#cmo'), w = $('#csw');
+      if (!b || !m) return;
+      if (!m.dataset.e) m.value = lotCost(b, q);
+      if (w) w.textContent = q > num(b.q) ? `Stok hanya ${fmt(b.q)} ${b.s}; kekurangannya tercatat minus.` : '';
+    }
     function openCyc(hid) {
       const x = find(D.habis, hid); if (!x || activeCyc(hid)) return;
+      const bh = x.sb ? find(D.bahan, x.sb) : null, q0 = bh ? (num(x.sq) || 1) : 0;
       const fm = $('#fm');
       fm.innerHTML = `<div class="mh"><h3>Buka Siklus · ${esc(x.n)}</h3><button type="button" class="x" onclick="cl()">✕</button></div>
         <div class="mt">Catat saat ${esc(x.n)} baru diisi/dipasang.</div>
-        <label>Modal / biaya bahan (Rp)</label><input id="cmo" type="number" min="0" step="any" required>
+        ${bh ? `<div class="card" style="margin:10px 0 0;background:var(--bg)"><div class="row"><span class="mt">Ambil dari stok</span><b>${esc(bh.n)}</b></div>
+          <div class="row"><span class="mt">Stok tersedia</span><span>${fmt(bh.q)} ${esc(bh.s)}</span></div></div>
+          <label>Jumlah diambil (${esc(bh.s)})</label><input id="csq" type="number" min="0" step="any" value="${q0}" oninput="cycPull('${bh.id}')">
+          <div class="mt" id="csw" style="color:var(--ex)"></div>` : ''}
+        <label>Modal / biaya bahan (Rp)</label><input id="cmo" type="number" min="0" step="any" value="${bh ? lotCost(bh, q0) : ''}" ${bh ? 'oninput="this.dataset.e=1"' : ''} required>
         <div class="g2"><div><label>Tanggal mulai</label><input id="ctm" type="date" value="${today()}"></div>
         <div><label>Counter awal mesin (opsional)</label><input id="cc0" type="number" step="any"></div></div>
         <label>Catatan</label><input id="ck" list="dlCk" autocomplete="off" placeholder="Mis. 1 botol 1 liter">${dl('dlCk', D.siklus.map(c => c.ket))}
         <div class="fb"><button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Buka Siklus</button></div>`;
       fm.onsubmit = e => {
         e.preventDefault();
-        D.siklus.push({ id: uid(), bid: hid, modal: num($('#cmo').value), tm: $('#ctm').value || today(), c0: $('#cc0').value, ket: $('#ck').value.trim(), out: 0, st: 'aktif' });
-        save(); cl(); render(); toast('Siklus ' + x.n + ' aktif');
+        const sq = bh ? num($('#csq').value) : 0, rec = { id: uid(), bid: hid, modal: num($('#cmo').value), tm: $('#ctm').value || today(), c0: $('#cc0').value, ket: $('#ck').value.trim(), out: 0, st: 'aktif' };
+        if (bh && sq > 0) { rec.sb = bh.id; rec.sq = sq; rec.sc = lotCost(bh, sq); lotTake(bh, sq); }
+        D.siklus.push(rec);
+        save(); cl(); render(); toast('Siklus ' + x.n + ' aktif' + (rec.sb ? ' · stok ' + bh.n + ' berkurang ' + fmt(sq) : ''));
       };
       openM();
     }
     function closeCyc(cid) {
       const c = find(D.siklus, cid); if (!c) return;
-      const x = find(D.habis, c.bid) || {}, fm = $('#fm');
+      const x = find(D.habis, c.bid) || {}, fm = $('#fm'), bh = x.sb ? find(D.bahan, x.sb) : null, q0 = bh ? (num(x.sq) || 1) : 0;
       fm.innerHTML = `<div class="mh"><h3>Tutup Siklus · ${esc(x.n)}</h3><button type="button" class="x" onclick="cl()">✕</button></div>
         <div class="card" style="margin:10px 0 0;background:var(--bg)">
           <div class="row"><span class="mt">Periode</span><span>${fd(c.tm)} · ${days(c.tm)} hari</span></div>
@@ -2861,7 +2968,8 @@
         <div><label>Counter akhir mesin (opsional)</label><input id="cc1" type="number" step="any"></div></div>
         <div class="card" id="cpv" style="margin:12px 0 0"></div>
         <label class="ck"><input type="checkbox" id="cnw" checked onchange="$('#cnm').style.display=this.checked?'':'none'"> Langsung buka siklus baru (bahan diganti)</label>
-        <div id="cnm"><label>Modal siklus baru (Rp)</label><input id="cmn" type="number" min="0" step="any" value="${c.modal}"></div>
+        <div id="cnm">${bh ? `<label>Jumlah diambil dari stok ${esc(bh.n)} (${esc(bh.s)})</label><input id="cnq" type="number" min="0" step="any" value="${q0}" oninput="if(!$('#cmn').dataset.e)$('#cmn').value=lotCost(find(D.bahan,'${bh.id}'),num(this.value))">` : ''}
+          <label>Modal siklus baru (Rp)</label><input id="cmn" type="number" min="0" step="any" value="${bh ? lotCost(bh, q0) : c.modal}" ${bh ? 'oninput="this.dataset.e=1"' : ''}></div>
         <div class="fb"><button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Tutup & Kunci HPP</button></div>`;
       fm.onsubmit = e => {
         e.preventDefault();
@@ -2869,7 +2977,11 @@
         if (tt < c.tm) return toast('Tanggal tutup tidak boleh sebelum tanggal mulai.');
         const run = () => {
           Object.assign(c, { st: 'tutup', tt, adj, c1: $('#cc1').value, hpp: c.out > 0 ? Math.round(base / c.out * 100) / 100 : null });
-          if ($('#cnw').checked) D.siklus.push({ id: uid(), bid: c.bid, modal: num($('#cmn').value), tm: tt, c0: $('#cc1').value, ket: '', out: 0, st: 'aktif' });
+          if ($('#cnw').checked) {
+            const nr = { id: uid(), bid: c.bid, modal: num($('#cmn').value), tm: tt, c0: $('#cc1').value, ket: '', out: 0, st: 'aktif' }, sq = bh ? num($('#cnq').value) : 0;
+            if (bh && sq > 0) { nr.sb = bh.id; nr.sq = sq; nr.sc = lotCost(bh, sq); lotTake(bh, sq); }
+            D.siklus.push(nr);
+          }
           save(); cl(); render(); toast(c.hpp != null ? `HPP ${x.n}: ${rp(c.hpp)} / ${x.ou}` : 'Siklus ditutup tanpa output');
         };
         if (!(c.out > 0)) ask('Belum ada output, HPP tak bisa dihitung. Tetap tutup?', run, 'Tutup', 1);
@@ -2923,7 +3035,7 @@
         return `<div class="card clk" onclick="prodForm('${p.id}')"><div class="sh"><b>${esc(p.n)}</b><span>${jenisOf(p) === 'luar' ? '<span class="bd cy">Di luar</span> ' : jenisOf(p) === 'jual' ? '<span class="bd pr">Jual langsung</span> ' : ''}${p.aktif ? '<span class="bd ok">Aktif</span>' : '<span class="bd">Nonaktif</span>'}</span></div>
           ${p.merek || p.sumber ? `<div class="mt">${esc([p.merek, p.sumber].filter(Boolean).join(' · '))}</div>` : ''}
           <div class="mt">${TP[p.tipe]} · ${harga}</div>
-          <div class="mt">${jenisOf(p) === 'luar' ? `Modal vendor: ${rp(p.vend)} / ${OU[p.tipe]}` : jenisOf(p) === 'jual' ? `Bahan: ${bh ? esc(bh.n) : '-'}` : `Bahan: ${bh ? esc(bh.n) : '-'} · Habis pakai: ${(p.hb || []).map(i => esc((find(D.habis, i) || {}).n || '')).filter(Boolean).join(', ') || '-'}`}</div></div>`;
+          <div class="mt">${jenisOf(p) === 'luar' ? `Modal vendor: ${rp(p.vend)} / ${OU[p.tipe]}` : jenisOf(p) === 'jual' ? `Bahan: ${bh ? esc(bh.n) : '-'}` : `Bahan: ${bh ? esc(bh.n) : '-'} · Bahan siklus: ${(p.hb || []).map(i => esc((find(D.habis, i) || {}).n || '')).filter(Boolean).join(', ') || '-'}`}</div></div>`;
       }).join('');
     }
     let PF = null;
@@ -2975,8 +3087,8 @@
         ${PF.bb ? (PF.tipe === 'm2' ? `<label>Waste / sisa potong (%)</label>${ni('waste', '0')}` : `<label>Pemakaian bahan per ${OU[PF.tipe]}</label>${ni('bbq', '1')}`) : ''}` : `<div class="sec">Bahan & HPP</div>
         <label>Bahan baku</label><select onchange="PF.bb=this.value;drawPF()"><option value="">Tanpa bahan baku</option>${D.bahan.map(b => `<option value="${b.id}" ${PF.bb === b.id ? 'selected' : ''}>${esc(b.n)} (${esc(b.s)})</option>`).join('')}</select>
         ${PF.bb ? (PF.tipe === 'm2' ? `<label>Waste / sisa potong (%)</label>${ni('waste', '0')}` : `<label>Pemakaian bahan per ${OU[PF.tipe]}</label>${ni('bbq', '1')}`) : ''}
-        <label>Bahan habis pakai (output ditambahkan ke siklusnya)</label>
-        ${D.habis.length ? D.habis.map(x => `<label class="ck"><input type="checkbox" ${PF.hb.includes(x.id) ? 'checked' : ''} onchange="pfTog('hb','${x.id}',this.checked)">${esc(x.n)} <span class="mt">per ${esc(x.ou)}</span></label>`).join('') : '<div class="mt">Belum ada. Tambahkan di tab Habis Pakai.</div>'}`}
+        <label>Bahan siklus (output ditambahkan ke siklusnya)</label>
+        ${D.habis.length ? D.habis.map(x => `<label class="ck"><input type="checkbox" ${PF.hb.includes(x.id) ? 'checked' : ''} onchange="pfTog('hb','${x.id}',this.checked)">${esc(x.n)} <span class="mt">per ${esc(x.ou)}</span></label>`).join('') : '<div class="mt">Belum ada. Tambahkan di Produksi › Bahan Siklus.</div>'}`}
         ${PF.jenis === 'jual' ? '' : `<label>Finishing yang tersedia (kosong = semua)</label>
         ${D.fin.length ? D.fin.map(f => `<label class="ck"><input type="checkbox" ${PF.fins.includes(f.id) ? 'checked' : ''} onchange="pfTog('fins','${f.id}',this.checked)">${esc(f.n)}</label>`).join('') : '<div class="mt">Belum ada finishing.</div>'}`}
         <div class="sec">Simulasi</div>
@@ -3029,8 +3141,8 @@
         if (!D.bahan.length) {
           PF._keep = !PF.id;
           return gate('Bahan baku belum ada', 'Produk jenis penjualan langsung memakai stok bahan baku, jadi bahannya perlu dibuat dulu.',
-            ['Buka Inventori › Bahan Baku', 'Tambah bahan beserta stok dan harga belinya', 'Kembali ke Produk & Formula dan pilih bahan tersebut'],
-            'Buka Bahan Baku', () => { TAB.inv = 'bb'; go('inv'); });
+            ['Buka Inventori › Stok', 'Tambah bahan beserta stok dan harga belinya', 'Kembali ke Produk & Formula dan pilih bahan tersebut'],
+            'Buka Stok', () => { TAB.inv = 'bb'; go('inv'); });
         }
         return er('Pilih bahan baku yang dijual.');
       }
