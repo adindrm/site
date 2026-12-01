@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabel Operasional Tim Konsumsi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{--teal:#1c6b78;--navy:#1f3b57;--zebra:#f2f6f8;--label:#e8eff2;--line:#a6b4bd;--ink:#333;--bg:#eef2f4;--card:#fff;--muted:#6c8ea0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+/* ===== App bar ===== */
+.bar{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.bar .brand{font-weight:bold;margin-right:auto;font-size:15px}
+.tabs{display:flex;gap:4px}
+.tab,.btn{border:0;border-radius:6px;padding:8px 12px;font:600 13px Arial;cursor:pointer}
+.tab{background:transparent;color:#cfe0e8}.tab.on{background:#fff;color:var(--navy)}
+.btn{background:var(--teal);color:#fff}.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.red{background:#b23b3b}
+.btn.sm{padding:4px 8px;font-size:11px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1100px;margin:16px auto 0;padding:0 16px}
+.toolbar input{flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:13px Arial}
+.status{font-size:12px;color:var(--muted)}
+.page{display:none}.page.on{display:block}
+/* ===== Document (mirrors the PDF) ===== */
+.wrap{overflow-x:auto;padding:16px}
+#doc{background:var(--card);max-width:1100px;margin:0 auto;padding:36px 40px;box-shadow:0 2px 10px rgba(0,0,0,.08);font-size:12px}
+#doc h1{text-align:center;color:var(--navy);font-size:24px;margin:0 0 6px;letter-spacing:.3px}
+#doc .sub{text-align:center;color:var(--teal);font-size:12px;margin-bottom:18px}
+#doc h2{color:var(--navy);font-size:15px;margin:22px 0 8px}
+#doc table{width:100%;border-collapse:collapse;margin-bottom:4px}
+#doc th,#doc td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:middle}
+#doc th{background:var(--teal);color:#fff;text-align:center;font-weight:bold}
+#doc tbody tr:nth-child(even) td{background:var(--zebra)}
+#doc td.lab{background:var(--label)!important;font-weight:bold}
+#doc table.info{width:90%;margin:0 auto 6px}
+#doc table.notes{width:90%;margin:0 auto}
+#doc table.notes td{height:46px}
+#doc table.notes td.lab{width:20%}
+#doc .note{font-size:10px;color:#555;margin-top:22px}
+#doc .foot{text-align:right;color:var(--muted);font-size:10px;margin-top:20px}
+[contenteditable]:focus{outline:2px solid #f0b429;outline-offset:-2px;background:#fffbea!important}
+#doc th[contenteditable]:focus{color:var(--ink)}
+.ctl{display:flex;gap:4px;justify-content:flex-end;margin:4px 0 0}
+.ctl .btn{background:#e8eff2;color:var(--navy)}
+.ctl .btn.del{background:#f7e4e4;color:#9b2c2c}
+.addsec{text-align:center;margin:18px 0 0}
+/* ===== Saved list ===== */
+.list{max-width:1100px;margin:16px auto;padding:0 16px}
+.list table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.list th{background:var(--teal);color:#fff;padding:10px;text-align:left;font-size:13px}
+.list td{padding:10px;border-bottom:1px solid #e3e9ec;font-size:13px}
+.list td:last-child{white-space:nowrap;text-align:right}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+/* hidden while exporting / printing */
+.exporting .ctl,.exporting .addsec{display:none!important}
+@media print{.bar,.toolbar,.ctl,.addsec{display:none!important}body{background:#fff}#doc{box-shadow:none;padding:0}}
+#doc{width:1100px;max-width:none}
+.wrap{overflow:hidden}
+@media (max-width:700px){.bar{padding:8px 10px}.bar .brand{font-size:13px;width:100%}.toolbar{gap:6px;margin-top:10px;padding:0 10px}.toolbar input{min-width:100%}.btn{padding:7px 10px;font-size:12px}.wrap{padding:10px}.list{padding:0 10px}.list td,.list th{padding:8px;font-size:12px}.list td:last-child{white-space:normal}}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="brand">Tim Konsumsi · Capacity Building</div>
+  <div class="tabs">
+    <button class="tab on" data-p="form">1 · Form</button>
+    <button class="tab" data-p="saved">2 · File Tersimpan</button>
+  </div>
+</div>
+
+<!-- ============ PAGE 1 : FORM ============ -->
+<section class="page on" id="p-form">
+  <div class="toolbar">
+    <input id="fname" placeholder="Nama file (mis. Konsumsi Tamalate 2026)">
+    <button class="btn" onclick="saveDoc()">💾 Simpan</button>
+    <button class="btn ghost" onclick="newDoc()">＋ Baru (default)</button>
+    <button class="btn ghost" onclick="exportPDF()">⬇ PDF</button>
+    <button class="btn ghost" onclick="exportExcel()">⬇ Excel</button>
+    <span class="status" id="status"></span>
+  </div>
+  <div class="wrap"><div id="doc"></div></div>
+</section>
+
+<!-- ============ PAGE 2 : SAVED FILES ============ -->
+<section class="page" id="p-saved">
+  <div class="toolbar">
+    <input id="search" placeholder="Cari file…" oninput="renderList()">
+    <button class="btn ghost" onclick="loadList()">⟳ Muat ulang</button>
+  </div>
+  <div class="list">
+    <table>
+      <thead><tr><th>Nama file</th><th>Terakhir disimpan</th><th></th></tr></thead>
+      <tbody id="listBody"><tr><td colspan="3" class="empty">Memuat…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============ DEFAULT TEMPLATE (format persis PDF) ============ -->
+<template id="tpl">
+  <h1 contenteditable>TABEL OPERASIONAL TIM KONSUMSI</h1>
+  <div class="sub" contenteditable>CAPACITY BUILDING KECAMATAN TAMALATE | MALINO HILLS | 4–6 DESEMBER 2026</div>
+  <table class="info"><tbody><tr>
+    <td class="lab">Lokasi</td><td>Malino Hills</td><td class="lab">Tanggal</td><td>4–6 Desember 2026</td><td class="lab">Koordinator</td><td>................................</td>
+  </tr></tbody></table>
+
+  <div class="sec day">
+    <h2 contenteditable>1. Hari Pertama - Jumat, 4 Desember 2026</h2>
+    <table class="grid"><thead><tr><th style="width:12%">Waktu</th><th style="width:32%">Operasional</th><th style="width:18%">Lokasi</th><th style="width:14%">Jumlah porsi</th><th>PIC</th></tr></thead><tbody>
+      <tr><td>18.00–18.30</td><td>Persiapan dan pengecekan snack box &amp; lunch box</td><td>Meeting Point CPI</td><td>........</td><td>........</td></tr>
+      <tr><td>18.30–19.00</td><td>Distribusi konsumsi kepada peserta</td><td>Meeting Point CPI / bus</td><td>........</td><td>........</td></tr>
+      <tr><td>19.00–22.00</td><td>Memastikan pembagian snack box &amp; lunch box selama perjalanan</td><td>Bus</td><td>........</td><td>........</td></tr>
+      <tr><td>22.00–23.00</td><td>Distribusi snack box untuk makan malam</td><td>Bus / Malino Hills</td><td>........</td><td>........</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="sec day">
+    <h2 contenteditable>2. Hari Kedua - Sabtu, 5 Desember 2026</h2>
+    <table class="grid"><thead><tr><th style="width:12%">Waktu</th><th style="width:32%">Operasional</th><th style="width:18%">Lokasi</th><th style="width:14%">Jumlah porsi</th><th>PIC</th></tr></thead><tbody>
+      <tr><td>06.30–07.00</td><td>Persiapan dan pengecekan breakfast</td><td>Area resto</td><td>........</td><td>........</td></tr>
+      <tr><td>07.00–08.00</td><td>Distribusi breakfast</td><td>Area resto</td><td>........</td><td>........</td></tr>
+      <tr><td>10.45–11.15</td><td>Persiapan dan penataan lunch</td><td>Resto lantai 1</td><td>........</td><td>........</td></tr>
+      <tr><td>11.15–13.15</td><td>Distribusi lunch</td><td>Resto lantai 1</td><td>........</td><td>........</td></tr>
+      <tr><td>17.45–18.15</td><td>Persiapan hidangan kambing guling</td><td>Area makan</td><td>........</td><td>........</td></tr>
+      <tr><td>18.15–20.15</td><td>Distribusi makan malam</td><td>Area makan</td><td>........</td><td>........</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="sec day">
+    <h2 contenteditable>3. Hari Ketiga - Minggu, 6 Desember 2026</h2>
+    <table class="grid"><thead><tr><th style="width:12%">Waktu</th><th style="width:32%">Operasional</th><th style="width:18%">Lokasi</th><th style="width:14%">Jumlah porsi</th><th>PIC</th></tr></thead><tbody>
+      <tr><td>06.30–07.00</td><td>Persiapan dan pengecekan breakfast</td><td>Area resto</td><td>........</td><td>........</td></tr>
+      <tr><td>07.00–08.00</td><td>Distribusi breakfast</td><td>Area resto</td><td>........</td><td>........</td></tr>
+      <tr><td>09.45–10.00</td><td>Koordinasi dan pengecekan lunch</td><td>RM Ratu</td><td>........</td><td>........</td></tr>
+      <tr><td>10.00–11.00</td><td>Distribusi lunch</td><td>RM Ratu</td><td>........</td><td>........</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="sec">
+    <h2 contenteditable>4. Checklist Operasional Tim Konsumsi</h2>
+    <table class="grid" style="width:90%;margin-left:auto;margin-right:auto"><thead><tr><th style="width:6%">No.</th><th>Pemeriksaan</th><th style="width:8%">Status</th></tr></thead><tbody>
+      <tr><td>1</td><td>Memastikan jumlah konsumsi sesuai data peserta dan panitia</td><td>☐</td></tr>
+      <tr><td>2</td><td>Memastikan makanan dan minuman tersedia sebelum waktu distribusi</td><td>☐</td></tr>
+      <tr><td>3</td><td>Mengecek kualitas dan kelengkapan konsumsi</td><td>☐</td></tr>
+      <tr><td>4</td><td>Memastikan lokasi distribusi sudah siap</td><td>☐</td></tr>
+      <tr><td>5</td><td>Membagi tugas kepada anggota tim konsumsi</td><td>☐</td></tr>
+      <tr><td>6</td><td>Memastikan seluruh peserta mendapatkan konsumsi</td><td>☐</td></tr>
+      <tr><td>7</td><td>Berkoordinasi dengan PIC acara jika ada perubahan jadwal</td><td>☐</td></tr>
+      <tr><td>8</td><td>Membersihkan dan merapikan area setelah distribusi</td><td>☐</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="sec">
+    <h2 contenteditable>5. Rekap Kebutuhan Konsumsi</h2>
+    <table class="grid"><thead><tr><th style="width:5%">No.</th><th style="width:22%">Jenis konsumsi</th><th>Hari 1</th><th>Hari 2</th><th>Hari 3</th><th>Total</th></tr></thead><tbody>
+      <tr><td>1</td><td>Snack box</td><td>........</td><td>-</td><td>-</td><td>........</td></tr>
+      <tr><td>2</td><td>Lunch box</td><td>........</td><td>-</td><td>-</td><td>........</td></tr>
+      <tr><td>3</td><td>Breakfast</td><td>-</td><td>........</td><td>........</td><td>........</td></tr>
+      <tr><td>4</td><td>Lunch</td><td>-</td><td>........</td><td>........</td><td>........</td></tr>
+      <tr><td>5</td><td>Kambing guling / dinner</td><td>-</td><td>........</td><td>-</td><td>........</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="sec">
+    <h2 contenteditable>6. Catatan dan Evaluasi</h2>
+    <table class="grid notes"><tbody>
+      <tr><td class="lab">Kendala distribusi</td><td>........................................................................................................</td></tr>
+      <tr><td class="lab">Kekurangan konsumsi</td><td>........................................................................................................</td></tr>
+      <tr><td class="lab">Sisa konsumsi</td><td>........................................................................................................</td></tr>
+      <tr><td class="lab">Catatan koordinator</td><td>........................................................................................................</td></tr>
+    </tbody></table>
+  </div>
+
+  <p class="note" contenteditable>Catatan: Kolom jumlah porsi dan PIC dikosongkan untuk diisi sesuai data peserta, panitia, dan pembagian personel. Waktu persiapan merupakan usulan teknis tim konsumsi. Jenis dan waktu kegiatan mengacu pada rundown acara.</p>
+  <div class="foot" contenteditable>Capacity Building Kecamatan Tamalate</div>
+</template>
+
+<script>
+/* ====== GANTI DENGAN LINK EXEC GOOGLE APPS SCRIPT ANDA ====== */
+const EXEC_URL = "https://script.google.com/macros/s/AKfycbw4nRQZnt--8hxTUU5EdTjs5L8YlGoX_U3XkM7eRoOKOxODvfhbsoBP6nGrLl-SY4hYzA/exec";   // contoh: https://script.google.com/macros/s/XXXX/exec
+/* ============================================================ */
+
+const doc = document.getElementById('doc');
+let currentId = null, files = [];
+const hasBackend = () => /^https:\/\/script\.google\.com\//.test(EXEC_URL);
+
+/* ---------- helpers ---------- */
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+function setStatus(m){document.getElementById('status').textContent=m}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function lsGet(){try{return JSON.parse(localStorage.getItem('konsumsi_files')||'[]')}catch(e){return []}}
+function lsSet(a){try{localStorage.setItem('konsumsi_files',JSON.stringify(a))}catch(e){}}
+
+/* ---------- make everything editable + add controls ---------- */
+function enhance(){
+  doc.querySelectorAll('.ctl,.addsec').forEach(e=>e.remove());
+  doc.querySelectorAll('td,th,h1,h2,.sub,.note,.foot').forEach(e=>e.setAttribute('contenteditable','true'));
+  doc.querySelectorAll('table').forEach(tb=>{
+    const c=document.createElement('div');c.className='ctl';
+    const hasHead=!!tb.tHead;
+    c.innerHTML=`<button class="btn sm" data-a="row+">＋ Baris</button><button class="btn sm del" data-a="row-">− Baris</button>`+
+      `<button class="btn sm" data-a="col+">＋ Kolom</button><button class="btn sm del" data-a="col-">− Kolom</button>`+
+      (tb.closest('.sec')?`<button class="btn sm del" data-a="sec-">🗑 Hapus bagian</button>`:'');
+    if(tb.classList.contains('info'))c.style.width='90%',c.style.margin='4px auto 0';
+    tb.after(c);
+    c.onclick=e=>{const a=e.target.dataset.a;if(!a)return;tableAction(tb,a)};
+  });
+  const add=document.createElement('div');add.className='addsec';
+  add.innerHTML=`<button class="btn sm" data-a="day">＋ Tambah Hari</button> <button class="btn sm" data-a="sec">＋ Tambah Bagian/Tabel</button>`;
+  add.onclick=e=>{const a=e.target.dataset.a;if(a)addSection(a)};
+  const note=doc.querySelector('.note');note?note.before(add):doc.appendChild(add);
+}
+function selectedRow(tb){const s=window.getSelection();const n=s&&s.anchorNode;const tr=n&&(n.nodeType===1?n:n.parentElement).closest('tr');return tr&&tb.contains(tr)?tr:null}
+function selectedCol(tb){const s=window.getSelection();const n=s&&s.anchorNode;const td=n&&(n.nodeType===1?n:n.parentElement).closest('td,th');return td&&tb.contains(td)?td.cellIndex:-1}
+function tableAction(tb,a){
+  const body=tb.tBodies[0];
+  if(a==='row+'){
+    const ref=selectedRow(tb);const src=(ref&&ref.parentElement===body)?ref:body.rows[body.rows.length-1];
+    const tr=src.cloneNode(true);
+    tr.querySelectorAll('td').forEach((td,i)=>{if(!td.classList.contains('lab'))td.textContent=(i===0&&/^\d+$/.test(src.cells[0].textContent.trim()))?String(+src.cells[0].textContent+1):''});
+    src.after(tr);renumber(tb);
+  }else if(a==='row-'){
+    if(body.rows.length<=1)return toast('Minimal 1 baris');
+    const ref=selectedRow(tb);(ref&&ref.parentElement===body?ref:body.rows[body.rows.length-1]).remove();renumber(tb);
+  }else if(a==='col+'){
+    let idx=selectedCol(tb);const all=[...tb.rows];const n=all[0].cells.length;if(idx<0)idx=n-1;
+    all.forEach(r=>{const ref=r.cells[Math.min(idx,r.cells.length-1)];const c=document.createElement(ref.tagName);c.contentEditable='true';c.textContent=r.parentElement.tagName==='THEAD'?'Kolom baru':'';ref.after(c)});
+  }else if(a==='col-'){
+    let idx=selectedCol(tb);const n=tb.rows[0].cells.length;if(n<=1)return toast('Minimal 1 kolom');if(idx<0)idx=n-1;
+    [...tb.rows].forEach(r=>r.cells[Math.min(idx,r.cells.length-1)]?.remove());
+  }else if(a==='sec-'){
+    if(confirm('Hapus seluruh bagian ini?'))tb.closest('.sec').remove();
+  }
+  enhance();
+}
+function renumber(tb){const b=tb.tBodies[0];if([...b.rows].every(r=>/^\d*$/.test(r.cells[0].textContent.trim())))[...b.rows].forEach((r,i)=>r.cells[0].textContent=i+1)}
+function addSection(kind){
+  const secs=doc.querySelectorAll('.sec');const days=doc.querySelectorAll('.sec.day');
+  let el;
+  if(kind==='day'&&days.length){el=days[days.length-1].cloneNode(true);el.querySelector('h2').textContent=`${days.length+1}. Hari Ke-${days.length+1} - …`;el.querySelectorAll('tbody td').forEach(td=>td.textContent='');days[days.length-1].after(el)}
+  else{el=document.createElement('div');el.className='sec';el.innerHTML=`<h2>${secs.length+1}. Bagian Baru</h2><table class="grid"><thead><tr><th>Kolom 1</th><th>Kolom 2</th><th>Kolom 3</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr></tbody></table>`;(secs[secs.length-1]||doc.lastChild).after(el)}
+  enhance();el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function cleanHTML(){const c=doc.cloneNode(true);c.querySelectorAll('.ctl,.addsec').forEach(e=>e.remove());c.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));return c.innerHTML}
+function loadHTML(h){doc.innerHTML=h;enhance()}
+function newDoc(){if(currentId&&!confirm('Mulai dokumen baru dari format default?'))return;currentId=null;document.getElementById('fname').value='';loadHTML(document.getElementById('tpl').innerHTML);setStatus('Dokumen baru')}
+
+/* ---------- backend (Google Apps Script) ---------- */
+async function api(action,payload){
+  if(!hasBackend())throw new Error('nolink');
+  if(action==='list'||action==='get'){
+    const r=await fetch(EXEC_URL+'?action='+action+(payload?'&id='+encodeURIComponent(payload):''));return r.json();
+  }
+  const r=await fetch(EXEC_URL,{method:'POST',body:JSON.stringify({action,...payload})}); // text/plain => no CORS preflight
+  return r.json();
+}
+async function saveDoc(){
+  const name=document.getElementById('fname').value.trim()||doc.querySelector('h1').textContent.trim();
+  document.getElementById('fname').value=name;
+  const rec={id:currentId||('F'+Date.now()),name,html:cleanHTML(),updated:new Date().toISOString()};
+  setStatus('Menyimpan…');
+  try{const res=await api('save',rec);if(!res.ok)throw new Error(res.error);currentId=res.id||rec.id;setStatus('Tersimpan ke Google Sheet ✓');toast('Tersimpan')}
+  catch(e){
+    const a=lsGet().filter(f=>f.id!==rec.id);a.unshift(rec);lsSet(a);currentId=rec.id;
+    setStatus(e.message==='nolink'?'Tersimpan di browser (link exec belum diisi)':'Gagal ke server - disimpan di browser');toast('Tersimpan (lokal)');
+  }
+}
+async function loadList(){
+  const body=document.getElementById('listBody');body.innerHTML='<tr><td colspan="3" class="empty">Memuat…</td></tr>';
+  try{const res=await api('list');files=(res.files||[]).map(f=>({...f,src:'server'}))}
+  catch(e){files=lsGet().map(f=>({...f,src:'lokal'}))}
+  renderList();
+}
+function renderList(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const body=document.getElementById('listBody');const rows=files.filter(f=>f.name.toLowerCase().includes(q));
+  body.innerHTML=rows.length?rows.map(f=>`<tr><td><b>${esc(f.name)}</b>${f.src==='lokal'?' <span class="status">(lokal)</span>':''}</td><td>${new Date(f.updated).toLocaleString('id-ID')}</td>
+    <td><button class="btn sm" onclick="openFile('${f.id}')">Buka</button> <button class="btn sm ghost" onclick="dupFile('${f.id}')">Duplikat</button> <button class="btn sm red" onclick="delFile('${f.id}')">Hapus</button></td></tr>`).join('')
+    :'<tr><td colspan="3" class="empty">Belum ada file tersimpan.</td></tr>';
+}
+async function fetchFile(id){const f=files.find(x=>x.id===id);if(f&&f.html)return f;const res=await api('get',id);return res.file}
+async function openFile(id){try{const f=await fetchFile(id);currentId=f.id;document.getElementById('fname').value=f.name;loadHTML(f.html);show('form');setStatus('Membuka: '+f.name)}catch(e){toast('Gagal membuka file')}}
+async function dupFile(id){const f=await fetchFile(id);currentId=null;document.getElementById('fname').value=f.name+' (salinan)';loadHTML(f.html);show('form');setStatus('Salinan - klik Simpan')}
+async function delFile(id){
+  if(!confirm('Hapus file ini?'))return;
+  const f=files.find(x=>x.id===id);
+  if(f.src==='lokal')lsSet(lsGet().filter(x=>x.id!==id));else{try{await api('delete',{id})}catch(e){return toast('Gagal menghapus')}}
+  if(currentId===id)currentId=null;loadList();
+}
+
+/* ---------- export ---------- */
+function fileBase(){return(document.getElementById('fname').value.trim()||'Tabel_Operasional_Tim_Konsumsi').replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_')}
+function exportPDF(){
+  document.body.classList.add('exporting');doc.style.zoom=1;
+  html2pdf().set({margin:[8,8,10,8],filename:fileBase()+'.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','avoid-all']}})
+    .from(doc).save().then(()=>{document.body.classList.remove('exporting');fit()});
+}
+function exportExcel(){
+  const aoa=[],merges=[],T=s=>s.textContent.trim();
+  let maxC=6;doc.querySelectorAll('table').forEach(t=>maxC=Math.max(maxC,t.rows[0].cells.length));
+  const line=(txt)=>{merges.push({s:{r:aoa.length,c:0},e:{r:aoa.length,c:maxC-1}});aoa.push([txt])};
+  [...doc.children].forEach(el=>{
+    if(el.matches('h1,.sub'))line(T(el));
+    else if(el.matches('table'))[...el.rows].forEach(r=>aoa.push([...r.cells].map(T)));
+    else if(el.matches('.sec')){aoa.push([]);line(T(el.querySelector('h2')));[...el.querySelector('table').rows].forEach(r=>aoa.push([...r.cells].map(T)))}
+    else if(el.matches('.note')){aoa.push([]);line(T(el))}
+  });
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!merges']=merges;
+  ws['!cols']=Array.from({length:maxC},(_,i)=>({wch:[16,46,24,18,18,18][i]||18}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Tim Konsumsi');XLSX.writeFile(wb,fileBase()+'.xlsx');
+}
+
+/* ---------- navigation ---------- */
+function show(p){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));if(p==='form')fit();if(p==='saved')loadList()}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.p));
+// paste as plain text so formatting stays identical
+doc.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
+// toggle checkbox on click
+doc.addEventListener('dblclick',e=>{const td=e.target.closest('td');if(td&&/^[☐☑]$/.test(td.textContent.trim()))td.textContent=td.textContent.trim()==='☐'?'☑':'☐'});
+
+function fit(){const w=document.querySelector('.wrap');const avail=w.clientWidth-parseFloat(getComputedStyle(w).paddingLeft)*2;const z=Math.min(1,avail/1100);doc.style.zoom=z;doc.style.margin=z<1?'0':'0 auto'}
+window.addEventListener('resize',fit);
+loadHTML(document.getElementById('tpl').innerHTML);fit();
+setStatus(hasBackend()?'Terhubung ke Google Sheet':'Link exec belum diisi - simpan ke browser dulu');
+</script>
+</body>
+</html>
