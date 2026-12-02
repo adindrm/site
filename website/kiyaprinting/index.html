@@ -202,6 +202,8 @@
     .seg { display: flex; flex-wrap: wrap; gap: 6px; }
     .seg button { border: 1px solid var(--ln); background: var(--sf); border-radius: 999px; padding: 6px 13px; font-size: 13px; }
     .seg button.on { background: var(--pr); border-color: var(--pr); color: #fff; }
+    .seg button:disabled { opacity: .6; cursor: not-allowed; }
+    .seg button .soon { margin-left: 6px; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--wr) 18%, transparent); color: var(--wr); }
     .bar { height: 8px; border-radius: 4px; background: var(--ln); overflow: hidden; margin: 4px 0 8px; }
     .bar i { display: block; height: 100%; }
     .empty { text-align: center; color: var(--mt); padding: 34px 16px; }
@@ -242,6 +244,8 @@
     .gti { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--ln); }
     .gti img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
     .gti > div { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 4px; background: linear-gradient(transparent, #000a); }
+    .gti.cov { border: 2px solid var(--pr); }
+    .gti .gcv { flex: 1; margin-right: 4px; font-size: 11px; padding: 0 6px; background: var(--pr); }
     .gti button { border: 0; background: #0009; color: #fff; border-radius: 6px; min-width: 26px; height: 24px; font-size: 13px; cursor: pointer; }
     /* Etalase: kotak-kotak mengikuti urutan produk */
     .katadd { display: flex; gap: 8px; }
@@ -779,7 +783,7 @@
       };
 
       /* ---- Sinkron banyak perangkat: gabung per catatan (bukan menimpa), cek perubahan berkala ---- */
-      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'kat', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk'];
+      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'kat', 'sub', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk'];
       var SENT = 'mm_sent', needPull = false, lastAct = Date.now();
       function jget(k, d) { try { var v = ls.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
       function jset(k, v) { try { setI.call(ls, k, JSON.stringify(v)); } catch (e) {} }
@@ -1266,7 +1270,7 @@
 
   <script>
     /* =====================================================================
-       KIYA PRINTING - Dashboard · Transaksi (Pesanan Cetak, Invoice Manual) · Produksi · Manajemen · Inventori
+       KIYA PRINTING - Dashboard · Transaksi (Pesanan, Invoice Manual) · Produksi · Manajemen · Inventori
        ===================================================================== */
 
     /* ---------- Utilitas ---------- */
@@ -1347,6 +1351,7 @@
       fin: [],     // jasa finishing: {id,n,sat,h}
       produk: [],  // formula harga (p.kat = id kategori etalase)
       kat: [],     // kategori etalase: {id,n,o}; o = urutan
+      sub: [],     // sub kategori: {id,n,k,o}; k = id kategori utama (diatur di Produk Etalase)
       plg: [],     // pelanggan
       nota: [],    // transaksi
       opex: [],    // biaya operasional: {id,tgl,ket,j}
@@ -1418,7 +1423,7 @@
     /* ---------- Konstanta modul ---------- */
     const MENU = [
       ['dash', 'Dashboard', 'home'],
-      ['trx', 'Pesanan Cetak', 'cart', 'Transaksi'],
+      ['trx', 'Pesanan', 'cart', 'Transaksi'],
       ['mi', 'Invoice', 'doc', 'Transaksi'],
       ['inv', 'Bahan & Produk', 'box', 'Inventori'],
       ['nb', 'Nota Pembelian', 'doc', 'Inventori'],
@@ -1566,7 +1571,7 @@
         navItems() +
         `<div class="nvf"><a href="https://aiidentity.web.id/website/kiyaprinting/produk" target="_blank" rel="noopener"><svg class="sv" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-5h4v5"/></svg><span>Lihat Halaman Produk<small>Tampilan untuk pelanggan</small></span><svg class="sv" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div>`;
     }
-    /* Menu bergrup: "Transaksi" berupa dropdown berisi Pesanan Cetak & Invoice Manual */
+    /* Menu bergrup: "Transaksi" berupa dropdown berisi Pesanan & Invoice Manual */
     let TG = null;
     const GRP = { Transaksi: 'cart', Manajemen: 'users', Inventori: 'box', Produksi: 'layers' };
     function navItems() {
@@ -1711,7 +1716,41 @@
     const uniq = a => [...new Set(a.map(x => String(x == null ? '' : x).trim()).filter(Boolean))];
     const dl = (id, a) => `<datalist id="${id}">${uniq(a).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
     const allNames = () => uniq([].concat(D.plg.map(p => p.n), D.minv.map(v => v.nama), D.nota.map(n => n.pn)));
-    const allTels = () => uniq([].concat(D.plg.map(p => p.tel), D.minv.map(v => v.tel), D.nota.map(n => n.tel)));
+    const allTels = () => uniq([].concat(D.plg.map(p => p.tel), D.minv.map(v => v.tel), D.nota.map(n => n.tel), D.nota.map(n => n.ft)));
+    /* ---------- Pelanggan yang diteruskan reseller & cara pengambilan ---------- */
+    const telKey = v => { v = String(v || '').replace(/\D/g, ''); return v.startsWith('62') ? '0' + v.slice(2) : v.startsWith('8') ? '0' + v : v; };
+    const lcs = s => String(s || '').trim().toLowerCase();
+    const KIRIM = { ambil: 'Ambil sendiri', antar: 'Diantarkan' };
+    const kirimOf = n => (n && n.kirim === 'antar') ? 'antar' : 'ambil';
+    /* Diantarkan: segera hadir (tombol nonaktif). Kode & data (n.kirim) sudah siap, tinggal diaktifkan nanti. */
+    const kirimSeg = () => `<div class="seg"><button type="button" class="on">Ambil sendiri</button><button type="button" disabled>Diantarkan <span class="soon">Segera hadir</span></button></div>`;
+    const nSearch = n => (n.no + ' ' + n.pn + ' ' + (n.fn || '') + ' ' + (n.ft || '') + ' ' + n.items.map(i => i.pn).join(' ')).toLowerCase();
+    const plgNotas = p => D.nota.filter(n => n.plg === p.id);
+    const plgFwd = p => D.nota.filter(n => n.fp === p.id && n.plg !== p.id);
+    /* Pastikan pelanggan yang diteruskan reseller ada di daftar Pelanggan (dicocokkan lewat nomor, lalu nama). Mengembalikan id-nya,
+       atau '' bila sama dengan pemesan / tidak ada nama. Id baru dibuat tetap (bukan acak) agar tidak ganda saat banyak perangkat. */
+    function fwdEnsure(fn, ft, via) {
+      fn = String(fn || '').trim(); ft = String(ft || '').trim();
+      const k = telKey(ft);
+      let p = (k && D.plg.find(x => telKey(x.tel) === k)) || (fn && D.plg.find(x => lcs(x.n) === lcs(fn))) || null;
+      if (!p) {
+        if (!fn) return '';
+        const id = 'fw' + (k || lcs(fn).replace(/[^a-z0-9]+/g, ''));
+        p = find(D.plg, id);
+        if (!p) { p = { id, n: fn, tel: ft, tipe: 'umum', alamat: '', via: via ? via.id : '' }; D.plg.push(p); }
+      } else if (ft && !p.tel) p.tel = ft;
+      return via && p.id === via.id ? '' : p.id;
+    }
+    /* Nota lama (sebelum fitur ini) yang punya nama pelanggan diteruskan ikut dimasukkan ke daftar Pelanggan */
+    function fwdMigrate() {
+      let ch = 0;
+      D.nota.forEach(n => {
+        if (n.th !== 'reseller' || n.fp || !lcs(n.fn)) return;
+        const n0 = D.plg.length, via = n.plg ? find(D.plg, n.plg) : null, fp = fwdEnsure(n.fn, n.ft, via);
+        if (fp) { n.fp = fp; ch = 1; } else if (D.plg.length !== n0) ch = 1;
+      });
+      return ch;
+    }
 
     /* ---------- Stempel TERBAYARKAN (tampil bila sisa pembayaran 0) ---------- */
     /* Jika sudah lunas: baris "Sisa" dihilangkan dan diganti stempel TERBAYARKAN tepat di posisinya */
@@ -1894,24 +1933,82 @@
     }
     function katDel(id) {
       const k = (D.kat || []).find(x => x.id === id); if (!k) return;
-      const n = katCount(id);
-      ask(`Hapus kategori “${esc(k.n)}”?${n ? ` ${n} produk/bahan di dalamnya menjadi tanpa kategori.` : ''}`, () => {
-        D.produk.forEach(p => { if (p.kat === id) p.kat = ''; });
+      const n = katCount(id), ns = subList(id).length;
+      ask(`Hapus kategori “${esc(k.n)}”?${ns ? ` ${ns} sub kategorinya ikut terhapus.` : ''}${n ? ` ${n} produk/bahan di dalamnya menjadi tanpa kategori.` : ''}`, () => {
+        D.sub = (D.sub || []).filter(x => x.k !== id);
+        D.produk.forEach(p => { if (p.kat === id) { p.kat = ''; p.sub = ''; } });
         D.bahan.forEach(b => { if (b.kat === id) b.kat = ''; });
         D.kat = D.kat.filter(x => x.id !== id); save(); render(); toast('Kategori dihapus');
       }, 'Hapus', 1);
     }
-    function etKat(pid, v) { const p = find(D.produk, pid); if (!p) return; p.kat = v; save(); render(); toast(v ? 'Kategori: ' + katName(v) : 'Kategori dilepas', 1); }
+    /* ---------- Sub kategori (diatur di Produk Etalase; induknya kategori utama) ---------- */
+    const subList = kid => (D.sub || []).filter(x => x.k === kid).sort((a, b) => num(a.o) - num(b.o));
+    const subName = id => { const x = (D.sub || []).find(y => y.id === id); return x ? x.n : ''; };
+    const subOpts = (kid, sel) => `<option value="">Tanpa sub kategori</option>` + subList(kid).map(x => `<option value="${x.id}" ${sel === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('');
+    const katFull = p => { const k = katName(p.kat), x = p.kat ? subName(p.sub) : ''; return k ? k + (x ? ' › ' + x : '') : ''; };
+    function subAdd() {
+      const kid = ($('#skp') || {}).value, e = $('#skn'), n = (e && e.value || '').trim().slice(0, 30);
+      if (!kid) return toast('Pilih kategori utama.');
+      if (!n) return toast('Isi nama sub kategori.');
+      D.sub = D.sub || [];
+      if (subList(kid).some(x => x.n.toLowerCase() === n.toLowerCase())) return toast('Sub kategori itu sudah ada.');
+      const L = subList(kid);
+      D.sub.push({ id: uid(), n, k: kid, o: L.length ? Math.max(...L.map(x => num(x.o))) + 1 : 1 });
+      SUBK = kid; save(); render(); toast('Sub kategori ditambahkan');
+      setTimeout(() => { const x = $('#skn'); if (x) x.focus(); }, 60);
+    }
+    let SUBK = '';
+    function subRen(id, v) {
+      const x = (D.sub || []).find(y => y.id === id); v = String(v || '').trim().slice(0, 30); if (!x) return;
+      if (!v) { toast('Nama tidak boleh kosong.'); return render(); }
+      if (D.sub.some(y => y.id !== id && y.k === x.k && y.n.toLowerCase() === v.toLowerCase())) { toast('Sub kategori itu sudah ada.'); return render(); }
+      x.n = v; save(); render(); toast('Nama sub kategori diubah');
+    }
+    function subMove(id, d) {
+      const x = (D.sub || []).find(y => y.id === id); if (!x) return;
+      const L = subList(x.k), i = L.findIndex(y => y.id === id), j = i + d; if (j < 0 || j >= L.length) return;
+      L.splice(j, 0, L.splice(i, 1)[0]); L.forEach((y, k) => y.o = k + 1); save(); render();
+    }
+    function subDel(id) {
+      const x = (D.sub || []).find(y => y.id === id); if (!x) return;
+      const n = D.produk.filter(p => p.sub === id).length;
+      ask(`Hapus sub kategori “${esc(x.n)}”?${n ? ` ${n} produk di dalamnya tetap di kategori utama, tanpa sub kategori.` : ''}`, () => {
+        D.produk.forEach(p => { if (p.sub === id) p.sub = ''; });
+        D.sub = D.sub.filter(y => y.id !== id); save(); render(); toast('Sub kategori dihapus');
+      }, 'Hapus', 1);
+    }
+    function etSub(pid, v) { const p = find(D.produk, pid); if (!p) return; p.sub = v; save(); render(); toast(v ? 'Sub kategori: ' + subName(v) : 'Sub kategori dilepas', 1); }
+    function subPage() {
+      const K = katList();
+      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Sub Kategori</h3></div>
+        <div class="mt" style="margin:6px 0 10px">Sub kategori berada di bawah kategori utama dan tampil sebagai pilihan lanjutan di halaman pelanggan. Kategori utama diatur di tab Kategori.</div>`;
+      if (!K.length) return h + '<div class="mt">Buat kategori utama dulu di tab <b>Kategori</b>.</div></div>';
+      if (!K.some(k => k.id === SUBK)) SUBK = K[0].id;
+      h += `<div class="katadd" style="flex-wrap:wrap"><select id="skp" style="flex:1 1 140px;min-width:0">${K.map(k => `<option value="${k.id}" ${k.id === SUBK ? 'selected' : ''}>${esc(k.n)}</option>`).join('')}</select>
+        <input id="skn" maxlength="30" autocomplete="off" style="flex:2 1 160px" placeholder="Nama sub kategori" onkeydown="if(event.key==='Enter'){event.preventDefault();subAdd()}"><button type="button" class="btn s" onclick="subAdd()">+ Tambah</button></div>`;
+      const rows = K.map(k => {
+        const L = subList(k.id); if (!L.length) return '';
+        return `<div class="sec" style="margin-top:14px">${esc(k.n)}</div>` + L.map((x, i) => {
+          const np = D.produk.filter(p => p.sub === x.id).length;
+          return `<div class="katrow"><span class="katn">${i + 1}</span><div class="katm"><input value="${esc(x.n)}" maxlength="30" aria-label="Nama sub kategori" onchange="subRen('${x.id}',this.value)"><small class="mt">${np} produk</small></div>
+            <button type="button" class="katb" ${i === 0 ? 'disabled' : ''} onclick="subMove('${x.id}',-1)" aria-label="Naikkan">↑</button>
+            <button type="button" class="katb" ${i === L.length - 1 ? 'disabled' : ''} onclick="subMove('${x.id}',1)" aria-label="Turunkan">↓</button>
+            <button type="button" class="katb del" onclick="subDel('${x.id}')" aria-label="Hapus">✕</button></div>`;
+        }).join('');
+      }).join('');
+      return h + (rows || '<div class="mt" style="margin-top:10px">Belum ada sub kategori.</div>') + '</div>';
+    }
+    function etKat(pid, v) { const p = find(D.produk, pid); if (!p) return; if (p.kat !== v) p.sub = ''; p.kat = v; save(); render(); toast(v ? 'Kategori: ' + katName(v) : 'Kategori dilepas', 1); }
     function katPage() {
       const L = katList();
       let h = `<div class="card"><div class="sh"><h3 style="margin:0">Kategori Etalase</h3></div>
-        <div class="mt" style="margin:6px 0 10px">Kategori tampil sebagai kartu pilihan di halaman produk pelanggan, sesuai urutan di sini. Kategori tanpa produk yang tampil otomatis disembunyikan.</div>
+        <div class="mt" style="margin:6px 0 10px">Ini kategori utama: tampil sebagai kartu pilihan di halaman produk pelanggan, sesuai urutan di sini. Sub kategori diatur di tab Produk Etalase. Kategori tanpa produk yang tampil otomatis disembunyikan.</div>
         <div class="katadd"><input id="kn" maxlength="30" autocomplete="off" placeholder="Nama kategori baru, mis. Spanduk" onkeydown="if(event.key==='Enter'){event.preventDefault();katAdd()}"><button type="button" class="btn s" onclick="katAdd()">+ Tambah</button></div></div>`;
       if (!L.length) return h + '<div class="card empty"><b>Belum ada kategori</b><p>Tambahkan kategori di atas, lalu pilih kategori pada tiap produk.</p></div>';
       return h + `<div class="card">${L.map((k, i) => {
         const np = D.produk.filter(p => p.kat === k.id).length, nb = D.bahan.filter(b => b.kat === k.id).length;
         return `<div class="katrow"><span class="katn">${i + 1}</span>
-          <div class="katm"><input value="${esc(k.n)}" maxlength="30" aria-label="Nama kategori" onchange="katRen('${k.id}',this.value)"><small class="mt">${np} produk${nb ? ' · ' + nb + ' bahan' : ''}</small></div>
+          <div class="katm"><input value="${esc(k.n)}" maxlength="30" aria-label="Nama kategori" onchange="katRen('${k.id}',this.value)"><small class="mt">${np} produk${nb ? ' · ' + nb + ' bahan' : ''}${subList(k.id).length ? ' · ' + subList(k.id).length + ' sub kategori' : ''}</small></div>
           <button type="button" class="katb" ${i === 0 ? 'disabled' : ''} onclick="katMove('${k.id}',-1)" aria-label="Naikkan">↑</button>
           <button type="button" class="katb" ${i === L.length - 1 ? 'disabled' : ''} onclick="katMove('${k.id}',1)" aria-label="Turunkan">↓</button>
           <button type="button" class="katb del" onclick="katDel('${k.id}')" aria-label="Hapus">✕</button></div>`;
@@ -2167,7 +2264,7 @@
        ===================================================================== */
     R.trx = function () {
       const q = Q.trim().toLowerCase();
-      const l = D.nota.slice().reverse().filter(n => !q || (n.no + ' ' + n.pn + ' ' + n.items.map(i => i.pn).join(' ')).toLowerCase().includes(q));
+      const l = D.nota.slice().reverse().filter(n => !q || nSearch(n).includes(q));
       let h = `<div class="card"><div class="sa" style="margin:0">
         <button class="btn" onclick="newOrder()">+ Pesanan Baru</button>
         <input type="search" placeholder="Cari nota, pelanggan, produk…" value="${esc(Q)}" oninput="Q=this.value;qRe()" style="flex:1 1 200px"></div></div><div id="ql">`;
@@ -2175,12 +2272,12 @@
       return h;
     };
     function trxList(l) {
-      if (!D.nota.length) return `<div class="card empty"><b>Belum ada pesanan cetak</b><p>Ketuk “+ Pesanan Baru”. Tiap item jadi SPK di Produksi.</p></div>`;
+      if (!D.nota.length) return `<div class="card empty"><b>Belum ada pesanan</b><p>Ketuk “+ Pesanan Baru”. Tiap item jadi SPK di Produksi.</p></div>`;
       if (!l.length) return '<div class="card empty">Tidak ada hasil.</div>';
       return l.map(n => `<div class="card clk" onclick="notaDet('${n.id}')">
         <div class="sh"><b>${esc(n.no)}${n.src === 'web' ? ' <span class="bd cy">Web</span>' : ''}</b>${stageB(n)}</div>
         <div class="row" style="border:0;padding:4px 0"><div><b>${esc(n.pn)}</b> <span class="bd ${n.th === 'reseller' ? 'cy' : ''}">${n.th === 'reseller' ? 'Reseller' : 'Umum'}</span>
-          <div class="mt">${fd(n.tgl)} · ${n.items.length} item</div></div>
+          <div class="mt">${fd(n.tgl)} · ${n.items.length} item${n.th === 'reseller' && n.fn ? ' · untuk ' + esc(n.fn) : ''}</div></div>
           <div class="r"><b>${rp(n.total)}</b><div>${payB(n)}</div></div></div>
         ${n.items.map(it => { const s = D.spk.find(x => x.iid === it.id); return `<div class="mt" style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>${esc(it.pn)} · ${spec(it)}</span>${s && n.items.length > 1 ? stB(s.st) : ''}</div>`; }).join('')}
       </div>`).join('');
@@ -2188,7 +2285,7 @@
     function qRe() {
       const el = $('#ql'); if (!el) return;
       const q = Q.trim().toLowerCase();
-      if (cur === 'trx') el.innerHTML = trxList(D.nota.slice().reverse().filter(n => !q || (n.no + ' ' + n.pn + ' ' + n.items.map(i => i.pn).join(' ')).toLowerCase().includes(q)));
+      if (cur === 'trx') el.innerHTML = trxList(D.nota.slice().reverse().filter(n => !q || nSearch(n).includes(q)));
       if (cur === 'man') el.innerHTML = riwayatList();
       if (cur === 'mi') el.innerHTML = miList(miFilter());
       if (cur === 'prod') el.innerHTML = prodList();
@@ -2207,8 +2304,12 @@
       return [['umum', 'Umum'], ['reseller', 'Reseller / Korporat']].map(k =>
         `<button type="button" class="${F.th === k[0] ? 'on' : ''}" onclick="F.th='${k[0]}';thRe();oTot()">${k[1]}</button>`).join('');
     }
-    const fwdFields = () => F.th !== 'reseller' ? '' : `<div class="g2"><div><label>Nama pelanggan diteruskan (opsional)</label><input list="plgdl" autocomplete="off" value="${esc(F.fn || '')}" oninput="F.fn=this.value" placeholder="Tampil di invoice"></div>
-      <div><label>Nomor pelanggan (opsional)</label><input list="dlT" autocomplete="off" inputmode="tel" value="${esc(F.ft || '')}" oninput="F.ft=this.value" placeholder="08xxxxxxxxxx"></div></div>`;
+    const fwdFields = () => F.th !== 'reseller' ? '' : `<div class="g2"><div><label>Nama pelanggan diteruskan (opsional)</label><input id="ofn" list="plgdl" autocomplete="off" value="${esc(F.fn || '')}" oninput="F.fn=this.value;fwPick(this.value)" placeholder="Tampil di invoice"></div>
+      <div><label>Nomor pelanggan (opsional)</label><input id="oft" list="dlT" autocomplete="off" inputmode="tel" value="${esc(F.ft || '')}" oninput="F.ft=this.value" placeholder="08xxxxxxxxxx"></div></div><div class="mt" style="font-size:12px;margin-top:4px">Pelanggan yang diteruskan otomatis masuk daftar Pelanggan. Bila nomornya diisi, ia juga bisa masuk di halaman produk.</div>`;
+    function fwPick(v) {   // nama cocok dengan pelanggan tersimpan: nomornya terisi otomatis
+      const x = D.plg.find(y => lcs(y.n) === lcs(v));
+      if (x && x.tel && !String(F.ft || '').trim()) { F.ft = x.tel; const e = $('#oft'); if (e) e.value = x.tel; }
+    }
     const thRe = () => { const e = $('#oth'); if (e) e.innerHTML = thSeg(); const w = $('#ofw'); if (w) w.innerHTML = fwdFields(); };
     let INEW = -1;
     function itemFields(it, i, prods, ov) {
@@ -2295,6 +2396,7 @@
         <div class="seg" style="margin-top:8px"><button type="button" onclick="oDp(.5)">DP 50%</button><button type="button" onclick="oDp(1)">Lunas</button><button type="button" onclick="oDp(0)">Bayar nanti</button></div>
         <label>Metode bayar</label>
         <div class="seg">${MET.map(m => `<button type="button" class="${F.met === m ? 'on' : ''}" onclick="F.met='${m}';drawOrder()">${m}</button>`).join('')}</div>
+        <label>Pengambilan</label>${kirimSeg()}
         <label>Catatan nota</label><input list="dlKet" autocomplete="off" value="${esc(F.ket)}" oninput="F.ket=this.value" placeholder="Opsional">
         <div class="ft"><div id="otot"></div><div class="err" id="oerr"></div>
           <div class="fb"><button type="button" class="btn o" onclick="discardOrder()">Batal</button><button type="button" class="btn o" onclick="saveOrder(true)">Pratinjau</button><button class="btn">Simpan atau Bagikan</button></div></div>`;
@@ -2378,6 +2480,7 @@
           plg = { id: uid(), n: F.pn.trim(), tel: F.tel.trim(), tipe: F.th === 'umum' ? 'umum' : 'reseller', alamat: '' };
           D.plg.push(plg);
         } else if (F.tel.trim() && !plg.tel) plg.tel = F.tel.trim();
+        const fp = F.th === 'reseller' ? fwdEnsure(F.fn, F.ft, plg) : '', fpp = fp ? find(D.plg, fp) : null;
         const no = nextNo('KP-', F.tgl), iso = new Date().toISOString();
         const items = F.items.map((it, i) => {
           const pr = find(D.produk, it.pid), r = c.rs[i], jn = jenisOf(pr), bh = jn === 'luar' ? null : find(D.bahan, pr.bb);
@@ -2393,7 +2496,7 @@
           };
         });
         const n = {
-          id: uid(), no, tgl: F.tgl, plg: plg.id, pn: plg.n, tel: F.tel.trim() || plg.tel || '', th: F.th, fn: F.th === 'reseller' ? (F.fn || '').trim() : '', ft: F.th === 'reseller' ? (F.ft || '').trim() : '',
+          id: uid(), no, tgl: F.tgl, plg: plg.id, pn: plg.n, tel: F.tel.trim() || plg.tel || '', th: F.th, fn: F.th === 'reseller' ? (fpp ? fpp.n : (F.fn || '').trim()) : '', ft: F.th === 'reseller' ? (fpp && fpp.tel ? fpp.tel : (F.ft || '').trim()) : '', fp, kirim: 'ambil', alamat: '',
           items, sub: c.sub, disk: c.disk, total: c.total,
           bayar: dp > 0 ? [{ id: uid(), tgl: F.tgl, j: dp, met: F.met, ket: dp >= c.total ? 'Lunas' : 'DP' }] : [],
           ket: F.ket.trim(), ambil: '', t: iso
@@ -2435,9 +2538,10 @@
       }).join('');
       const fm = $('#fm');
       fm.innerHTML = `<div class="mh"><h3>${esc(n.no)}</h3><button type="button" class="x" onclick="cl()">✕</button></div>
-        <div class="mt">${fd(n.tgl)} · ${esc(n.pn)}${n.tel ? ' · ' + esc(n.tel) : ''} · ${n.th === 'reseller' ? 'Reseller' : 'Umum'}</div>
+        <div class="mt">${fd(n.tgl)} · ${esc(n.pn)}${n.tel ? ' · ' + esc(n.tel) : ''} · ${n.th === 'reseller' ? 'Reseller' : 'Umum'}</div>${fwdOf(n) ? `<div class="mt">Untuk: ${esc(fwdOf(n))}</div>` : ''}
         <div style="margin-top:6px">${stageB(n)} ${payB(n)}</div>
         ${items}
+        <button type="button" class="btn o s" style="margin-top:8px" onclick="addItem('${n.id}')">+ Tambah item</button>
         <div class="card" style="margin:10px 0 0">
           <div class="row"><span class="mt">Subtotal</span><b>${rp(n.sub)}</b></div>
           ${n.disk ? `<div class="row"><span class="mt">Diskon</span><b>- ${rp(n.disk)}</b></div>` : ''}
@@ -2447,6 +2551,7 @@
           <div class="row"><span class="mt">Laba ${est ? 'estimasi' : 'aktual'}</span><b>${rp(n.total - cost)}</b></div>
         </div>
         ${n.ket ? `<div class="mt" style="margin-top:8px">Catatan: ${esc(n.ket)}</div>` : ''}
+        <div class="mt" style="margin-top:8px">Pengambilan: ${KIRIM[kirimOf(n)]}${kirimOf(n) === 'antar' && n.alamat ? ' · ' + esc(n.alamat) : ''}</div>
         ${n.ambil ? `<div class="mt" style="margin-top:8px">Diambil ${fd(n.ambil)}</div>` : ''}
         <div class="sa">
           ${sisa(n) > 0 ? `<button type="button" class="btn" onclick="payM('${n.id}')">+ Pembayaran</button>` : ''}
@@ -2519,31 +2624,72 @@
        selisih pemakaian bahan langsung dikurangi / dikembalikan ke stok. */
     function stokApplied(n, it) { const sp = D.spk.find(x => x.iid === it.id); return sp ? !!sp.stok : it.jn === 'jual'; }
     function recalcNota(n) { n.sub = sum(n.items, x => x.sub); n.disk = Math.min(num(n.disk), n.sub); n.total = n.sub - n.disk; }
-    function editItem(nid, iid) {
-      const n = find(D.nota, nid), it = n && n.items.find(i => i.id === iid), s = D.spk.find(x => x.iid === iid);
-      if (!it) return;
-      const pr = find(D.produk, it.pid);
-      if (!pr) return toast('Produk sudah dihapus, item tidak bisa dihitung ulang.');
-      const fins = it.jn === 'jual' ? [] : D.fin.filter(f => !(pr.fins || []).length || pr.fins.includes(f.id));
-      const E = { pid: it.pid, p: it.p, l: it.l, q: it.q, fin: D.fin.filter(f => (it.fin || []).includes(f.n)).map(f => f.id) };
+    /* Revisi item & tambah item pada nota yang sudah ada.
+       - Produk tetap  : hitung ulang di tempat (stok & siklus disesuaikan seperti sebelumnya).
+       - Produk diganti: item lama dihapus (stok dikembalikan, SPK lama dibuang) lalu item baru dibuat di posisi yang sama
+                         dengan SPK baru di tahap Antrean (penjualan langsung: stok baru langsung dikurangi).
+       - Tambah item   : item baru + SPK baru (atau stok langsung berkurang untuk penjualan langsung). */
+    let IE = null;
+    function editItem(nid, iid) { itemForm(nid, iid, null); }
+    function addItem(nid) { itemForm(nid, null, null); }
+    function ieSync() {
+      if (!IE) return;
+      const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
+      const v = { p: g('ep'), l: g('el'), q: g('eq'), cat: g('ec'), file: g('ef') };
+      Object.keys(v).forEach(k => { if (v[k] !== undefined) IE[k] = v[k]; });
+      if ($('#fm').querySelector('.efin')) IE.fin = [...$('#fm').querySelectorAll('.efin:checked')].map(x => x.value);
+    }
+    function ieProd(pid) {
+      ieSync(); IE.pid = pid; IE.fin = [];
+      const pr = find(D.produk, pid); if (pr && num(pr.minQ) && num(IE.q) < num(pr.minQ)) IE.q = pr.minQ;
+      itemForm(IE.nid, IE.iid, IE);
+    }
+    function ieCalc() {
+      ieSync(); const n = find(D.nota, IE.nid), pr = find(D.produk, IE.pid), e = $('#epv'); if (!e || !n || !pr) return;
+      const r = hitung(IE, n.th);
+      e.innerHTML = r.err ? `<span class="err">${esc(r.err)}</span>` : `Harga item <b>${rp(r.sub)}</b>${IE.iid ? '' : ' · ditambahkan ke total nota'}`;
+    }
+    function itemForm(nid, iid, E0) {
+      const n = find(D.nota, nid), old = iid && n ? n.items.find(i => i.id === iid) : null;
+      if (!n || (iid && !old)) return;
+      const act = D.produk.filter(p => p.aktif || (old && p.id === old.pid));
+      if (!act.length) return toast('Belum ada produk aktif.');
+      if (!E0) {
+        if (old && !find(D.produk, old.pid)) toast('Produk lama sudah dihapus. Pilih produk pengganti.', 1);
+        IE = old ? { pid: find(D.produk, old.pid) ? old.pid : '', p: old.p, l: old.l, q: old.q, fin: D.fin.filter(f => (old.fin || []).includes(f.n)).map(f => f.id), cat: old.cat || '', file: old.file || '' }
+          : { pid: '', p: 100, l: 100, q: 1, fin: [], cat: '', file: '' };
+      } else IE = E0;
+      const E = IE; E.nid = nid; E.iid = iid || null;
+      const pr = find(D.produk, E.pid), same = !!(old && pr && old.pid === pr.id);
+      const fins = pr && (same ? old.jn : jenisOf(pr)) !== 'jual' ? D.fin.filter(f => !(pr.fins || []).length || pr.fins.includes(f.id)) : [];
       const fm = $('#fm');
-      fm.innerHTML = `<div class="mh"><h3>Revisi ${esc(it.pn)}</h3><button type="button" class="x" onclick="notaDet('${nid}')">✕</button></div>
-        <div class="mt">Harga dihitung ulang${stokApplied(n, it) ? '. Stok bahan ikut disesuaikan.' : '.'}</div>
-        ${pr.tipe === 'm2' ? `<div class="g3"><div><label>Panjang (cm)</label><input data-req="pos" id="ep" type="number" step="any" value="${it.p}"></div><div><label>Lebar (cm)</label><input data-req="pos" id="el" type="number" step="any" value="${it.l}"></div><div><label>Jumlah</label><input data-req="pos" id="eq" type="number" step="any" value="${it.q}"></div></div>`
-          : `<label>Jumlah (${OU[pr.tipe]})</label><input data-req="pos" id="eq" type="number" step="any" value="${it.q}">`}
-        ${fins.length ? `<label>Finishing</label>${fins.map(f => `<label class="ck"><input type="checkbox" class="efin" value="${f.id}" ${E.fin.includes(f.id) ? 'checked' : ''}> ${esc(f.n)}</label>`).join('')}` : ''}
-        <label>Catatan cetak</label><input id="ec" list="dlEc" autocomplete="off" value="${esc(it.cat)}">
-        <label>Nama/Link</label><input id="ef" list="dlEf" autocomplete="off" value="${esc(it.file)}">${dl('dlEc', D.nota.flatMap(x => x.items.map(i => i.cat)))}${dl('dlEf', D.nota.flatMap(x => x.items.map(i => i.file)))}
+      fm.innerHTML = `<div class="mh"><h3>${old ? 'Revisi ' + esc(old.pn) : 'Tambah item · ' + esc(n.no)}</h3><button type="button" class="x" onclick="notaDet('${nid}')">✕</button></div>
+        <div class="mt">${old ? 'Anda bisa mengubah ukuran, jumlah, finishing, atau mengganti produknya.' : 'Item baru masuk ke nota ini dan total ikut bertambah.'} Harga dihitung ulang sesuai kategori nota (${n.th === 'reseller' ? 'Reseller' : 'Umum'}).</div>
+        <label>Produk</label><select id="epd" onchange="ieProd(this.value)"><option value="">Pilih produk…</option>${act.map(x => `<option value="${x.id}" ${x.id === E.pid ? 'selected' : ''}>${esc(x.n)}${x.aktif ? '' : ' (nonaktif)'}</option>`).join('')}</select>
+        ${old && pr && !same ? `<div class="idb wn" style="margin-top:8px">${IC_W}<div>Produk diganti: item lama dihapus (stok dikembalikan) dan tiket produksi baru dibuat di tahap Antrean.</div></div>` : ''}
+        ${pr ? `${pr.tipe === 'm2' ? `<div class="g3"><div><label>Panjang (cm)</label><input data-req="pos" id="ep" type="number" step="any" value="${esc(E.p)}" oninput="ieCalc()"></div><div><label>Lebar (cm)</label><input data-req="pos" id="el" type="number" step="any" value="${esc(E.l)}" oninput="ieCalc()"></div><div><label>Jumlah</label><input data-req="pos" id="eq" type="number" step="any" value="${esc(E.q)}" oninput="ieCalc()"></div></div>`
+          : `<label>Jumlah (${OU[pr.tipe]})</label><input data-req="pos" id="eq" type="number" step="any" value="${esc(E.q)}" oninput="ieCalc()">`}
+        ${fins.length ? `<label>Finishing</label>${fins.map(f => `<label class="ck"><input type="checkbox" class="efin" value="${f.id}" ${E.fin.includes(f.id) ? 'checked' : ''} onchange="ieCalc()"> ${esc(f.n)}</label>`).join('')}` : ''}
+        <label>Catatan cetak</label><input id="ec" list="dlEc" autocomplete="off" value="${esc(E.cat)}">
+        <label>Nama/Link</label><input id="ef" list="dlEf" autocomplete="off" value="${esc(E.file)}">${dl('dlEc', D.nota.flatMap(x => x.items.map(i => i.cat)))}${dl('dlEf', D.nota.flatMap(x => x.items.map(i => i.file)))}
+        <div class="ip" id="epv" style="background:var(--bg);margin-top:10px"></div>` : '<div class="mt" style="margin-top:10px">Pilih produk dulu untuk mengisi ukuran dan jumlah.</div>'}
         <div class="err" id="eerr"></div>
-        <div class="fb"><button type="button" class="btn o" onclick="notaDet('${nid}')">Batal</button><button class="btn">Simpan</button></div>`;
-      fm.onsubmit = e => {
-        e.preventDefault();
-        E.q = $('#eq').value; E.fin = [...fm.querySelectorAll('.efin:checked')].map(x => x.value);
-        if (pr.tipe === 'm2') { E.p = $('#ep').value; E.l = $('#el').value; }
-        const r = hitung(E, n.th);
-        if (!(num(E.q) > 0) || (pr.tipe === 'm2' && !(num(E.p) > 0 && num(E.l) > 0))) return $('#eerr').textContent = 'Isi ukuran dan jumlah dengan benar.';
-        if (r.err) return $('#eerr').textContent = r.err;
-        const jn = it.jn, bh = jn === 'luar' ? null : find(D.bahan, it.bb), nu = jn === 'luar' ? 0 : pakaiBB(pr, r.luas, num(E.q)), d = r4(nu - num(it.bbUse)), ap = stokApplied(n, it);
+        <div class="fb"><button type="button" class="btn o" onclick="notaDet('${nid}')">Batal</button><button class="btn" ${pr ? '' : 'disabled'}>${old ? 'Simpan' : 'Tambah item'}</button></div>`;
+      fm.onsubmit = e => { e.preventDefault(); itemSave(); };
+      if (pr) ieCalc();
+    }
+    const IC_W = '<svg class="sv" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>';
+    function itemSave() {
+      ieSync();
+      const E = IE, nid = E.nid, iid = E.iid, n = find(D.nota, nid), it = iid ? n.items.find(i => i.id === iid) : null, pr = find(D.produk, E.pid), er = m => $('#eerr').textContent = m;
+      if (!n || !pr) return er('Pilih produk.');
+      if (!(num(E.q) > 0) || (pr.tipe === 'm2' && !(num(E.p) > 0 && num(E.l) > 0))) return er('Isi ukuran dan jumlah dengan benar.');
+      const r = hitung(E, n.th); if (r.err) return er(r.err);
+      const finN = E.fin.map(id => (find(D.fin, id) || {}).n).filter(Boolean), cat = String(E.cat || '').trim(), file = String(E.file || '').trim();
+      const done = () => { save(); render(); notaDet(nid); if (sisa(n) < 0) toast('Perhatian: pembayaran melebihi total baru sebesar ' + rp(-sisa(n))); };
+      /* ---- A. produk tetap: hitung ulang di tempat ---- */
+      if (it && it.pid === pr.id) {
+        const s = D.spk.find(x => x.iid === iid), jn = it.jn, bh = jn === 'luar' ? null : find(D.bahan, it.bb), nu = jn === 'luar' ? 0 : pakaiBB(pr, r.luas, num(E.q)), d = r4(nu - num(it.bbUse)), ap = stokApplied(n, it);
         const sn = ap && bh && Math.abs(d) > 1e-9 ? ` Stok ${esc(bh.n)} ${d > 0 ? 'dikurangi' : 'ditambah'} ${fmt(Math.abs(d))} ${esc(bh.s)}${d > 0 && num(bh.q) < d ? ' (stok tidak cukup, akan minus)' : ''}.` : '';
         return ask(`Simpan revisi ${esc(it.pn)}? Harga item menjadi ${rp(r.sub)} (sebelumnya ${rp(it.sub)}), total nota ikut dihitung ulang.${sn}`, () => {
           const dOut = r4(r.out - num(it.out));
@@ -2553,16 +2699,41 @@
             const c = find(D.siklus, cy.sid);
             if (c && c.st === 'aktif') { c.out = r4(num(c.out) + dOut); cy.amt = r4(num(cy.amt) + dOut); } else sk = ' Siklus bahan sudah ditutup, output tidak diubah.';
           });
-          Object.assign(it, { p: num(E.p), l: num(E.l), q: num(E.q), luas: r.luas, out: r.out, sat: r.sat, base: r.base, fc: r.fc, sub: r.sub,
-            fin: E.fin.map(id => (find(D.fin, id) || {}).n).filter(Boolean), bbUse: nu,
-            vend: jn === 'luar' ? Math.round(num(pr.vend) * r.out * 100) / 100 : it.vend, cat: $('#ec').value.trim(), file: $('#ef').value.trim() });
+          Object.assign(it, { p: num(E.p), l: num(E.l), q: num(E.q), luas: r.luas, out: r.out, sat: r.sat, base: r.base, fc: r.fc, sub: r.sub, fin: finN, bbUse: nu,
+            vend: jn === 'luar' ? Math.round(num(pr.vend) * r.out * 100) / 100 : it.vend, cat, file });
           recalcNota(n);
           if (s) s.log.push({ st: s.st, t: new Date().toISOString(), k: 'Item direvisi: ' + spec(it) + (sn ? ' · stok disesuaikan' : '') });
-          save(); render(); notaDet(nid);
           toast('Revisi tersimpan' + (ap && bh && Math.abs(d) > 1e-9 ? ' · stok disesuaikan' : '') + sk);
-          if (sisa(n) < 0) toast('Perhatian: pembayaran melebihi total baru sebesar ' + rp(-sisa(n)));
+          done();
         }, 'Simpan');
-      };
+      }
+      /* ---- B. produk diganti, atau item baru ---- */
+      const jn = jenisOf(pr), bh = jn === 'luar' ? null : find(D.bahan, pr.bb), nu = jn === 'luar' ? 0 : pakaiBB(pr, r.luas, num(E.q));
+      const os = it ? D.spk.find(x => x.iid === iid) : null, obh = it && it.jn !== 'luar' ? find(D.bahan, it.bb) : null, oap = it ? stokApplied(n, it) : false;
+      const parts = [];
+      if (it && oap && obh && num(it.bbUse) > 0) parts.push(`Stok ${esc(obh.n)} dikembalikan ${fmt(it.bbUse)} ${esc(obh.s)}.`);
+      if (jn === 'jual' && bh) parts.push(`Stok ${esc(bh.n)} dikurangi ${fmt(nu)} ${esc(bh.s)}${num(bh.q) < nu ? ' (stok tidak cukup, akan minus)' : ''}.`);
+      else if (jn !== 'jual') parts.push('SPK baru dibuat di Produksi (Antrean).');
+      return ask(it ? `Ganti ${esc(it.pn)} menjadi ${esc(pr.n)}? Harga item ${rp(r.sub)} (sebelumnya ${rp(it.sub)}), total nota ikut dihitung ulang. ${parts.join(' ')}`
+                    : `Tambah ${esc(pr.n)} ke nota ${esc(n.no)}? Harga item ${rp(r.sub)}, total nota menjadi ${rp(n.total + r.sub)}. ${parts.join(' ')}`, () => {
+        const iso = new Date().toISOString();
+        if (it) {
+          if (oap && obh && num(it.bbUse) > 0) lotPut(obh, num(it.bbUse), num(it.bbH) || num(obh.h), 'Retur ' + n.no, today(), true);
+          if (os && os.done) (os.cyc || []).forEach(cy => { const c = find(D.siklus, cy.sid); if (c && c.st === 'aktif') c.out = Math.max(0, r4(num(c.out) - num(cy.amt))); });
+          D.spk = D.spk.filter(x => x.iid !== iid);
+        }
+        const ni = {
+          jn, vend: jn === 'luar' ? Math.round(num(pr.vend) * r.out * 100) / 100 : 0, id: uid(), pid: pr.id, pn: pr.n, tipe: pr.tipe, ou: OU[pr.tipe],
+          p: num(E.p), l: num(E.l), q: num(E.q), luas: r.luas, out: r.out, sat: r.sat, base: r.base, fc: r.fc, sub: r.sub,
+          fin: finN, cat, file, bb: jn === 'luar' ? '' : pr.bb || '', bbUse: nu, bbH: bh ? num(bh.h) : 0, hb: jn === 'sendiri' ? (pr.hb || []).slice() : []
+        };
+        if (it) n.items[n.items.indexOf(it)] = ni; else n.items.push(ni);
+        if (jn === 'jual') { if (bh) lotTake(bh, nu); }
+        else D.spk.push({ id: uid(), no: spkNo(n.no), nid: n.id, iid: ni.id, st: 'antre', log: [{ st: 'antre', t: iso, k: it ? 'SPK baru: item diganti dari ' + it.pn : 'SPK dibuat dari penambahan item di nota ' + n.no }], stok: 0, done: 0, cyc: [] });
+        recalcNota(n);
+        toast(it ? 'Produk item diganti' : 'Item ditambahkan');
+        done();
+      }, it ? 'Ganti' : 'Tambah');
     }
     function delItem(nid, iid) {
       const n = find(D.nota, nid), it = n && n.items.find(i => i.id === iid); if (!it || n.items.length < 2) return;
@@ -2576,27 +2747,37 @@
         toast('Item dihapus' + (ap && bh ? ' · stok dikembalikan' : ''));
       }, 'Hapus', 1);
     }
-    /* Edit transaksi yang sudah ada: kategori, nama, nomor, diskon, catatan. Tanggal, jam, dan nomor nota tidak berubah. */
+    /* Edit transaksi yang sudah ada: kategori, nama, nomor, diskon, catatan, pengambilan. Tanggal, jam, dan nomor nota tidak berubah.
+       Tetap terhubung: SPK, pembayaran, stok, dan pesanan web (wid) tetap menempel di nota yang sama. Nama / nomor yang diganti
+       dicocokkan ulang ke daftar Pelanggan (dibuat bila belum ada), begitu juga pelanggan yang diteruskan, sehingga
+       Pelanggan & Riwayat serta login di halaman produk tetap sesuai. */
     function editNota(id) {
       const n = find(D.nota, id); if (!n) return;
-      const pl = n.plg ? find(D.plg, n.plg) : null, fm = $('#fm');
+      const pl = n.plg ? find(D.plg, n.plg) : null, fm = $('#fm'), solo = !!pl && plgNotas(pl).length === 1;
       fm.innerHTML = `<div class="mh"><h3>Edit Transaksi · ${esc(n.no)}</h3><button type="button" class="x" onclick="notaDet('${id}')">✕</button></div>
         <div class="mt">${fd(n.tgl)} · Subtotal ${rp(n.sub)}</div>
         <label>Kategori harga</label><select id="nth" onchange="nthRe()"><option value="umum" ${n.th !== 'reseller' ? 'selected' : ''}>Umum</option><option value="reseller" ${n.th === 'reseller' ? 'selected' : ''}>Reseller / Korporat</option></select>
         <label class="ck" id="nrcw" style="display:none"><input type="checkbox" id="nrc" checked> Hitung ulang harga item sesuai kategori</label>
         <label>Nama pelanggan</label><input id="nn" list="plgdl" autocomplete="off" value="${esc(n.pn || '')}" required>
         <label>Nomor WhatsApp</label><input id="nt" type="tel" list="dlT" autocomplete="off" value="${esc(n.tel || '')}">
-        ${pl ? `<label class="ck"><input type="checkbox" id="npl"> Terapkan juga ke data pelanggan (${esc(pl.n)})</label>` : ''}
-        <div id="nfw" style="display:${n.th === 'reseller' ? '' : 'none'}"><label>Nama pelanggan diteruskan (opsional)</label><input id="nfn" list="plgdl" autocomplete="off" value="${esc(n.fn || '')}"><label>Nomor pelanggan (opsional)</label><input id="nft" type="tel" list="dlT" autocomplete="off" value="${esc(n.ft || '')}"></div>
+        ${pl ? `<label class="ck"><input type="checkbox" id="npl" ${solo ? 'checked' : ''}> Terapkan juga ke data pelanggan (${esc(pl.n)})</label>
+        <div class="mt" style="font-size:12px">Bila tidak dicentang dan nama diganti, nota ini dipindah ke pelanggan bernama itu (dibuat bila belum ada). Nota lain milik ${esc(pl.n)} tidak berubah.</div>` : ''}
+        <div id="nfw" style="display:${n.th === 'reseller' ? '' : 'none'}"><label>Nama pelanggan diteruskan (opsional)</label><input id="nfn" list="plgdl" autocomplete="off" value="${esc(n.fn || '')}"><label>Nomor pelanggan (opsional)</label><input id="nft" type="tel" list="dlT" autocomplete="off" value="${esc(n.ft || '')}"><div class="mt" style="font-size:12px">Pelanggan yang diteruskan otomatis masuk daftar Pelanggan.</div></div>
         <label>Diskon (Rp)</label><input id="nd" type="number" min="0" step="any" inputmode="decimal" value="${num(n.disk) || ''}" placeholder="0">
+        <label>Pengambilan</label><select id="nkr"><option value="ambil" ${kirimOf(n) === 'ambil' ? 'selected' : ''}>Ambil sendiri</option>${kirimOf(n) === 'antar' ? '<option value="antar" selected>Diantarkan</option>' : '<option value="antar" disabled>Diantarkan (segera hadir)</option>'}</select>
         <label>Catatan nota</label><input id="nk" list="dlKet" autocomplete="off" value="${esc(n.ket || '')}">${dl('plgdl', allNames())}${dl('dlT', allTels())}${dl('dlKet', D.nota.map(x => x.ket))}
         <div class="err" id="nerr"></div>
         <div class="fb"><button type="button" class="btn o" onclick="notaDet('${id}')">Batal</button><button class="btn">Simpan</button></div>`;
       window.nthRe = () => { const r = $('#nth').value === 'reseller'; $('#nfw').style.display = r ? '' : 'none'; $('#nrcw').style.display = ($('#nth').value !== (n.th === 'reseller' ? 'reseller' : 'umum')) ? '' : 'none'; };
       fm.onsubmit = e => {
         e.preventDefault();
-        const nth = $('#nth').value, nama = $('#nn').value.trim(), d = num($('#nd').value), er = m => $('#nerr').textContent = m;
+        const nth = $('#nth').value, nama = $('#nn').value.trim(), tel = $('#nt').value.trim(), d = num($('#nd').value), er = m => $('#nerr').textContent = m;
         if (!nama) return er('Nama pelanggan wajib diisi.');
+        const cb = $('#npl'), apply = !!(pl && cb && cb.checked);
+        if (apply) {
+          const dup = D.plg.find(x => x.id !== pl.id && lcs(x.n) === lcs(nama));
+          if (dup) return er('Sudah ada pelanggan bernama “' + dup.n + '”. Hilangkan centang agar nota dipindah ke pelanggan itu.');
+        }
         // harga item bila kategori berubah (bisa dimatikan lewat centang)
         const changed = nth !== (n.th === 'reseller' ? 'reseller' : 'umum'), upd = [];
         let skip = 0;
@@ -2609,10 +2790,26 @@
         const newSub = sum(n.items, it => { const u = upd.find(x => x[0] === it); return u ? u[1].sub : num(it.sub); });
         if (d < 0 || d > newSub) return er('Diskon harus antara 0 dan subtotal (' + rp(newSub) + ').');
         upd.forEach(([it, r]) => Object.assign(it, { sat: r.sat, base: r.base, fc: r.fc, sub: r.sub }));
-        n.th = nth; n.pn = nama; n.tel = $('#nt').value.trim(); n.ket = $('#nk').value.trim();
-        if (nth === 'reseller') { n.fn = $('#nfn').value.trim(); n.ft = $('#nft').value.trim(); }
+        // pelanggan: tetap terhubung ke daftar Pelanggan
+        let tg = pl;
+        if (apply) {
+          const ot = pl.tel; pl.n = nama; pl.tel = tel; pl.tipe = nth;
+          D.nota.forEach(x => {
+            if (x.plg === pl.id) { x.pn = nama; if (x.id !== n.id && (!x.tel || telKey(x.tel) === telKey(ot))) x.tel = tel; }
+            if (x.fp === pl.id) { x.fn = nama; if (!x.ft || telKey(x.ft) === telKey(ot)) x.ft = tel; }
+          });
+        } else {
+          tg = D.plg.find(x => lcs(x.n) === lcs(nama)) || (pl && lcs(pl.n) === lcs(nama) ? pl : null);
+          if (!tg) { tg = { id: uid(), n: nama, tel, tipe: nth === 'umum' ? 'umum' : 'reseller', alamat: '' }; D.plg.push(tg); }
+          else if (tel && !tg.tel) tg.tel = tel;
+        }
+        n.plg = tg.id; n.pn = tg.n; n.th = nth; n.tel = tel; n.ket = $('#nk').value.trim(); n.kirim = $('#nkr').value === 'antar' ? 'antar' : 'ambil';
+        if (nth === 'reseller') {
+          n.fn = $('#nfn').value.trim(); n.ft = $('#nft').value.trim();
+          n.fp = fwdEnsure(n.fn, n.ft, tg);
+          const fpp = n.fp ? find(D.plg, n.fp) : null; if (fpp) { n.fn = fpp.n; if (fpp.tel) n.ft = fpp.tel; }
+        } else { n.fn = ''; n.ft = ''; n.fp = ''; }
         n.sub = newSub; n.disk = d; n.total = newSub - d;
-        const cb = $('#npl'); if (cb && cb.checked && pl) { pl.n = nama; pl.tel = n.tel; pl.tipe = nth; }
         save(); render(); notaDet(id);
         if (skip) toast(skip + ' item tidak dihitung ulang (produk tidak ditemukan atau harga kategori kosong).');
         if (sisa(n) < 0) toast('Perhatian: pembayaran melebihi total baru sebesar ' + rp(-sisa(n)));
@@ -2773,16 +2970,17 @@
        MANAJEMEN
        ===================================================================== */
     R.man = function () {
+      if (fwdMigrate()) saveBg();   // pelanggan yang diteruskan reseller ikut masuk daftar
       const piu = D.nota.filter(n => sisa(n) > 0);
       let h = tabs('man', [['plg', 'Pelanggan', D.plg.length], ['riw', 'Riwayat Pesanan', D.nota.length], ['piu', 'Tagihan', piu.length]]);
       if (TAB.man === 'plg') {
         h += `<div class="card"><div class="sh"><h3 style="margin:0">Data Pelanggan</h3><button class="btn s" onclick="plgForm()">+ Pelanggan</button></div>`;
         h += D.plg.length ? D.plg.map(p => {
-          const ns = D.nota.filter(n => n.plg === p.id);
-          return `<div class="row clk" onclick="plgForm('${p.id}')"><div><b>${esc(p.n)}</b> <span class="bd ${p.tipe === 'umum' ? '' : 'cy'}">${p.tipe === 'umum' ? 'Umum' : p.tipe === 'korporat' ? 'Korporat' : 'Reseller'}</span>
-            <div class="mt">${esc(p.tel || '-')} · ${ns.length} nota · belanja ${rp(sum(ns, n => n.total))}</div></div>
+          const ns = plgNotas(p), fw = plgFwd(p), via = p.via ? find(D.plg, p.via) : null;
+          return `<div class="row clk" onclick="plgForm('${p.id}')"><div><b>${esc(p.n)}</b> <span class="bd ${p.tipe === 'umum' ? '' : 'cy'}">${p.tipe === 'umum' ? 'Umum' : p.tipe === 'korporat' ? 'Korporat' : 'Reseller'}</span>${fw.length && !ns.length ? ' <span class="bd">Diteruskan</span>' : ''}
+            <div class="mt">${esc(p.tel || '-')}${ns.length || !fw.length ? ` · ${ns.length} nota · belanja ${rp(sum(ns, n => n.total))}` : ''}${fw.length ? ` · ${fw.length} nota diteruskan` : ''}${via && !ns.length ? ` · lewat ${esc(via.n)}` : ''}</div></div>
             <div class="r">${sum(ns, n => Math.max(0, sisa(n))) > 0 ? `<span class="bd wr">Tagihan ${rp(sum(ns, n => Math.max(0, sisa(n))))}</span>` : ''}</div></div>`;
-        }).join('') : '<div class="empty">Pelanggan otomatis tersimpan saat membuat pesanan.</div>';
+        }).join('') : '<div class="empty">Pelanggan otomatis tersimpan saat membuat pesanan, termasuk pelanggan yang diteruskan reseller.</div>';
         h += '</div>';
       } else if (TAB.man === 'riw') {
         h += `<div class="card"><input type="search" placeholder="Cari nota / pelanggan…" value="${esc(Q)}" oninput="Q=this.value;qRe()"></div><div class="card" id="ql">${riwayatList()}</div>`;
@@ -2796,19 +2994,22 @@
     };
     function riwayatList() {
       const q = Q.trim().toLowerCase();
-      const l = D.nota.slice().reverse().filter(n => !q || (n.no + ' ' + n.pn).toLowerCase().includes(q));
+      const l = D.nota.slice().reverse().filter(n => !q || nSearch(n).includes(q));
       if (!l.length) return '<div class="empty">Belum ada pesanan.</div>';
       return `<div class="tbl"><table><thead><tr><th>Tanggal</th><th>Nota</th><th>Pelanggan</th><th>Status</th><th>Bayar</th><th class="r">Total</th></tr></thead><tbody>${l.map(n =>
-        `<tr class="clk" onclick="notaDet('${n.id}')"><td>${fd(n.tgl)}</td><td>${esc(n.no)}${n.src === 'web' ? ' <span class="bd cy">Web</span>' : ''}</td><td>${esc(n.pn)}</td><td>${stageB(n)}</td><td>${payB(n)}</td><td class="r"><b>${rp(n.total)}</b></td></tr>`).join('')}</tbody></table></div>`;
+        `<tr class="clk" onclick="notaDet('${n.id}')"><td>${fd(n.tgl)}</td><td>${esc(n.no)}${n.src === 'web' ? ' <span class="bd cy">Web</span>' : ''}</td><td>${esc(n.pn)}${n.th === 'reseller' && n.fn ? `<div class="mt">untuk ${esc(n.fn)}</div>` : ''}</td><td>${stageB(n)}</td><td>${payB(n)}</td><td class="r"><b>${rp(n.total)}</b></td></tr>`).join('')}</tbody></table></div>`;
     }
     function plgForm(id) {
-      const p = id ? find(D.plg, id) : null, fm = $('#fm'), used = p && D.nota.some(n => n.plg === p.id);
+      const p = id ? find(D.plg, id) : null, fm = $('#fm'), used = p && (plgNotas(p).length || plgFwd(p).length), via = p && p.via ? find(D.plg, p.via) : null;
+      const hist = p ? plgNotas(p).concat(plgFwd(p)).sort((x, y) => String(x.t || x.tgl).localeCompare(String(y.t || y.tgl))).slice(-8).reverse() : [];
       fm.innerHTML = `<div class="mh"><h3>${p ? 'Ubah' : 'Tambah'} Pelanggan</h3><button type="button" class="x" onclick="cl()">✕</button></div>
         <label>Nama</label><input id="pn" list="dlPn" autocomplete="off" value="${esc(p ? p.n : '')}" required>${dl('dlPn', allNames())}
         <div class="g2"><div><label>No. HP / WA</label><input id="pt" list="dlPt" autocomplete="off" value="${esc(p ? p.tel : '')}" inputmode="tel">${dl('dlPt', allTels())}</div>
         <div><label>Kategori</label><select id="pk">${[['umum', 'Umum'], ['reseller', 'Reseller'], ['korporat', 'Korporat']].map(k => `<option value="${k[0]}" ${p && p.tipe === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></div></div>
         <div class="mt" style="margin-top:4px">Reseller & korporat memakai harga reseller.</div>
         <label>Alamat</label><textarea id="pa" rows="2">${esc(p ? p.alamat : '')}</textarea>
+        ${via ? `<div class="mt" style="margin-top:6px">Pelanggan ini diteruskan lewat reseller ${esc(via.n)}.</div>` : ''}
+        ${hist.length ? `<div class="sec">Riwayat nota</div>${hist.map(n => `<div class="row clk" onclick="notaDet('${n.id}')"><div><b>${esc(n.no)}</b><div class="mt">${fd(n.tgl)}${n.plg !== p.id ? ' · diteruskan lewat ' + esc(n.pn) : ''}</div></div><div class="r"><b>${rp(n.total)}</b></div></div>`).join('')}` : ''}
         <div class="fb">${p && !used ? `<button type="button" class="btn d" onclick="ask('Hapus pelanggan ini?',()=>{D.plg=D.plg.filter(x=>x.id!=='${p.id}');save();cl();render()},'Hapus',1)">Hapus</button>` : ''}
         <button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
       fm.onsubmit = e => {
@@ -2816,11 +3017,16 @@
         const d = { n: $('#pn').value.trim(), tel: $('#pt').value.trim(), tipe: $('#pk').value, alamat: $('#pa').value.trim() };
         if (!d.n) return;
         const doIt = () => {
-          if (p) { Object.assign(p, d); D.nota.forEach(n => { if (n.plg === p.id) n.pn = d.n; }); }
-          else D.plg.push(Object.assign({ id: uid() }, d));
+          if (p) {
+            const ot = p.tel; Object.assign(p, d);
+            D.nota.forEach(n => {   // semua nota yang menempel ke pelanggan ini ikut berubah (nama & nomor)
+              if (n.plg === p.id) { n.pn = d.n; if (!n.tel || telKey(n.tel) === telKey(ot)) n.tel = d.tel; }
+              if (n.fp === p.id) { n.fn = d.n; if (!n.ft || telKey(n.ft) === telKey(ot)) n.ft = d.tel; }
+            });
+          } else D.plg.push(Object.assign({ id: uid() }, d));
           save(); cl(); render();
         };
-        const nn = p && d.n !== p.n ? D.nota.filter(n => n.plg === p.id).length : 0;
+        const nn = p && d.n !== p.n ? D.nota.filter(n => n.plg === p.id || n.fp === p.id).length : 0;
         if (nn) ask(`Nama pelanggan diganti menjadi “${esc(d.n)}”. ${nn} nota lama ikut berganti nama. Lanjutkan?`, doIt, 'Ganti');
         else doIt();
       };
@@ -3149,7 +3355,7 @@
           : `${rp(p.hU)}${num(p.hR) ? ' · reseller ' + rp(p.hR) : ''} / ${OU[p.tipe]}`;
         return `<div class="card clk" onclick="prodForm('${p.id}')"><div class="sh"><b>${esc(p.n)}</b><span>${jenisOf(p) === 'luar' ? '<span class="bd cy">Di luar</span> ' : jenisOf(p) === 'jual' ? '<span class="bd pr">Jual langsung</span> ' : ''}${p.aktif ? '<span class="bd ok">Aktif</span>' : '<span class="bd">Nonaktif</span>'}</span></div>
           ${p.merek || p.sumber ? `<div class="mt">${esc([p.merek, p.sumber].filter(Boolean).join(' · '))}</div>` : ''}
-          <div class="mt">${TP[p.tipe]} · ${harga}</div>${katName(p.kat) ? `<div class="mt">Kategori: <b>${esc(katName(p.kat))}</b></div>` : ''}
+          <div class="mt">${TP[p.tipe]} · ${harga}</div>${katName(p.kat) ? `<div class="mt">Kategori: <b>${esc(katFull(p))}</b></div>` : ''}
           <div class="mt">${jenisOf(p) === 'luar' ? `Modal vendor: ${rp(p.vend)} / ${OU[p.tipe]}` : jenisOf(p) === 'jual' ? `Bahan: ${bh ? esc(bh.n) : '-'}` : `Bahan: ${bh ? esc(bh.n) : '-'} · Bahan siklus: ${(p.hb || []).map(i => esc((find(D.habis, i) || {}).n || '')).filter(Boolean).join(', ') || '-'}`}</div></div>`;
       }).join('');
     }
@@ -3160,7 +3366,7 @@
       const dk = 'prod:' + (id || 'new'), dd = dtake(dk);
       PF = dd || (p ? JSON.parse(JSON.stringify(p)) : {
         id: null, n: '', tipe: 'm2', hU: '', hR: '', step: '', minLuas: 1, maxP: '', maxL: '', waste: '',
-        tier: [{ min: 1, hU: '', hR: '' }], minQ: '', bulat: '', bb: '', bbq: 1, hb: [], fins: [], aktif: true, pub: false, desc: '', img: '', kat: '', jenis: 'sendiri', vend: '', merek: '', sumber: ''
+        tier: [{ min: 1, hU: '', hR: '' }], minQ: '', bulat: '', bb: '', bbq: 1, hb: [], fins: [], aktif: true, pub: false, desc: '', img: '', kat: '', sub: '', jenis: 'sendiri', vend: '', merek: '', sumber: ''
       });
       dkeep(dk, () => PF, !!dd); if (dd) dnote();
       PF.jenis = PF.jenis || 'sendiri';
@@ -3213,14 +3419,15 @@
         <div class="ip" id="pfs" style="background:var(--bg)"></div>
         <div class="sec">Etalase online (halaman produk)</div>
         <label class="ck"><input type="checkbox" ${PF.pub ? 'checked' : ''} onchange="PF.pub=this.checked"> Tampilkan di halaman produk pelanggan</label>
-        <label>Kategori etalase</label><select onchange="PF.kat=this.value">${katOpts(PF.kat || '')}</select>
+        <label>Kategori etalase</label><select onchange="PF.kat=this.value;PF.sub='';drawPF()">${katOpts(PF.kat || '')}</select>
+        ${PF.kat && subList(PF.kat).length ? `<label>Sub kategori</label><select onchange="PF.sub=this.value">${subOpts(PF.kat, PF.sub || '')}</select>` : ''}
         <div class="mt">${(D.kat || []).length ? 'Kategori tampil sebagai kartu pilihan di halaman produk.' : 'Belum ada kategori. Buat di Produk Etalase › Kategori.'}</div>
         <label>Deskripsi singkat</label><textarea rows="2" oninput="PF.desc=this.value" placeholder="Tampil ke pelanggan">${esc(PF.desc || '')}</textarea>
-        <label>Foto produk <span class="mt">(maks. 6, foto pertama jadi sampul)</span></label>
-        ${pfImgs().length ? `<div class="gth">${pfImgs().map((u, i) => `<div class="gti"><img src="${esc(u)}" alt=""><div>${i ? `<button type="button" onclick="pfImg('main',${i})" title="Jadikan sampul" aria-label="Jadikan sampul">★</button>` : '<span class="bd ok">Sampul</span>'}<button type="button" onclick="pfImg('del',${i})" aria-label="Hapus foto">✕</button></div></div>`).join('')}</div>` : ''}
+        <label>Foto produk <span class="mt">(maks. 6 · ketuk foto atau tombol ★ untuk memilih sampul)</span></label>
+        ${pfImgs().length ? `<div class="gth">${pfImgs().map((u, i) => `<div class="gti ${i ? '' : 'cov'}"><img src="${esc(u)}" alt="Foto ${i + 1}" ${i ? `onclick="pfImg('main',${i})" style="cursor:pointer" title="Ketuk untuk jadikan sampul"` : ''}><div>${i ? `<button type="button" class="gcv" onclick="pfImg('main',${i})" aria-label="Jadikan foto ${i + 1} sampul">★ Jadikan sampul</button>` : '<span class="bd ok">★ Sampul</span>'}<button type="button" onclick="pfImg('del',${i})" aria-label="Hapus foto">✕</button></div></div>`).join('')}</div>` : ''}
         <input type="file" accept="image/*" multiple onchange="etUpMulti(this)" ${pfImgs().length >= 6 ? 'disabled' : ''}>
         <div class="mt">Pelanggan hanya melihat nama, harga umum, foto, deskripsi. Harga reseller, modal, dan HPP tidak dikirim.</div>
-        <label class="ck" style="margin-top:14px"><input type="checkbox" ${PF.aktif ? 'checked' : ''} onchange="PF.aktif=this.checked"> Aktif (bisa dipilih di Pesanan Cetak & etalase)</label>
+        <label class="ck" style="margin-top:14px"><input type="checkbox" ${PF.aktif ? 'checked' : ''} onchange="PF.aktif=this.checked"> Aktif (bisa dipilih di Pesanan & etalase)</label>
         <div class="err" id="pferr"></div>
         <div class="fb">${PF.id ? `<button type="button" class="btn d" onclick="delProd('${PF.id}')">Hapus</button>` : ''}<button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
       fm.innerHTML = h;
@@ -3266,7 +3473,7 @@
       }
       if (d.jenis === 'luar' && !(d.vend > 0) && d.aktif) return er('Isi modal vendor > 0 sebelum produk diaktifkan.');
       d.tier = d.tier.filter(t => num(t.min) > 0).map(t => ({ min: num(t.min), hU: num(t.hU), hR: num(t.hR) })).sort((a, b) => a.min - b.min);
-      ask(`Simpan formula “${esc(d.n)}”?${d.aktif ? ' Produk aktif dan langsung bisa dipilih di Pesanan Cetak.' : ''}`, () => {
+      ask(`Simpan formula “${esc(d.n)}”?${d.aktif ? ' Produk aktif dan langsung bisa dipilih di Pesanan.' : ''}`, () => {
         if (d.id) { const i = D.produk.findIndex(p => p.id === d.id); D.produk[i] = d; }
         else { d.id = uid(); D.produk.push(d); }
         save(); cl(); TAB.inv = 'pr'; render();
@@ -3554,7 +3761,7 @@
       if (num(v.dp) > 0) return `<span class="bd wr">DP · sisa ${rp(s)}</span>`;
       return '<span class="bd ex">Belum bayar</span>';
     }
-    /* Satu daftar: invoice manual + invoice dari pesanan cetak */
+    /* Satu daftar: invoice manual + invoice dari pesanan */
     function miFilter() {
       const q = Q.trim().toLowerCase();
       const all = D.minv.map(v => ({ k: 'mi', v })).concat(D.nota.map(v => ({ k: 'nota', v }))).reverse();
@@ -3567,10 +3774,10 @@
       return `<div class="card"><div class="sa" style="margin:0">
         <button class="btn" onclick="miForm()">+ Invoice Manual</button>
         <input type="search" placeholder="Cari no. invoice, nama, item…" value="${esc(Q)}" oninput="Q=this.value;qRe()" style="flex:1 1 200px"></div>
-        <div class="mt" style="margin-top:8px">Semua invoice di satu daftar. Invoice pesanan dibuat dari Pesanan Cetak.</div></div><div id="ql">${miList(miFilter())}</div>`;
+        <div class="mt" style="margin-top:8px">Semua invoice di satu daftar. Invoice pesanan dibuat dari Pesanan.</div></div><div id="ql">${miList(miFilter())}</div>`;
     };
     function miList(l) {
-      if (!D.minv.length && !D.nota.length) return '<div class="card empty"><b>Belum ada invoice</b><p>Ketuk “+ Invoice Manual” atau buat pesanan cetak.</p></div>';
+      if (!D.minv.length && !D.nota.length) return '<div class="card empty"><b>Belum ada invoice</b><p>Ketuk “+ Invoice Manual” atau buat pesanan.</p></div>';
       if (!l.length) return '<div class="card empty">Tidak ada hasil.</div>';
       return l.map(e => {
         const v = e.v, m = e.k === 'mi';
@@ -3998,13 +4205,14 @@
         h += `<div class="card"><div class="sh"><h3 style="margin:0">Halaman Produk</h3><button class="btn s" onclick="prodForm()">+ Produk & Formula</button></div>
           <div class="mt" style="margin:6px 0 10px">Produk yang dicentang tampil di halaman pelanggan. Pesanan masuk otomatis jadi nota + SPK “Antrean / Cek File”.</div>
           <div style="display:flex;gap:8px"><button class="btn o s" onclick="etLink(0)">Buka halaman</button><button class="btn o s" onclick="etLink(1)">Salin link</button></div></div>`;
+        h += subPage();
         const ko = id => { const i = katList().findIndex(k => k.id === id); return i < 0 ? 9999 : i; };
         h += D.produk.length ? `<div class="etg">${D.produk.slice().sort((a, b) => ko(a.kat) - ko(b.kat)).map(p => `<div class="etc ${p.pub ? '' : 'off'}">
           <div class="eti" style="${stokHabis(p) ? 'filter:grayscale(1);opacity:.6;' : ''}${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : I('box')}${(p.imgs || []).length > 1 ? `<span class="bd" style="position:absolute;right:6px;top:6px">${p.imgs.length} foto</span>` : ''}${stokHabis(p) ? '<span class="bd ex">Habis</span>' : ''}</div>
-          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>${katName(p.kat) ? `<span class="etk">${esc(katName(p.kat))}</span>` : ''}
+          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>${katName(p.kat) ? `<span class="etk">${esc(katFull(p))}</span>` : ''}
           ${stokHabis(p) && p.pub ? '<div class="mt" style="color:var(--ex)">Bahan habis, tampil “Habis”.</div>' : ''}${p.pub && !p.aktif ? '<div class="mt" style="color:var(--wr)">Nonaktif, tidak tampil.</div>' : ''}</div>
           <label class="ck" style="margin:0"><input type="checkbox" ${p.pub ? 'checked' : ''} onchange="etPub('${p.id}',this.checked)"> Tampil</label>
-          <select aria-label="Kategori" onchange="etKat('${p.id}',this.value)">${katOpts(p.kat || '')}</select>
+          <select aria-label="Kategori" onchange="etKat('${p.id}',this.value)">${katOpts(p.kat || '')}</select>${p.kat && subList(p.kat).length ? `<select aria-label="Sub kategori" onchange="etSub('${p.id}',this.value)">${subOpts(p.kat, p.sub || '')}</select>` : ''}
           <button class="btn o s" onclick="prodForm('${p.id}')">Foto & Formula</button></div>`).join('')}</div>`
           : '<div class="card empty">Belum ada produk. Ketuk “+ Produk & Formula”.</div>';
       } else if (TAB.et === 'kat') {
@@ -4042,7 +4250,7 @@
           if (!plg) { plg = { id: uid(), n: o.nama, tel: o.tel, tipe: 'umum', alamat: o.alamat || '' }; D.plg.push(plg); }
           else { if (!plg.tel) plg.tel = o.tel; if (!plg.alamat && o.alamat) plg.alamat = o.alamat; }
           const n = { id: uid(), no, tgl, plg: plg.id, pn: plg.n, tel: o.tel, th: 'umum', items, sub, disk: 0, total: sub, bayar: [],
-            ket: ('Pesanan web ' + o.ref + (o.alamat ? ' · ' + o.alamat : '') + (o.ket ? ' · ' + o.ket : '')).trim(), ambil: '', t: iso, src: 'web', wid: o.ref };
+            ket: ('Pesanan web ' + o.ref + (o.alamat ? ' · ' + o.alamat : '') + (o.ket ? ' · ' + o.ket : '')).trim(), kirim: o.kirim === 'antar' ? 'antar' : 'ambil', alamat: o.kirim === 'antar' ? (o.alamat || '') : '', ambil: '', t: iso, src: 'web', wid: o.ref };
           D.nota.push(n); fresh.push({ id: n.id, no, pn: plg.n, total: sub, t: iso });
           items.forEach((it, i) => {
             if (it.jn === 'jual') { const bh = find(D.bahan, it.bb); if (bh) lotTake(bh, it.bbUse); return; }
@@ -4059,6 +4267,7 @@
       } catch (e) {} finally { importWeb.b = 0; }
     }
     neSave();
+    try { if (fwdMigrate()) saveBg(); } catch (e) {}
     setTimeout(importWeb, 5000); setInterval(importWeb, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(importWeb, 800); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
