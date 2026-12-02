@@ -237,7 +237,25 @@
     .lots { margin-top: 6px; }
     .lot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; border-left: 3px solid var(--ln); padding: 2px 0 2px 9px; margin-top: 4px; font-size: 12.5px; color: var(--mt); }
     .lot.f { border-left-color: var(--pr); }
+    /* Foto produk (banyak) */
+    .gth { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 8px; }
+    .gti { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--ln); }
+    .gti img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+    .gti > div { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 4px; background: linear-gradient(transparent, #000a); }
+    .gti button { border: 0; background: #0009; color: #fff; border-radius: 6px; min-width: 26px; height: 24px; font-size: 13px; cursor: pointer; }
     /* Etalase: kotak-kotak mengikuti urutan produk */
+    .katadd { display: flex; gap: 8px; }
+    .katadd input { flex: 1; min-width: 0; }
+    .katrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--ln); }
+    .katrow:last-child { border-bottom: 0; }
+    .katn { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--bg); color: var(--mt); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+    .katm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .katm input { padding: 8px 10px; font-weight: 600; }
+    .katb { flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--ln); background: var(--sf); color: var(--tx); font-size: 16px; cursor: pointer; }
+    .katb:disabled { opacity: .3; cursor: not-allowed; }
+    .katb.del { color: var(--ex); }
+    .etc select { width: 100%; padding: 7px 8px; font-size: 13px; }
+    .etk { display: inline-block; font-size: 11px; font-weight: 700; color: var(--pr); background: color-mix(in srgb, var(--pr) 12%, transparent); border-radius: 999px; padding: 2px 8px; margin-top: 3px; }
     .etg { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
     @media (max-width: 420px) { .etg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
     .etc { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--ln); border-radius: 14px; background: var(--sf); min-width: 0; }
@@ -761,7 +779,7 @@
       };
 
       /* ---- Sinkron banyak perangkat: gabung per catatan (bukan menimpa), cek perubahan berkala ---- */
-      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk'];
+      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'kat', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk'];
       var SENT = 'mm_sent', needPull = false, lastAct = Date.now();
       function jget(k, d) { try { var v = ls.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
       function jset(k, v) { try { setI.call(ls, k, JSON.stringify(v)); } catch (e) {} }
@@ -1327,7 +1345,8 @@
       habis: [],   // bahan siklus: {id,n,mesin,ou, sb?: id stok yang ditarik, sq?: jumlah per siklus}
       siklus: [],  // {id,bid,modal,tm,c0,ket,out,st,tt,adj,c1,hpp}
       fin: [],     // jasa finishing: {id,n,sat,h}
-      produk: [],  // formula harga
+      produk: [],  // formula harga (p.kat = id kategori etalase)
+      kat: [],     // kategori etalase: {id,n,o}; o = urutan
       plg: [],     // pelanggan
       nota: [],    // transaksi
       opex: [],    // biaya operasional: {id,tgl,ket,j}
@@ -1846,6 +1865,58 @@
     function toast(m, q) { if (!q) kpSound.play(/(gagal|salah|tidak bisa|error|bentrok|offline|habis|ditolak)/i.test(m) ? 'err' : 'ok'); const e = $('#tst'); e.textContent = m; e.classList.add('on'); clearTimeout(tsT); tsT = setTimeout(() => e.classList.remove('on'), 3200); }
     const tabs = (k, list) => `<div class="tabs${list.length === 3 ? ' n3' : ''}${list.length > 3 && list.length % 2 ? ' odd' : ''}">${list.map(t =>
       `<button type="button" class="${TAB[k] === t[0] ? 'on' : ''}" onclick="TAB.${k}='${t[0]}';render()">${t[1]}${t[2] != null ? ` <small>${t[2]}</small>` : ''}</button>`).join('')}</div>`;
+    /* ---------- Kategori etalase (dipakai produk & bahan) ---------- */
+    const katList = () => (D.kat || []).slice().sort((a, b) => num(a.o) - num(b.o));
+    const katName = id => { const k = (D.kat || []).find(x => x.id === id); return k ? k.n : ''; };
+    const katOpts = (sel, ph) => `<option value="">${ph || 'Tanpa kategori'}</option>` + katList().map(k => `<option value="${k.id}" ${sel === k.id ? 'selected' : ''}>${esc(k.n)}</option>`).join('');
+    const katCount = id => D.produk.filter(p => p.kat === id).length + D.bahan.filter(b => b.kat === id).length;
+    function katAdd() {
+      const e = $('#kn'), n = (e && e.value || '').trim().slice(0, 30);
+      if (!n) return toast('Isi nama kategori.');
+      D.kat = D.kat || [];
+      if (D.kat.some(k => k.n.toLowerCase() === n.toLowerCase())) return toast('Kategori itu sudah ada.');
+      D.kat.push({ id: uid(), n, o: D.kat.length ? Math.max(...D.kat.map(k => num(k.o))) + 1 : 1 });
+      save(); render(); toast('Kategori ditambahkan');
+      setTimeout(() => { const x = $('#kn'); if (x) x.focus(); }, 60);
+    }
+    function katRen(id, v) {
+      const k = (D.kat || []).find(x => x.id === id); v = String(v || '').trim().slice(0, 30);
+      if (!k) return;
+      if (!v) { toast('Nama kategori tidak boleh kosong.'); return render(); }
+      if (D.kat.some(x => x.id !== id && x.n.toLowerCase() === v.toLowerCase())) { toast('Kategori itu sudah ada.'); return render(); }
+      k.n = v; save(); render(); toast('Nama kategori diubah');
+    }
+    function katMove(id, d) {
+      const L = katList(), i = L.findIndex(k => k.id === id), j = i + d;
+      if (i < 0 || j < 0 || j >= L.length) return;
+      L.splice(j, 0, L.splice(i, 1)[0]); L.forEach((k, x) => k.o = x + 1);
+      save(); render();
+    }
+    function katDel(id) {
+      const k = (D.kat || []).find(x => x.id === id); if (!k) return;
+      const n = katCount(id);
+      ask(`Hapus kategori “${esc(k.n)}”?${n ? ` ${n} produk/bahan di dalamnya menjadi tanpa kategori.` : ''}`, () => {
+        D.produk.forEach(p => { if (p.kat === id) p.kat = ''; });
+        D.bahan.forEach(b => { if (b.kat === id) b.kat = ''; });
+        D.kat = D.kat.filter(x => x.id !== id); save(); render(); toast('Kategori dihapus');
+      }, 'Hapus', 1);
+    }
+    function etKat(pid, v) { const p = find(D.produk, pid); if (!p) return; p.kat = v; save(); render(); toast(v ? 'Kategori: ' + katName(v) : 'Kategori dilepas', 1); }
+    function katPage() {
+      const L = katList();
+      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Kategori Etalase</h3></div>
+        <div class="mt" style="margin:6px 0 10px">Kategori tampil sebagai kartu pilihan di halaman produk pelanggan, sesuai urutan di sini. Kategori tanpa produk yang tampil otomatis disembunyikan.</div>
+        <div class="katadd"><input id="kn" maxlength="30" autocomplete="off" placeholder="Nama kategori baru, mis. Spanduk" onkeydown="if(event.key==='Enter'){event.preventDefault();katAdd()}"><button type="button" class="btn s" onclick="katAdd()">+ Tambah</button></div></div>`;
+      if (!L.length) return h + '<div class="card empty"><b>Belum ada kategori</b><p>Tambahkan kategori di atas, lalu pilih kategori pada tiap produk.</p></div>';
+      return h + `<div class="card">${L.map((k, i) => {
+        const np = D.produk.filter(p => p.kat === k.id).length, nb = D.bahan.filter(b => b.kat === k.id).length;
+        return `<div class="katrow"><span class="katn">${i + 1}</span>
+          <div class="katm"><input value="${esc(k.n)}" maxlength="30" aria-label="Nama kategori" onchange="katRen('${k.id}',this.value)"><small class="mt">${np} produk${nb ? ' · ' + nb + ' bahan' : ''}</small></div>
+          <button type="button" class="katb" ${i === 0 ? 'disabled' : ''} onclick="katMove('${k.id}',-1)" aria-label="Naikkan">↑</button>
+          <button type="button" class="katb" ${i === L.length - 1 ? 'disabled' : ''} onclick="katMove('${k.id}',1)" aria-label="Turunkan">↓</button>
+          <button type="button" class="katb del" onclick="katDel('${k.id}')" aria-label="Hapus">✕</button></div>`;
+      }).join('')}</div>`;
+    }
     const R = {};
 
     /* =====================================================================
@@ -2371,7 +2442,7 @@
           <div class="row"><span class="mt">Subtotal</span><b>${rp(n.sub)}</b></div>
           ${n.disk ? `<div class="row"><span class="mt">Diskon</span><b>- ${rp(n.disk)}</b></div>` : ''}
           <div class="row"><b>Total</b><b>${rp(n.total)}</b></div>
-          ${(n.bayar || []).map(b => `<div class="row"><span class="mt">${fd(b.tgl)} · ${esc(b.ket || 'Bayar')} · ${esc(b.met)}</span><span>${rp(b.j)}</span></div>`).join('')}
+          ${(n.bayar || []).map(b => `<div class="row"><span class="mt">${fd(b.tgl)} · ${esc(b.ket || 'Bayar')} · ${esc(b.met)}</span><span>${rp(b.j)}${b.id ? ` <button type="button" class="btn o s" style="margin-left:8px;padding:2px 10px" onclick="editPay('${n.id}','${b.id}')">Ubah</button>` : ''}</span></div>`).join('')}
           <div class="row"><b>Sisa tagihan</b><b style="color:${sisa(n) > 0 ? 'var(--wr)' : 'var(--ok)'}">${rp(Math.max(0, sisa(n)))}</b></div>
           <div class="row"><span class="mt">Laba ${est ? 'estimasi' : 'aktual'}</span><b>${rp(n.total - cost)}</b></div>
         </div>
@@ -2381,7 +2452,7 @@
           ${sisa(n) > 0 ? `<button type="button" class="btn" onclick="payM('${n.id}')">+ Pembayaran</button>` : ''}
           ${allDone && !n.ambil ? `<button type="button" class="btn" onclick="ambil('${n.id}')">Tandai Diambil</button>` : ''}
           <button type="button" class="btn" onclick="notaWa('${n.id}')">Kirim ke WhatsApp</button>
-          <button type="button" class="btn o" onclick="editNota('${n.id}')">Edit Diskon & Catatan</button>
+          <button type="button" class="btn o" onclick="editNota('${n.id}')">Edit Transaksi</button>
           <button type="button" class="btn o" onclick="pvNota('${n.id}')">Preview Invoice</button>
           <button type="button" class="btn o" onclick="printNota('${n.id}')">Cetak / PDF</button>
           ${canCancel && !n.ambil ? `<button type="button" class="btn d" onclick="cancelNota('${n.id}')">Batalkan Nota</button>` : ''}
@@ -2505,25 +2576,66 @@
         toast('Item dihapus' + (ap && bh ? ' · stok dikembalikan' : ''));
       }, 'Hapus', 1);
     }
+    /* Edit transaksi yang sudah ada: kategori, nama, nomor, diskon, catatan. Tanggal, jam, dan nomor nota tidak berubah. */
     function editNota(id) {
       const n = find(D.nota, id); if (!n) return;
-      const fm = $('#fm');
-      fm.innerHTML = `<div class="mh"><h3>Edit ${esc(n.no)}</h3><button type="button" class="x" onclick="notaDet('${id}')">✕</button></div>
-        <div class="mt">Subtotal ${rp(n.sub)}</div>
-        <label>Diskon (Rp)</label><input id="nd" type="number" min="0" step="any" inputmode="decimal" value="${num(n.disk) || ''}" placeholder="0">
+      const pl = n.plg ? find(D.plg, n.plg) : null, fm = $('#fm');
+      fm.innerHTML = `<div class="mh"><h3>Edit Transaksi · ${esc(n.no)}</h3><button type="button" class="x" onclick="notaDet('${id}')">✕</button></div>
+        <div class="mt">${fd(n.tgl)} · Subtotal ${rp(n.sub)}</div>
+        <label>Kategori harga</label><select id="nth" onchange="nthRe()"><option value="umum" ${n.th !== 'reseller' ? 'selected' : ''}>Umum</option><option value="reseller" ${n.th === 'reseller' ? 'selected' : ''}>Reseller / Korporat</option></select>
+        <label class="ck" id="nrcw" style="display:none"><input type="checkbox" id="nrc" checked> Hitung ulang harga item sesuai kategori</label>
+        <label>Nama pelanggan</label><input id="nn" list="plgdl" autocomplete="off" value="${esc(n.pn || '')}" required>
         <label>Nomor WhatsApp</label><input id="nt" type="tel" list="dlT" autocomplete="off" value="${esc(n.tel || '')}">
-        ${n.th === 'reseller' ? `<label>Nama pelanggan diteruskan (opsional)</label><input id="nfn" list="plgdl" autocomplete="off" value="${esc(n.fn || '')}"><label>Nomor pelanggan (opsional)</label><input id="nft" type="tel" list="dlT" autocomplete="off" value="${esc(n.ft || '')}">${dl('plgdl', allNames())}` : ''}
-        <label>Catatan nota</label><input id="nk" list="dlKet" autocomplete="off" value="${esc(n.ket || '')}">${dl('dlT', allTels())}${dl('dlKet', D.nota.map(x => x.ket))}
+        ${pl ? `<label class="ck"><input type="checkbox" id="npl"> Terapkan juga ke data pelanggan (${esc(pl.n)})</label>` : ''}
+        <div id="nfw" style="display:${n.th === 'reseller' ? '' : 'none'}"><label>Nama pelanggan diteruskan (opsional)</label><input id="nfn" list="plgdl" autocomplete="off" value="${esc(n.fn || '')}"><label>Nomor pelanggan (opsional)</label><input id="nft" type="tel" list="dlT" autocomplete="off" value="${esc(n.ft || '')}"></div>
+        <label>Diskon (Rp)</label><input id="nd" type="number" min="0" step="any" inputmode="decimal" value="${num(n.disk) || ''}" placeholder="0">
+        <label>Catatan nota</label><input id="nk" list="dlKet" autocomplete="off" value="${esc(n.ket || '')}">${dl('plgdl', allNames())}${dl('dlT', allTels())}${dl('dlKet', D.nota.map(x => x.ket))}
         <div class="err" id="nerr"></div>
         <div class="fb"><button type="button" class="btn o" onclick="notaDet('${id}')">Batal</button><button class="btn">Simpan</button></div>`;
+      window.nthRe = () => { const r = $('#nth').value === 'reseller'; $('#nfw').style.display = r ? '' : 'none'; $('#nrcw').style.display = ($('#nth').value !== (n.th === 'reseller' ? 'reseller' : 'umum')) ? '' : 'none'; };
       fm.onsubmit = e => {
         e.preventDefault();
-        const d = num($('#nd').value);
-        if (d < 0 || d > n.sub) return $('#nerr').textContent = 'Diskon harus antara 0 dan subtotal.';
-        if (n.th === 'reseller') { n.fn = $('#nfn').value.trim(); n.ft = $('#nft').value.trim(); }
-        n.disk = d; n.total = n.sub - d; n.tel = $('#nt').value.trim(); n.ket = $('#nk').value.trim();
+        const nth = $('#nth').value, nama = $('#nn').value.trim(), d = num($('#nd').value), er = m => $('#nerr').textContent = m;
+        if (!nama) return er('Nama pelanggan wajib diisi.');
+        // harga item bila kategori berubah (bisa dimatikan lewat centang)
+        const changed = nth !== (n.th === 'reseller' ? 'reseller' : 'umum'), upd = [];
+        let skip = 0;
+        if (changed && $('#nrc').checked) n.items.forEach(it => {
+          const pr = find(D.produk, it.pid); if (!pr) { skip++; return; }
+          const E = { pid: it.pid, p: it.p, l: it.l, q: it.q, fin: D.fin.filter(f => (it.fin || []).includes(f.n)).map(f => f.id) }, r = hitung(E, nth, pr);
+          if (r.err || (r.sub <= 0 && num(it.sub) > 0)) { skip++; return; }
+          upd.push([it, r]);
+        });
+        const newSub = sum(n.items, it => { const u = upd.find(x => x[0] === it); return u ? u[1].sub : num(it.sub); });
+        if (d < 0 || d > newSub) return er('Diskon harus antara 0 dan subtotal (' + rp(newSub) + ').');
+        upd.forEach(([it, r]) => Object.assign(it, { sat: r.sat, base: r.base, fc: r.fc, sub: r.sub }));
+        n.th = nth; n.pn = nama; n.tel = $('#nt').value.trim(); n.ket = $('#nk').value.trim();
+        if (nth === 'reseller') { n.fn = $('#nfn').value.trim(); n.ft = $('#nft').value.trim(); }
+        n.sub = newSub; n.disk = d; n.total = newSub - d;
+        const cb = $('#npl'); if (cb && cb.checked && pl) { pl.n = nama; pl.tel = n.tel; pl.tipe = nth; }
         save(); render(); notaDet(id);
+        if (skip) toast(skip + ' item tidak dihitung ulang (produk tidak ditemukan atau harga kategori kosong).');
         if (sisa(n) < 0) toast('Perhatian: pembayaran melebihi total baru sebesar ' + rp(-sisa(n)));
+      };
+    }
+    /* Ubah / hapus satu pembayaran pada nota yang sudah ada */
+    function editPay(nid, bid) {
+      const n = find(D.nota, nid), b = n && (n.bayar || []).find(x => x.id === bid); if (!b) return;
+      const fm = $('#fm');
+      fm.innerHTML = `<div class="mh"><h3>Ubah Pembayaran · ${esc(n.no)}</h3><button type="button" class="x" onclick="notaDet('${nid}')">✕</button></div>
+        <div class="g2"><div><label>Tanggal</label><input id="ptg" type="date" value="${esc(b.tgl || n.tgl)}"></div>
+        <div><label>Jumlah (Rp)</label><input id="pj" type="number" min="1" step="any" value="${num(b.j)}" required></div></div>
+        <div class="g2"><div><label>Metode</label><select id="pm">${MET.map(m => `<option ${b.met === m ? 'selected' : ''}>${m}</option>`).join('')}${b.met && !MET.includes(b.met) ? `<option selected>${esc(b.met)}</option>` : ''}</select></div>
+        <div><label>Keterangan</label><input id="pk" value="${esc(b.ket || '')}"></div></div>
+        <div class="err" id="perr"></div>
+        <div class="fb"><button type="button" class="btn d" onclick="ask('Hapus pembayaran ini?',()=>{const n=find(D.nota,'${nid}');n.bayar=n.bayar.filter(x=>x.id!=='${bid}');save();render();notaDet('${nid}');toast('Pembayaran dihapus')},'Hapus',1)">Hapus</button>
+        <button type="button" class="btn o" onclick="notaDet('${nid}')">Batal</button><button class="btn">Simpan</button></div>`;
+      fm.onsubmit = e => {
+        e.preventDefault();
+        const j = num($('#pj').value); if (!(j > 0)) return $('#perr').textContent = 'Jumlah harus lebih dari 0.';
+        Object.assign(b, { tgl: $('#ptg').value || b.tgl, j, met: $('#pm').value, ket: $('#pk').value.trim() });
+        save(); render(); notaDet(nid);
+        if (sisa(n) < 0) toast('Perhatian: pembayaran melebihi total sebesar ' + rp(-sisa(n)));
       };
     }
     function notaHTML0(n) {
@@ -2749,7 +2861,7 @@
       h += D.bahan.map(b => {
         const low = num(b.min) > 0 && num(b.q) <= num(b.min);
         return `<div class="bbi"><div class="bbh"><div class="clk" onclick="bbForm('${b.id}')"><b>${esc(b.n)}</b>${num(b.q) <= 0 ? ' <span class="bd ex">Habis</span>' : low ? ' <span class="bd ex">Menipis</span>' : ''}
-            <div class="mt">${esc([b.merek, b.sumber].filter(Boolean).join(' · '))}${b.merek || b.sumber ? ' · ' : ''}Min. ${fmt(b.min || 0)} ${esc(b.s)}</div></div>
+            <div class="mt">${katName(b.kat) ? `<span class="etk" style="margin:0 4px 0 0">${esc(katName(b.kat))}</span>` : ''}${esc([b.merek, b.sumber].filter(Boolean).join(' · '))}${b.merek || b.sumber ? ' · ' : ''}Min. ${fmt(b.min || 0)} ${esc(b.s)}</div></div>
           <button class="btn o s" onclick="restock('${b.id}')">+ Stok</button></div>
           <div class="bbs"><div><small>Stok</small><b>${fmt(b.q)} ${esc(b.s)}</b></div><div><small>Harga beli</small><b>${rp(b.h)}/${esc(b.s)}</b></div><div><small>Nilai</small><b>${rp(lotVal(b))}</b></div></div>
           ${lotList(b)}</div>`;
@@ -2757,7 +2869,7 @@
       return h + `<div class="row"><b>Total nilai stok</b><b>${rp(sum(D.bahan, b => lotVal(b)))}</b></div></div>`;
     }
     let BF = null, BNEW = -1;
-    const bbBlank = () => ({ n: '', merek: '', sumber: '', jn: '', s: '', q: '', h: '', min: '' });
+    const bbBlank = () => ({ n: '', merek: '', sumber: '', jn: '', kat: '', s: '', q: '', h: '', min: '' });
     const bbDLs = () => dl('dlMrk', D.bahan.map(x => x.merek).concat(D.pnota.flatMap(v => v.items.map(i => i.m)))) +
       dl('dlSum', D.bahan.map(x => x.sumber).concat(D.pnota.map(v => v.toko), D.pnota.flatMap(v => v.items.map(i => i.sm)))) +
       dl('dlSat', ['m²', 'lembar', 'rim', 'pcs', 'roll', 'botol'].concat(D.bahan.map(x => x.s), D.pnota.flatMap(v => v.items.map(i => i.s)))) +
@@ -2769,6 +2881,7 @@
       return `<label>Nama Bahan</label>${inp('n', 'Contoh: Flexi Frontlite 280g', 'data-req list="dlBn" autocomplete="off"')}
         <div class="g2"><div><label>Merek</label>${inp('merek', 'Opsional', 'list="dlMrk" autocomplete="off"')}</div><div><label>Sumber</label>${inp('sumber', 'Toko / supplier', 'list="dlSum" autocomplete="off"')}</div></div>
         <label>Jenis (opsional)</label>${inp('jn', 'Mis. Korea, Premium, Lot Mei', 'list="dlJn" autocomplete="off"')}
+        <label>Kategori (opsional)</label><select onchange="BF.items[${i}].kat=this.value">${katOpts(it.kat || '')}</select>
         <div class="g2"><div><label>Satuan</label>${inp('s', 'm², lembar, rim', 'data-req list="dlSat" autocomplete="off"')}</div><div><label>Stok</label>${nn('q')}</div></div>
         <div class="g2"><div><label>Harga Beli / Satuan (Rp)</label>${nn('h')}</div><div><label>Stok Minimum</label>${nn('min')}</div></div>`;
     }
@@ -2818,7 +2931,8 @@
       ask(`Simpan ${l.length} bahan?${dup ? ` ${dup} bahan sudah ada: stoknya ditambahkan sebagai batch baru (tanggal berbeda), bukan duplikat.` : ''}`, () => {
         l.forEach(it => {
           let b = same(it);
-          if (!b) { b = { id: uid(), n: it.n.trim(), merek: String(it.merek).trim(), sumber: String(it.sumber).trim(), s: it.s.trim(), q: 0, h: num(it.h), min: num(it.min), lots: [], def: 0 }; D.bahan.push(b); }
+          if (!b) { b = { id: uid(), n: it.n.trim(), merek: String(it.merek).trim(), sumber: String(it.sumber).trim(), kat: it.kat || '', s: it.s.trim(), q: 0, h: num(it.h), min: num(it.min), lots: [], def: 0 }; D.bahan.push(b); }
+          else if (it.kat) b.kat = it.kat;
           if (num(it.q) > 0) lotPut(b, num(it.q), num(it.h), it.jn, today());
         });
         save(); cl(); render(); toast(`${l.length} bahan tersimpan`);
@@ -2831,6 +2945,7 @@
         ${dl('dlMrk', D.bahan.map(x => x.merek).concat(D.pnota.flatMap(v => v.items.map(i => i.m))))}${dl('dlSum', D.bahan.map(x => x.sumber).concat(D.pnota.map(v => v.toko), D.pnota.flatMap(v => v.items.map(i => i.sm))))}${dl('dlSat', ['m²', 'lembar', 'rim', 'pcs', 'roll', 'botol'].concat(D.bahan.map(x => x.s), D.pnota.flatMap(v => v.items.map(i => i.s))))}<label>Nama bahan</label><input id="bn" value="${esc(b ? b.n : '')}" placeholder="Contoh: Flexi Frontlite 280g" required>
         <div class="g2"><div><label>Merek</label><input id="bmk" list="dlMrk" autocomplete="off" value="${esc(b ? b.merek || '' : '')}" placeholder="Opsional"></div>
         <div><label>Sumber</label><input id="bsm" list="dlSum" autocomplete="off" value="${esc(b ? b.sumber || '' : '')}" placeholder="Toko / supplier"></div></div>
+        <label>Kategori (opsional)</label><select id="bk">${katOpts(b ? b.kat || '' : '')}</select>
         <div class="g2"><div><label>Satuan</label><input id="bs" list="dlSat" autocomplete="off" value="${esc(b ? b.s : '')}" placeholder="m², lembar, rim" required></div>
         <div><label>Stok</label><input id="bq" type="number" step="any" value="${b ? b.q : ''}" required></div></div>
         <div class="g2"><div><label>Harga beli / satuan (Rp)</label><input id="bh" type="number" min="0" step="any" value="${b ? b.h : ''}" required></div>
@@ -2840,7 +2955,7 @@
         <button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
       fm.onsubmit = e => {
         e.preventDefault();
-        const d = { n: $('#bn').value.trim(), merek: $('#bmk').value.trim(), sumber: $('#bsm').value.trim(), s: $('#bs').value.trim(), q: num($('#bq').value), h: num($('#bh').value), min: num($('#bm').value) };
+        const d = { n: $('#bn').value.trim(), merek: $('#bmk').value.trim(), sumber: $('#bsm').value.trim(), kat: $('#bk').value, s: $('#bs').value.trim(), q: num($('#bq').value), h: num($('#bh').value), min: num($('#bm').value) };
         if (!d.n || !d.s) return;
         const doIt = () => {
           if (b) {
@@ -3034,7 +3149,7 @@
           : `${rp(p.hU)}${num(p.hR) ? ' · reseller ' + rp(p.hR) : ''} / ${OU[p.tipe]}`;
         return `<div class="card clk" onclick="prodForm('${p.id}')"><div class="sh"><b>${esc(p.n)}</b><span>${jenisOf(p) === 'luar' ? '<span class="bd cy">Di luar</span> ' : jenisOf(p) === 'jual' ? '<span class="bd pr">Jual langsung</span> ' : ''}${p.aktif ? '<span class="bd ok">Aktif</span>' : '<span class="bd">Nonaktif</span>'}</span></div>
           ${p.merek || p.sumber ? `<div class="mt">${esc([p.merek, p.sumber].filter(Boolean).join(' · '))}</div>` : ''}
-          <div class="mt">${TP[p.tipe]} · ${harga}</div>
+          <div class="mt">${TP[p.tipe]} · ${harga}</div>${katName(p.kat) ? `<div class="mt">Kategori: <b>${esc(katName(p.kat))}</b></div>` : ''}
           <div class="mt">${jenisOf(p) === 'luar' ? `Modal vendor: ${rp(p.vend)} / ${OU[p.tipe]}` : jenisOf(p) === 'jual' ? `Bahan: ${bh ? esc(bh.n) : '-'}` : `Bahan: ${bh ? esc(bh.n) : '-'} · Bahan siklus: ${(p.hb || []).map(i => esc((find(D.habis, i) || {}).n || '')).filter(Boolean).join(', ') || '-'}`}</div></div>`;
       }).join('');
     }
@@ -3045,7 +3160,7 @@
       const dk = 'prod:' + (id || 'new'), dd = dtake(dk);
       PF = dd || (p ? JSON.parse(JSON.stringify(p)) : {
         id: null, n: '', tipe: 'm2', hU: '', hR: '', step: '', minLuas: 1, maxP: '', maxL: '', waste: '',
-        tier: [{ min: 1, hU: '', hR: '' }], minQ: '', bulat: '', bb: '', bbq: 1, hb: [], fins: [], aktif: true, pub: false, desc: '', img: '', jenis: 'sendiri', vend: '', merek: '', sumber: ''
+        tier: [{ min: 1, hU: '', hR: '' }], minQ: '', bulat: '', bb: '', bbq: 1, hb: [], fins: [], aktif: true, pub: false, desc: '', img: '', kat: '', jenis: 'sendiri', vend: '', merek: '', sumber: ''
       });
       dkeep(dk, () => PF, !!dd); if (dd) dnote();
       PF.jenis = PF.jenis || 'sendiri';
@@ -3072,8 +3187,8 @@
           <div class="g3 mt" style="margin-top:8px"><span>Min. jumlah</span><span>Umum (Rp)</span><span>Reseller (Rp)</span></div>
           ${PF.tier.map((t, i) => `<div class="g3" style="margin-top:6px;grid-template-columns:1fr 1fr 1fr 24px">
             <input type="number" min="1" step="1" value="${esc(t.min)}" oninput="PF.tier[${i}].min=this.value;pfSim()">
-            <input type="number" min="0" step="any" value="${esc(t.hU)}" oninput="PF.tier[${i}].hU=this.value;pfSim()">
-            <input type="number" min="0" step="any" value="${esc(t.hR)}" oninput="PF.tier[${i}].hR=this.value;pfSim()">
+            <input type="number" data-money min="0" step="any" value="${esc(t.hU)}" oninput="PF.tier[${i}].hU=this.value;pfSim()">
+            <input type="number" data-money min="0" step="any" value="${esc(t.hR)}" oninput="PF.tier[${i}].hR=this.value;pfSim()">
             ${PF.tier.length > 1 ? `<button type="button" class="x" onclick="PF.tier.splice(${i},1);drawPF()">✕</button>` : '<span></span>'}</div>`).join('')}
           <button type="button" class="btn o s" style="margin-top:8px" onclick="PF.tier.push({min:'',hU:'',hR:''});drawPF()">+ Tingkat harga</button>`;
       } else {
@@ -3098,9 +3213,12 @@
         <div class="ip" id="pfs" style="background:var(--bg)"></div>
         <div class="sec">Etalase online (halaman produk)</div>
         <label class="ck"><input type="checkbox" ${PF.pub ? 'checked' : ''} onchange="PF.pub=this.checked"> Tampilkan di halaman produk pelanggan</label>
+        <label>Kategori etalase</label><select onchange="PF.kat=this.value">${katOpts(PF.kat || '')}</select>
+        <div class="mt">${(D.kat || []).length ? 'Kategori tampil sebagai kartu pilihan di halaman produk.' : 'Belum ada kategori. Buat di Produk Etalase › Kategori.'}</div>
         <label>Deskripsi singkat</label><textarea rows="2" oninput="PF.desc=this.value" placeholder="Tampil ke pelanggan">${esc(PF.desc || '')}</textarea>
-        <label>Foto produk</label>${PF.img ? `<img src="${esc(PF.img)}" alt="" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-bottom:6px"><button type="button" class="btn o s" onclick="PF.img='';drawPF()">Hapus foto</button>` : ''}
-        <input type="file" accept="image/*" onchange="etUp(this,u=>{PF.img=u;drawPF()})">
+        <label>Foto produk <span class="mt">(maks. 6, foto pertama jadi sampul)</span></label>
+        ${pfImgs().length ? `<div class="gth">${pfImgs().map((u, i) => `<div class="gti"><img src="${esc(u)}" alt=""><div>${i ? `<button type="button" onclick="pfImg('main',${i})" title="Jadikan sampul" aria-label="Jadikan sampul">★</button>` : '<span class="bd ok">Sampul</span>'}<button type="button" onclick="pfImg('del',${i})" aria-label="Hapus foto">✕</button></div></div>`).join('')}</div>` : ''}
+        <input type="file" accept="image/*" multiple onchange="etUpMulti(this)" ${pfImgs().length >= 6 ? 'disabled' : ''}>
         <div class="mt">Pelanggan hanya melihat nama, harga umum, foto, deskripsi. Harga reseller, modal, dan HPP tidak dikirim.</div>
         <label class="ck" style="margin-top:14px"><input type="checkbox" ${PF.aktif ? 'checked' : ''} onchange="PF.aktif=this.checked"> Aktif (bisa dipilih di Pesanan Cetak & etalase)</label>
         <div class="err" id="pferr"></div>
@@ -3836,21 +3954,34 @@
     /* =====================================================================
        PRODUK ETALASE · pesanan dari halaman produk (alur sama: antre → desain → ACC → produksi → selesai)
        ===================================================================== */
-    function etUp(inp, cb) {
-      const f = inp.files && inp.files[0]; if (!f) return;
-      const A = window.KPAPI; if (!A || !A.tok) return toast('Kode akses admin belum diisi');
+    function etUpFile(f, cb, fail) {
+      const A = window.KPAPI; if (!A || !A.tok) { toast('Kode akses admin belum diisi'); return fail && fail(); }
       toast('Mengunggah foto…');
-      const im = new Image(), u = URL.createObjectURL(f);
+      const im = new Image(), u = URL.createObjectURL(f), bad = m => { toast(m); if (fail) fail(); };
       im.onload = () => {
         const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas');
         c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
         const b64 = c.toDataURL('image/jpeg', .82).split(',')[1];
         fetch(A.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: A.tok, action: 'upload', mime: 'image/jpeg', b64 }) })
-          .then(r => r.json()).then(j => { if (j.ok) { cb(j.url); toast('Foto terunggah'); } else toast('Gagal: ' + (j.error || '?')); })
-          .catch(() => toast('Gagal mengunggah (offline?)'));
+          .then(r => r.json()).then(j => { if (j.ok) { cb(j.url); toast('Foto terunggah'); } else bad('Gagal: ' + (j.error || '?')); })
+          .catch(() => bad('Gagal mengunggah (offline?)'));
       };
-      im.onerror = () => toast('File bukan gambar'); im.src = u;
+      im.onerror = () => bad('File bukan gambar'); im.src = u;
+    }
+    function etUp(inp, cb) { const f = inp.files && inp.files[0]; if (f) etUpFile(f, cb); }
+    /* Foto produk: banyak foto, urutan pertama = sampul. PF.img selalu = foto pertama (kompatibel dengan data lama). */
+    function pfImgs() { if (!PF.imgs || !PF.imgs.length) PF.imgs = PF.img ? [PF.img] : []; return PF.imgs; }
+    function pfImg(a, i) {
+      const L = pfImgs();
+      if (a === 'del') L.splice(i, 1); else if (a === 'main') L.unshift(L.splice(i, 1)[0]);
+      PF.img = L[0] || ''; drawPF();
+    }
+    async function etUpMulti(inp) {
+      const fs = [...(inp.files || [])], L = pfImgs(), room = 6 - L.length;
+      if (!fs.length) return; if (room <= 0) return toast('Maksimal 6 foto');
+      if (fs.length > room) toast('Hanya ' + room + ' foto pertama yang diunggah');
+      for (const f of fs.slice(0, room)) await new Promise(res => etUpFile(f, u => { L.push(u); PF.img = L[0]; drawPF(); res(); }, res));
     }
     /* bahan baku habis → produk tampil "Habis" di etalase (jenis di luar/vendor tidak pakai stok) */
     const stokHabis = p => !!(p && jenisOf(p) !== 'luar' && p.bb && !(num((find(D.bahan, p.bb) || {}).q) > 0));
@@ -3862,18 +3993,22 @@
     }
     R.et = function () {
       const web = D.nota.filter(n => n.src === 'web').slice().reverse(), live = D.produk.filter(p => p.pub && p.aktif).length;
-      let h = tabs('et', [['pr', 'Produk Etalase', live], ['web', 'Pesanan Web', web.length]]);
+      let h = tabs('et', [['pr', 'Produk Etalase', live], ['kat', 'Kategori', (D.kat || []).length], ['web', 'Pesanan Web', web.length]]);
       if (TAB.et === 'pr') {
         h += `<div class="card"><div class="sh"><h3 style="margin:0">Halaman Produk</h3><button class="btn s" onclick="prodForm()">+ Produk & Formula</button></div>
           <div class="mt" style="margin:6px 0 10px">Produk yang dicentang tampil di halaman pelanggan. Pesanan masuk otomatis jadi nota + SPK “Antrean / Cek File”.</div>
           <div style="display:flex;gap:8px"><button class="btn o s" onclick="etLink(0)">Buka halaman</button><button class="btn o s" onclick="etLink(1)">Salin link</button></div></div>`;
-        h += D.produk.length ? `<div class="etg">${D.produk.map(p => `<div class="etc ${p.pub ? '' : 'off'}">
-          <div class="eti" style="${stokHabis(p) ? 'filter:grayscale(1);opacity:.6;' : ''}${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : I('box')}${stokHabis(p) ? '<span class="bd ex">Habis</span>' : ''}</div>
-          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>
+        const ko = id => { const i = katList().findIndex(k => k.id === id); return i < 0 ? 9999 : i; };
+        h += D.produk.length ? `<div class="etg">${D.produk.slice().sort((a, b) => ko(a.kat) - ko(b.kat)).map(p => `<div class="etc ${p.pub ? '' : 'off'}">
+          <div class="eti" style="${stokHabis(p) ? 'filter:grayscale(1);opacity:.6;' : ''}${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : I('box')}${(p.imgs || []).length > 1 ? `<span class="bd" style="position:absolute;right:6px;top:6px">${p.imgs.length} foto</span>` : ''}${stokHabis(p) ? '<span class="bd ex">Habis</span>' : ''}</div>
+          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>${katName(p.kat) ? `<span class="etk">${esc(katName(p.kat))}</span>` : ''}
           ${stokHabis(p) && p.pub ? '<div class="mt" style="color:var(--ex)">Bahan habis, tampil “Habis”.</div>' : ''}${p.pub && !p.aktif ? '<div class="mt" style="color:var(--wr)">Nonaktif, tidak tampil.</div>' : ''}</div>
           <label class="ck" style="margin:0"><input type="checkbox" ${p.pub ? 'checked' : ''} onchange="etPub('${p.id}',this.checked)"> Tampil</label>
+          <select aria-label="Kategori" onchange="etKat('${p.id}',this.value)">${katOpts(p.kat || '')}</select>
           <button class="btn o s" onclick="prodForm('${p.id}')">Foto & Formula</button></div>`).join('')}</div>`
           : '<div class="card empty">Belum ada produk. Ketuk “+ Produk & Formula”.</div>';
+      } else if (TAB.et === 'kat') {
+        h += katPage();
       } else {
         h += web.length ? trxList(web) : '<div class="card empty">Belum ada pesanan dari halaman produk.</div>';
       }
@@ -3927,6 +4062,68 @@
     setTimeout(importWeb, 5000); setInterval(importWeb, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(importWeb, 800); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
+  <script>
+    /* =====================================================================
+       FORMAT UANG PADA FIELD: ribuan pakai titik, desimal pakai koma (1.500.000 · 2.500,50)
+       Tampilan berformat; nilai yang dibaca program (input.value) tetap angka biasa ("1500000", "2500.5"),
+       jadi seluruh perhitungan dan penyimpanan tidak berubah.
+       Field dianggap uang bila labelnya memuat "(Rp" atau inputnya diberi atribut data-money.
+       ===================================================================== */
+    (function () {
+      var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      function group(ip) { return ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+      function fromJs(v) {                       // angka JS ("1500.5") -> tampilan ("1.500,5")
+        if (v == null || v === '') return '';
+        var n = Number(String(v)); if (!isFinite(n)) return '';
+        var s = String(Math.round(Math.abs(n) * 1e6) / 1e6), p = s.split('.');
+        return (n < 0 ? '-' : '') + group(p[0]) + (p[1] ? ',' + p[1] : '');
+      }
+      function fromTyped(t) {                    // ketikan pengguna -> tampilan rapi
+        var s = String(t).replace(/[^\d,]/g, ''), i = s.indexOf(','), ip = i < 0 ? s : s.slice(0, i), dp = i < 0 ? '' : s.slice(i + 1).replace(/,/g, '').slice(0, 4);
+        ip = ip.replace(/^0+(?=\d)/, '');
+        if (i >= 0 && !ip) ip = '0';
+        return group(ip) + (i >= 0 ? ',' + dp : '');
+      }
+      function toJs(t) {                         // tampilan -> angka JS
+        t = String(t).replace(/\s/g, ''); if (!t) return '';
+        var neg = t.charAt(0) === '-'; t = t.replace(/-/g, '').replace(/\./g, '').replace(',', '.');
+        return t ? (neg ? '-' : '') + t : '';
+      }
+      function labelOf(el) {
+        var p = el.previousElementSibling, k = 0;
+        while (p && k++ < 4) { if (p.tagName === 'LABEL') return p; p = p.previousElementSibling; }
+        var par = el.parentElement; return par && par.tagName === 'LABEL' ? par : null;
+      }
+      function isMoney(el) {
+        if (el.hasAttribute('data-money')) return el.getAttribute('data-money') !== '0';
+        if (!/^(number|text)$/.test(el.type) || el.list) return false;
+        var l = labelOf(el); return !!(l && /\(Rp\b/i.test(l.textContent));
+      }
+      function init(el) {
+        if (el.__mk || el.tagName !== 'INPUT' || !isMoney(el)) return;
+        el.__mk = 1;
+        var v0 = desc.get.call(el);
+        el.type = 'text'; el.setAttribute('inputmode', 'decimal'); el.setAttribute('autocomplete', 'off');
+        Object.defineProperty(el, 'value', {
+          configurable: true,
+          get: function () { return toJs(desc.get.call(el)); },
+          set: function (v) { desc.set.call(el, fromJs(v)); }
+        });
+        desc.set.call(el, fromJs(v0));
+        el.addEventListener('input', function () {
+          var raw = desc.get.call(el), pos = el.selectionStart == null ? raw.length : el.selectionStart;
+          var keep = raw.slice(0, pos).replace(/[^\d,]/g, '').length, f = fromTyped(raw);
+          if (f === raw) return;
+          desc.set.call(el, f);
+          var c = 0, i = 0; for (; i < f.length && c < keep; i++) if (/[\d,]/.test(f.charAt(i))) c++;
+          try { el.setSelectionRange(i, i); } catch (e) {}
+        });
+      }
+      function scan(r) { if (r.nodeType !== 1) return; if (r.tagName === 'INPUT') init(r); else if (r.querySelectorAll) r.querySelectorAll('input').forEach(init); }
+      new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(scan); }); }).observe(document.body, { childList: true, subtree: true });
+      scan(document.body);
+    })();
   </script>
 </body>
 </html>
