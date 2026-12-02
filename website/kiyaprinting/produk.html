@@ -223,6 +223,11 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
 .kc.on{background:#fff;color:#15171c;border-color:#fff;box-shadow:0 6px 18px #0003}
 .kc.on i{background:linear-gradient(135deg,var(--cy),var(--pr));color:#fff}
 .kc.on small{color:#6b7280;opacity:1}
+.ks{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding:2px 0}
+.ks::-webkit-scrollbar{display:none}.ks:empty{display:none}
+.sc{flex:none;color:#fff;background:#ffffff22;border:1px solid #ffffff44;border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.sc small{opacity:.85;font-weight:500;margin-left:4px}.sc:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sc.on{background:#fff;color:var(--pr);border-color:#fff}
 .hero2 .sbar.hs{margin:14px 0 0}
 .hero2 .sbar.hs input{background:#fff;color:#15171c;border-color:transparent;box-shadow:0 6px 20px #0003}
 .hero2 .sbar.hs input::placeholder{color:#6b7280}
@@ -259,6 +264,7 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
   <div id="bn"></div>
   <section class="hero2"><div class="hx"><span class="ey">Pesan Produk</span><h1>Pilih Produk, Hitung Harga, Pesan</h1><p>Harga langsung terhitung. Kami konfirmasi via WhatsApp sebelum produksi.</p></div>
   <div class="kt" id="kt" role="group" aria-label="Kategori produk"></div>
+  <div class="ks" id="ks" role="group" aria-label="Sub kategori"></div>
   <div class="sbar hs"><svg class="sv" viewBox="0 0 24 24"><path d="M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z"/></svg><input id="q" type="search" placeholder="Cari produk, mis. spanduk…" aria-label="Cari produk" autocomplete="off" oninput="Q=this.value;draw()"><button class="cx" id="qx" aria-label="Hapus pencarian" onclick="Q='';$('#q').value='';draw();$('#q').focus()"><svg class="sv" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
   </section>
   <div class="rc" id="rc" role="status"></div>
@@ -525,7 +531,7 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
 </script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbxyFyEVSwsyTBCiHeOwAGUENFmm10M5QwfPvBPmjfHUQMPYlGz5wNePglmhwlSVmK0h/exec';
-var C={produk:[],fin:[],kat:[],toko:{}},CART=[],cur=null,Q='',F='all',K='all',loaded=false,failed=false,SESS=null,idT=null,idSeq=0;
+var C={produk:[],fin:[],kat:[],toko:{}},CART=[],cur=null,Q='',F='all',K='all',S='all',loaded=false,failed=false,SESS=null,idT=null,idSeq=0;
 var $=function(s){return document.querySelector(s)},num=function(v){v=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(v)?v:0};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var rp=function(n){return 'Rp '+Math.round(n).toLocaleString('id-ID')};
@@ -581,7 +587,8 @@ function gSwipe(){
   m.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)gStep(dx<0?1:-1)});
 }
 function bg(p){return p.img?'background-image:url(\''+esc(p.img)+'\')':''}
-function setK(id){K=id;draw();var g=$('#gr');if(g&&innerWidth<900&&Q===''){var r=g.getBoundingClientRect();if(r.top>innerHeight*.7)g.scrollIntoView({behavior:'smooth',block:'start'})}}
+function setS(id){S=id;draw()}
+function setK(id){K=id;S='all';draw();var g=$('#gr');if(g&&innerWidth<900&&Q===''){var r=g.getBoundingClientRect();if(r.top>innerHeight*.7)g.scrollIntoView({behavior:'smooth',block:'start'})}}
 function draw(){
   /* kategori dari admin (urutan sesuai pengaturan); hanya yang punya produk tampil */
   var kat=(C.kat||[]).map(function(k){return{id:k.id,n:k.n,c:C.produk.filter(function(p){return p.k===k.id}).length}}).filter(function(k){return k.c>0});
@@ -589,7 +596,16 @@ function draw(){
   var unc=C.produk.filter(function(p){return !p.k||!known[p.k]}).length;
   if(kat.length&&unc)kat.push({id:'_',n:'Lainnya',c:unc});
   if(K!=='all'&&!kat.some(function(k){return k.id===K}))K='all';
-  var inK=function(p){return K==='all'||(K==='_'?(!p.k||!known[p.k]):p.k===K)};
+  /* sub kategori dari kategori utama yang dipilih */
+  var subs=K==='all'||K==='_'?[]:(C.sub||[]).filter(function(x){return x.k===K}).map(function(x){return{id:x.id,n:x.n,c:C.produk.filter(function(p){return p.k===K&&p.s===x.id}).length}}).filter(function(x){return x.c>0});
+  var sknown={};subs.forEach(function(x){sknown[x.id]=1});
+  var sunc=subs.length?C.produk.filter(function(p){return p.k===K&&!sknown[p.s]}).length:0;
+  if(subs.length&&sunc)subs.push({id:'_',n:'Lainnya',c:sunc});
+  if(S!=='all'&&!subs.some(function(x){return x.id===S}))S='all';
+  var inS=function(p){return S==='all'||(S==='_'?(p.k===K&&!sknown[p.s]):p.s===S)};
+  var kc=K==='all'?C.produk.length:C.produk.filter(function(p){return K==='_'?(!p.k||!known[p.k]):p.k===K}).length;
+  $('#ks').innerHTML=subs.length?[{id:'all',n:'Semua',c:kc}].concat(subs).map(function(x){return '<button type="button" class="sc nv'+(S===x.id?' on':'')+'" data-s="'+esc(x.id)+'" aria-pressed="'+(S===x.id)+'" onclick="setS(this.dataset.s)">'+esc(x.n)+'<small>'+x.c+'</small></button>'}).join(''):'';
+  var inK=function(p){return(K==='all'||(K==='_'?(!p.k||!known[p.k]):p.k===K))&&inS(p)};
   $('#kt').innerHTML=kat.length?[{id:'all',n:'Semua',c:C.produk.length}].concat(kat).map(function(k){
     return '<button type="button" class="kc nv'+(K===k.id?' on':'')+'" data-k="'+esc(k.id)+'" aria-pressed="'+(K===k.id)+'" onclick="setK(this.dataset.k)"><i>'+(k.id==='all'?'★':esc(String(k.n).trim().charAt(0).toUpperCase()||'#'))+'</i><span><b>'+esc(k.n)+'</b><small>'+k.c+' produk</small></span></button>'}).join(''):'';
   var types=[],cnt={};C.produk.forEach(function(p){cnt[p.tipe]=(cnt[p.tipe]||0)+1;if(types.indexOf(p.tipe)<0)types.push(p.tipe)});
