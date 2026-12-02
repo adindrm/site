@@ -148,6 +148,12 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
 .idb.er{background:color-mix(in srgb,var(--ex) 10%,var(--sf));border-color:color-mix(in srgb,var(--ex) 35%,transparent);color:var(--ex)}
 .idb .sv{margin-top:1px}.idb.ok .sv{color:var(--ok)}.idb.wn .sv{color:#d97706}
 .idb button{display:block;margin-top:6px;border:0;background:none;color:var(--cy);font-weight:600;padding:0;font-size:13.5px}
+.kr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kr button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1.5px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--tx);font-size:14px;font-weight:700;transition:border-color .15s,background .15s}
+.kr button small{font-weight:400;font-size:12px;color:var(--mt)}
+.kr button.on{border-color:var(--pr);background:color-mix(in srgb,var(--pr) 9%,var(--sf))}
+.kr button:disabled{opacity:.65;cursor:not-allowed}
+.kr .soon{margin-left:4px;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,#d97706 16%,transparent);color:#b45309}
 .av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--cy),var(--pr));color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
 .me{display:flex;align-items:center;gap:12px;padding:4px 0 14px}.me div{flex:1;min-width:0}.me .av{flex:none;width:48px}.me b{display:block;font-size:16px}
 .me .btn{padding:9px 14px;font-size:13px}
@@ -656,6 +662,13 @@ function addCart(){var p=C.produk[cur.pi],r=price(p,cur);if(r.err||p.habis)retur
 
 /* ---------- Identitas: isi nomor dulu, nama terisi otomatis bila terdaftar ---------- */
 var PRE=null;try{PRE=JSON.parse(localStorage.getItem('kp_pre')||'null')}catch(e){}
+var KR='ambil';   /* cara pengambilan: ambil | antar (antar: segera hadir, aktif dari PENGATURAN > antar_aktif) */
+function setKr(k){
+  if(k==='antar'&&!(C.toko&&C.toko.antar))return;
+  KR=k;var a=$('#kr1'),b=$('#kr2'),l=$('#fal'),t=$('#fa');
+  if(a)a.className=k==='ambil'?'on':'';if(b)b.className=k==='antar'?'on':'';
+  if(l)l.textContent=k==='antar'?'Alamat pengantaran':'Catatan pesanan (opsional)';
+  if(t)t.placeholder=k==='antar'?'Alamat lengkap, patokan, nomor penerima':'Mis. permintaan khusus'}
 function setPre(o){PRE=o;try{o?localStorage.setItem('kp_pre',JSON.stringify(o)):localStorage.removeItem('kp_pre')}catch(e){}}
 function idBox(cls,icon,html){return '<div class="idb '+cls+'">'+icon+'<div>'+html+'</div></div>'}
 function fillName(ni,nama,tn){ni.value=nama;ni.readOnly=true;ni.dataset.auto='1';ni.dataset.tn=tn;ni.classList.add('ro')}
@@ -679,14 +692,15 @@ function cekTel(tid,nid,bid){
 /* ---------- Keranjang & kirim ---------- */
 function openCart(){
   if(!CART.length)return show(hdr('Keranjang')+'<div class="bd"><div class="state">'+IC.img+'<div>Keranjang masih kosong.</div><button onclick="cl()">Pilih produk</button></div></div>');
-  var t=CART.reduce(function(a,c){return a+c.sub},0),tk=C.toko||{},closed=tk.buka===false,low=tk.min&&t<tk.min;
+  var t=CART.reduce(function(a,c){return a+c.sub},0),tk=C.toko||{},closed=tk.buka===false,low=tk.min&&t<tk.min;if(!tk.antar)KR='ambil';
   var pt=SESS?SESS.tel:PRE?PRE.tel:'',pn=SESS?SESS.nama:PRE?(PRE.nama||''):'';
   show(hdr('Keranjang')+'<div class="bd">'+(closed?'<div class="wb">'+IC.warn+esc(tk.tutup||'Toko sedang tutup.')+'</div>':'')+CART.map(function(c,i){return '<div class="row"><div><b>'+esc(c.pn)+'</b>'+(soldIn().indexOf(c)>=0?' <span class="sold" style="position:static">Habis</span>':'')+'<div class="mt">'+(c.tipe==='m2'?c.p+' × '+c.l+' cm · ':'')+c.q+' '+(c.tipe==='m2'?'pcs':c.ou)+'</div></div><div style="text-align:right"><b>'+rp(c.sub)+'</b><div><button class="rm" onclick="rm('+i+')">Hapus</button></div></div></div>'}).join('')
   +'<div class="tot"><span>Total perkiraan</span><b>'+rp(t)+'</b></div>'+(low?'<div class="wb">'+IC.warn+'Minimal total pesanan online '+rp(tk.min)+'.</div>':'')
   +(SESS?'<div class="idb ok" style="margin-bottom:4px">'+IC.ok+'<div>Masuk sebagai <b>'+esc(SESS.nama)+'</b>. Data diisi otomatis.</div></div>':PRE?'<div class="idb" style="margin-bottom:4px">'+IC.info+'<div>Nomor Anda sudah disimpan. Akun dibuat otomatis setelah pesanan pertama.</div></div>':'')
   +'<label class="l" for="ft2">Nomor WhatsApp aktif</label><input id="ft2" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" value="'+esc(pt)+'" oninput="cekTel(\'ft2\',\'fn\',\'fi\')"><div class="mt" style="margin-top:5px">Nama terisi otomatis bila nomor sudah terdaftar. Kami hubungi lewat nomor ini.</div><div class="idw" id="fi"></div>'
   +'<label class="l" for="fn">Nama</label><input id="fn" autocomplete="name" placeholder="Nama Anda" value="'+esc(pn)+'">'
-  +'<label class="l" for="fa">Alamat / keterangan pengambilan (opsional)</label><textarea id="fa" rows="2"></textarea>'
+  +'<label class="l">Pengambilan pesanan</label><div class="kr"><button type="button" id="kr1" class="'+(KR==='ambil'?'on':'')+'" onclick="setKr(\'ambil\')">Ambil sendiri<small>Ambil di toko setelah pesanan selesai</small></button><button type="button" id="kr2" class="'+(KR==='antar'?'on':'')+'"'+(tk.antar?' onclick="setKr(\'antar\')"':' disabled')+'>Diantarkan'+(tk.antar?'':' <span class="soon">Segera hadir</span>')+'<small>'+(tk.antar?'Dikirim ke alamat Anda':'Belum tersedia saat ini')+'</small></button></div>'
+  +'<label class="l" for="fa" id="fal">'+(KR==='antar'?'Alamat pengantaran':'Catatan pesanan (opsional)')+'</label><textarea id="fa" rows="2" placeholder="'+(KR==='antar'?'Alamat lengkap, patokan, nomor penerima':'Mis. permintaan khusus')+'"></textarea>'
   +'<input class="hp" id="fh" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="err" id="fe"></div><button class="btn f" id="fb" onclick="send()"'+(closed||low?' disabled':'')+'>Kirim Pesanan</button><p class="mt" style="text-align:center">Harga final dikonfirmasi tim kami sebelum produksi.</p>'
   +(waNo()?'<button class="lnk" onclick="waGo(\'Halo, saya ingin dibantu membuat pesanan.\')">Kesulitan memesan? Minta dibantu via WhatsApp</button>':'')+(SESS?'<div id="rh"></div>':'')+'</div>');
   if(pt)cekTel('ft2','fn','fi');
@@ -698,13 +712,14 @@ function send(){
   var nama=$('#fn').value.trim(),tel=$('#ft2').value.trim();
   if(!nama)return $('#fe').textContent='Isi nama Anda.';
   if(!normTel(tel))return $('#fe').textContent='Isi nomor WhatsApp yang valid, contoh 081234567890.';
+  if(KR==='antar'&&$('#fa').value.trim().length<8)return $('#fe').textContent='Isi alamat pengantaran dengan lengkap.';
   $('#fb').disabled=true;$('#fb').textContent='Mengirim…';$('#fe').textContent='';
-  api({action:'order',nama:nama,tel:tel,alamat:$('#fa').value,hp:$('#fh').value,items:CART.map(function(c){return{pid:c.pid,p:c.p,l:c.l,q:c.q,fin:c.fin,cat:c.cat,file:c.file}})})
+  api({action:'order',nama:nama,tel:tel,kirim:KR,alamat:KR==='antar'?$('#fa').value:'',ket:KR==='antar'?'':$('#fa').value,hp:$('#fh').value,items:CART.map(function(c){return{pid:c.pid,p:c.p,l:c.l,q:c.q,fin:c.fin,cat:c.cat,file:c.file}})})
   .then(function(j){
     if(!j.ok){$('#fe').textContent=j.error||'Gagal mengirim.';$('#fb').disabled=false;$('#fb').textContent='Kirim Pesanan';return}
     var login=!!j.s;if(login){setSess({nama:j.nama||nama,tel:j.tel,s:j.s});setPre(null)}
     CART=[];saveCart();draw();var msg='Halo, saya '+nama+'. Pesanan online '+j.ref+' sebesar '+rp(j.total)+'. Mohon konfirmasi.';
-    show(hdr('Pesanan terkirim')+'<div class="bd done"><div class="ok">'+IC.ok+'</div><h3 style="margin:0 0 6px">Terima kasih!</h3><p style="margin:0">Nomor pesanan <b>'+esc(j.ref)+'</b><br>Total perkiraan <b>'+rp(j.total)+'</b></p><p class="mt">Tim kami akan memeriksa file dan menghubungi Anda lewat WhatsApp.</p>'
+    show(hdr('Pesanan terkirim')+'<div class="bd done"><div class="ok">'+IC.ok+'</div><h3 style="margin:0 0 6px">Terima kasih!</h3><p style="margin:0">Nomor pesanan <b>'+esc(j.ref)+'</b><br>Total perkiraan <b>'+rp(j.total)+'</b></p><p class="mt">Tim kami akan memeriksa file dan menghubungi Anda lewat WhatsApp.</p><p class="mt">Pengambilan: <b>'+(j.kirim==='antar'?'Diantarkan':'Ambil sendiri di toko')+'</b>.</p>'
     +(login?'<div class="idb ok" style="text-align:left;margin:8px 0">'+IC.ok+'<div>Anda otomatis masuk. Pantau status pesanan di riwayat.</div></div><button class="btn f" onclick="showRiwayat()">Lihat riwayat pesanan</button>'
       :j.state==='beda'?'<div class="idb wn" style="text-align:left;margin:8px 0">'+IC.warn+'<div>Nomor ini terdaftar atas nama lain, jadi riwayat tidak dibuka otomatis. Masuk lewat logo bila perlu.</div></div>':'')
     +(waNo()?'<button class="btn '+(login?'o ':'')+'f" onclick="waGo(\''+msg.replace(/'/g,"\\'")+'\')">Konfirmasi via WhatsApp</button>':'')+'<button class="btn o f" onclick="cl()">Tutup</button></div>');
@@ -739,9 +754,9 @@ function ordHTML(o,i){
   var c=o.step<0?'#dc2626':STC[o.step]||STC[0],web=String(o.ref).indexOf('WEB-')===0,pay='';
   if(!web&&o.total>0)pay=o.paid>=o.total-0.5?'<span class="badge" style="--c:#16a34a">Lunas</span>':o.paid>0?'<span class="badge" style="--c:#d97706">DP · sisa '+rp(o.total-o.paid)+'</span>':'<span class="badge" style="--c:#dc2626">Belum bayar</span>';
   var pg=o.step>=0?'<div class="pg" style="--c:'+c+'">'+PGL.map(function(_,k){return '<i class="'+(k<=Math.min(o.step,4)&&!(o.step===0&&web&&o.st.indexOf('Menunggu')===0)?'on':'')+'"></i>'}).join('')+'</div><div class="pgl">'+PGL.map(function(x){return '<span>'+x+'</span>'}).join('')+'</div>':'';
-  return '<div class="oc" style="animation-delay:'+Math.min(i,8)*50+'ms"><div class="t"><div><b>'+esc(o.ref)+'</b><div class="mt">'+fdt(o.tgl)+'</div></div><span class="badge" style="--c:'+c+'">'+esc(o.st)+'</span></div>'+pg
+  return '<div class="oc" style="animation-delay:'+Math.min(i,8)*50+'ms"><div class="t"><div><b>'+esc(o.ref)+'</b><div class="mt">'+fdt(o.tgl)+' · '+(o.kirim==='antar'?'Diantarkan':'Ambil sendiri')+'</div>'+(o.fwd?'<div class="mt">Pesanan untuk Anda</div>':'')+'</div><span class="badge" style="--c:'+c+'">'+esc(o.st)+'</span></div>'+pg
   +'<ul>'+(o.items||[]).map(function(x){return '<li><span>'+esc(x.pn)+' <span class="mt">'+(x.tipe==='m2'&&x.p&&x.l?x.p+'×'+x.l+' cm · ':'')+esc(x.q)+' '+(x.tipe==='m2'?'pcs':esc(x.ou||'pcs'))+'</span></span><span>'+(x.sub?rp(x.sub):'')+'</span></li>'}).join('')+'</ul>'
-  +'<div class="ft2"><div><b>'+rp(o.total)+'</b> '+pay+'</div>'+(waNo()?'<button class="btn o" onclick="waGo(\'Halo, saya mau tanya pesanan '+esc(o.ref)+'.\')">Tanya via WA</button>':'')+'</div></div>'}
+  +'<div class="ft2"><div>'+(o.fwd?'':'<b>'+rp(o.total)+'</b> ')+pay+'</div>'+(waNo()?'<button class="btn o" onclick="waGo(\'Halo, saya mau tanya pesanan '+esc(o.ref)+'.\')">Tanya via WA</button>':'')+'</div></div>'}
 function showRiwayat(){
   if(!SESS)return showLogin();
   var ini=(SESS.nama||'?').trim().charAt(0).toUpperCase();
@@ -764,7 +779,7 @@ function loadCartHist(){
     var L=j.orders.slice(0,3);
     b.innerHTML='<h4 class="rht"><span>Riwayat Pesanan Anda</span><span class="mt">'+esc(SESS.nama)+'</span></h4>'+(L.length?L.map(function(o){
       var c=o.step<0?'#dc2626':STC[o.step]||STC[0];
-      return '<button class="rh" onclick="showRiwayat()"><span><b>'+esc(o.ref)+'</b><small>'+fdt(o.tgl)+' · '+(o.items||[]).length+' item · '+rp(o.total).replace(' ','\u00a0')+'</small></span><span class="badge" style="--c:'+c+'">'+esc(o.st)+'</span></button>'}).join('')
+      return '<button class="rh" onclick="showRiwayat()"><span><b>'+esc(o.ref)+'</b><small>'+fdt(o.tgl)+' · '+(o.items||[]).length+' item'+(o.fwd?'':' · '+rp(o.total).replace(' ','\u00a0'))+'</small></span><span class="badge" style="--c:'+c+'">'+esc(o.st)+'</span></button>'}).join('')
       +'<button class="lnk" onclick="showRiwayat()">'+(j.orders.length>3?'Lihat Semua ('+j.orders.length+')':'Lihat Detail Riwayat')+'</button>':'<div class="mt">Belum ada pesanan sebelumnya.</div>');
   }).catch(function(){var b=$('#rh');if(b)b.innerHTML=''})}
 
