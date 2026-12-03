@@ -553,27 +553,35 @@ try{SESS=JSON.parse(localStorage.getItem('kp_cust')||'null')}catch(e){}
 function saveCart(){try{localStorage.setItem('kp_cart',JSON.stringify(CART))}catch(e){}}
 function setSess(o){SESS=o;try{localStorage.setItem('kp_cust',JSON.stringify(o))}catch(e){}updateAcc()}
 function clearSess(){SESS=null;try{localStorage.removeItem('kp_cust')}catch(e){}updateAcc()}
-function nowIn(tz){
-  var n=new Date(),W={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+function nowIn(tz,dt){
+  var n=dt||new Date(),W={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
   try{var o={};new Intl.DateTimeFormat('en-CA',{timeZone:tz||undefined,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'}).formatToParts(n).forEach(function(x){o[x.type]=x.value});
     return{d:o.year+'-'+o.month+'-'+o.day,m:(+o.hour)*60+(+o.minute),w:W[o.weekday]}}
   catch(e){return{d:n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2),m:n.getHours()*60+n.getMinutes(),w:n.getDay()}}
 }
 function hmin(t){var a=String(t||'0:0').split(':');return(+a[0]||0)*60+(+a[1]||0)}
 function stUpdate(){
-  var e=$('#st'),tk=C.toko||{},j=tk.jam,open=null,tip='';
-  if(tk.buka===false){open=false;tip='Toko sedang tutup'}
-  else if(j&&j.h&&j.h.length===7){
-    var n=nowIn(j.tz),h=j.h[n.w],lb=(j.lib||[]).filter(function(l){return l.tgl===n.d})[0];
+  var e=$('#st'),tk=C.toko||{},j=tk.jam,open=null,tip='',after=false,h=null;
+  if(j&&j.h&&j.h.length===7){
+    var n=nowIn(j.tz),lb=(j.lib||[]).filter(function(l){return l.tgl===n.d})[0];h=j.h[n.w];
     if(lb){open=false;tip='Libur'+(lb.ket?': '+lb.ket:'')}
     else if(!h||!h.on){open=false;tip='Libur mingguan'}
-    else if(n.m<hmin(h.b)||n.m>=hmin(h.t)){open=false;tip='Buka '+h.b+' – '+h.t}
-    else{open=true;tip='Buka '+h.b+' – '+h.t}
+    else if(n.m<hmin(h.b)){open=false;tip='Buka pukul '+h.b}
+    else if(n.m>=hmin(h.t)){open=false;after=true;tip='Tutup sejak '+h.t}
+    else{open=true;tip='Buka '+h.b+' - '+h.t}
   }
+  var ev=j&&j.st;
+  if(ev){
+    if(ev.j==='tutup'){open=false;tip='Toko ditutup'}
+    else if(ev.j==='jeda'){open=false;tip='Tutup sementara'+(ev.ket?': '+ev.ket:'')}
+    else if(ev.j==='buka'&&!(after&&h&&nowIn(j.tz,new Date(ev.t)).m<hmin(h.t))){open=true;tip='Toko dibuka'}
+  }
+  if(tk.buka===false){open=false;tip='Toko sedang tutup'}
   if(open===null){e.hidden=true;return}
   e.hidden=false;e.textContent=open?'Buka':'Tutup';e.className='st'+(open?'':' x');e.title=tip;
 }
 setInterval(function(){if(!document.hidden)stUpdate()},60000);
+setInterval(function(){if(document.hidden||!loaded)return;fetch(API+'?action=catalog').then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&j.toko){C.toko=j.toko;stUpdate()}}).catch(function(){})},120000);
 function updateAcc(){var f=SESS?String(SESS.nama||'').split(' ')[0]:'';$('#tt').textContent=SESS?'Halo, '+f:'Ketuk untuk masuk';$('#tt').className=SESS?'on':'';$('#ad').className='dot'+(SESS?' on':'')}
 function toast(t){kpSound.play('ok');var e=$('#ts');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},3200)}
 function api(b){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
