@@ -275,6 +275,10 @@
     @media (max-width: 420px) { .etg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
     .etc { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--ln); border-radius: 14px; background: var(--sf); min-width: 0; }
     .etc.off { opacity: .7; }
+    .etc { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .etc.ph { opacity: .35; outline: 2px dashed var(--pr); outline-offset: -2px; }
+    .etc.gh { position: fixed; z-index: 99999; margin: 0; pointer-events: none; box-shadow: 0 18px 40px #0005; transform: scale(1.04); opacity: .96; transition: none; }
+    body.et-drag { cursor: grabbing; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; }
     .eti { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; background: var(--bg) center/cover no-repeat; display: grid; place-items: center; color: var(--mt); }
     .eti .bd { position: absolute; top: 6px; left: 6px; }
     .etb { flex: 1; min-width: 0; }
@@ -2035,7 +2039,7 @@
       }).join('');
       return h + (rows || '<div class="mt" style="margin-top:10px">Belum ada sub kategori.</div>') + '</div>';
     }
-    function etKat(pid, v) { const p = find(D.produk, pid); if (!p) return; if (p.kat !== v) p.sub = ''; p.kat = v; save(); render(); toast(v ? 'Kategori: ' + katName(v) : 'Kategori dilepas', 1); }
+    function etKat(pid, v) { const p = find(D.produk, pid); if (!p) return; if (p.kat !== v) { p.sub = ''; delete p.ord; } p.kat = v; save(); render(); toast(v ? 'Kategori: ' + katName(v) : 'Kategori dilepas', 1); }
     function katPage() {
       const L = katList();
       let h = `<div class="card"><div class="sh"><h3 style="margin:0">Kategori Etalase</h3></div>
@@ -3313,8 +3317,8 @@
 
     R.kry = function () {
       const K = D.kry || [];
-      const h = tabs('kry', [['now', 'Hari Ini'], ['tim', 'Karyawan', K.length], ['jam', 'Jam Buka']]);
-      return h + (TAB.kry === 'tim' ? krTim() : TAB.kry === 'jam' ? krJamUI() : krNow());
+      const h = tabs('kry', [['now', 'Hari Ini'], ['tim', 'Karyawan', K.length], ['riw', 'Riwayat'], ['jam', 'Jam Buka']]);
+      return h + (TAB.kry === 'tim' ? krTim() : TAB.kry === 'riw' ? krRiw() : TAB.kry === 'jam' ? krJamUI() : krNow());
     };
     function krNow() {
       const t = today(), tk = krToko(t), J = krJaga(t), lim = krJam().lim, K = D.kry || [];
@@ -3346,6 +3350,41 @@
       const gl = (D.ggt || []).filter(g => (g.t2 || g.t1) >= t).sort((x, y) => String(x.t1).localeCompare(String(y.t1)));
       h += `<div class="card"><div class="sh"><h3 style="margin:0">Pengganti sementara</h3><button class="btn s" onclick="ggtForm()">+ Pengganti</button></div>
         ${gl.map(g => { const a = find(K, g.kid), p = find(K, g.pid); return `<div class="row clk" onclick="ggtForm('${g.id}')"><div><b>${esc(a ? a.n : '-')} → ${esc(p ? p.n : '-')}</b><div class="mt">${fd(g.t1)}${g.t2 && g.t2 !== g.t1 ? ' - ' + fd(g.t2) : ''}${g.ket ? ' · ' + esc(g.ket) : ''}</div></div>${g.t1 <= t ? '<span class="bd wr">Berlangsung</span>' : ''}</div>`; }).join('')}</div>`;
+      return h;
+    }
+    let RW = null;
+    function rwSet(n) {
+      const d = new Date(), b = ymd(d); if (n === 'bln') { d.setDate(1); } else d.setDate(d.getDate() - (n - 1));
+      RW = { a: ymd(d), b }; DDO.clear(); render();
+    }
+    const fmtH = ms => { const m = Math.round(ms / 6e4); return Math.floor(m / 60) + ' j ' + (m % 60) + ' mnt'; };
+    function krRiw() {
+      if (!RW) { const d = new Date(); d.setDate(d.getDate() - 6); RW = { a: ymd(d), b: today() }; }
+      const A = RW.a, B = RW.b, K = D.kry || [], nm = id => (find(K, id) || {}).n || '-', by = f => (x, y) => String(x[f]).localeCompare(String(y[f]));
+      const inR = x => x.tgl >= A && x.tgl <= B;
+      const ab = (D.abs || []).filter(inR), tk = (D.tks || []).filter(inR), is = (D.ist || []).filter(inR);
+      const days = [...new Set(ab.map(x => x.tgl).concat(tk.map(x => x.tgl), is.map(x => x.tgl)))].sort().reverse();
+      const kids = [...new Set(ab.map(x => x.kid).concat(is.map(x => x.kid)))];
+      let h = `<div class="card"><h3 style="margin:0 0 8px">Riwayat</h3>
+        <div class="g2"><div><label>Dari</label><input type="date" value="${A}" max="${B}" onchange="RW.a=this.value||RW.a;DDO.clear();render()"></div><div><label>Sampai</label><input type="date" value="${B}" min="${A}" onchange="RW.b=this.value||RW.b;DDO.clear();render()"></div></div>
+        <div class="sa" style="margin-top:10px"><button class="btn o s" onclick="rwSet(7)">7 hari</button><button class="btn o s" onclick="rwSet(30)">30 hari</button><button class="btn o s" onclick="rwSet('bln')">Bulan ini</button></div></div>`;
+      if (!days.length) return h + '<div class="card empty"><b>Belum ada catatan pada rentang ini</b></div>';
+      h += `<div class="card"><div class="sec" style="margin-top:0">Ringkasan</div>${kids.map(id => {
+        const a = ab.filter(x => x.kid === id), i = is.filter(x => x.kid === id && x.selesai), open = a.some(x => !x.keluar && x.tgl !== today());
+        return `<div class="row"><div><b>${esc(nm(id))}</b><div class="mt">${new Set(a.map(x => x.tgl)).size} hari hadir${open ? ' · ada yang belum pulang' : ''}</div></div><div style="text-align:right"><b>${fmtH(sum(a.filter(x => x.keluar), x => new Date(x.keluar) - new Date(x.masuk)))}</b><div class="mt">istirahat ${fmtH(sum(i, istMs))}</div></div></div>`;
+      }).join('')}</div>`;
+      h += days.map(d => {
+        const tl = tk.filter(x => x.tgl === d).sort(by('t')), al = ab.filter(x => x.tgl === d).sort(by('masuk')), il = is.filter(x => x.tgl === d).sort(by('mulai'));
+        const bk = tl.find(x => x.j === 'buka'), tp = tl.slice().reverse().find(x => x.j === 'tutup'), who = [...new Set(al.map(x => x.kid))];
+        const sm = [bk ? 'Dibuka ' + jm(bk.t) : '', tp ? 'ditutup ' + jm(tp.t) : ''].filter(Boolean).join(' · ') || 'Tanpa catatan toko';
+        const lab = x => x.j === 'buka' ? 'Dibuka' : x.j === 'tutup' ? 'Ditutup' : 'Tutup sementara' + (x.ket ? ': ' + esc(x.ket) : '');
+        const body = (tl.length ? `<div class="sec" style="margin-top:0">Toko</div>${tl.map(x => `<div class="row"><span>${lab(x)}</span><span class="mt">${jm(x.t)}${x.kid ? ' · ' + esc(nm(x.kid)) : ''}</span></div>`).join('')}` : '')
+          + (who.length ? `<div class="sec">Karyawan</div>${who.map(id => {
+            const a = al.filter(x => x.kid === id), i = il.filter(x => x.kid === id), kerja = sum(a.filter(x => x.keluar), x => new Date(x.keluar) - new Date(x.masuk));
+            return `<div class="row"><div><b>${esc(nm(id))}</b><div class="mt">${a.map(x => jm(x.masuk) + ' - ' + (x.keluar ? jm(x.keluar) : 'belum pulang')).join(', ')}${kerja ? ' · ' + fmtH(kerja) : ''}</div>${i.length ? `<div class="mt">${i.map(x => IJ[x.jenis][0] + ' ' + jm(x.mulai) + ' - ' + (x.selesai ? jm(x.selesai) : 'berjalan')).join(', ')}</div>` : ''}</div><span class="mt">${i.length ? 'istirahat ' + i.length + 'x · ' + fmtH(sum(i, istMs)) : ''}</span></div>`;
+          }).join('')}` : '');
+        return `<div class="card"><div class="sh"><div><b>${KDF[krDay(d)]}, ${fd(d)}${d === today() ? ' (hari ini)' : ''}</b><div class="mt">${sm}${who.length ? ' · ' + who.length + ' karyawan' : ''}</div></div>${ddBtn('rw:' + d, 'Detail')}</div>${ddBody('rw:' + d, body)}</div>`;
+      }).join('');
       return h;
     }
     function krTim() {
@@ -4685,6 +4724,78 @@
       if (copy) { (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Link halaman produk disalin'), () => toast('Salin tidak didukung')); }
       else window.open(u, '_blank', 'noopener');
     }
+    const etCard = p => `<div class="etc ${p.pub ? '' : 'off'}" data-id="${p.id}">
+          <div class="eti" style="${stokHabis(p) ? 'filter:grayscale(1);opacity:.6;' : ''}${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : I('box')}${(p.imgs || []).length > 1 ? `<span class="bd" style="position:absolute;right:6px;top:6px">${p.imgs.length} foto</span>` : ''}${stokHabis(p) ? '<span class="bd ex">Habis</span>' : ''}</div>
+          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>${katName(p.kat) ? `<span class="etk">${esc(katFull(p))}</span>` : ''}
+          ${stokHabis(p) && p.pub ? '<div class="mt" style="color:var(--ex)">Bahan habis, tampil “Habis”.</div>' : ''}${p.pub && !p.aktif ? '<div class="mt" style="color:var(--wr)">Nonaktif, tidak tampil.</div>' : ''}</div>
+          <label class="ck" style="margin:0"><input type="checkbox" ${p.pub ? 'checked' : ''} onchange="etPub('${p.id}',this.checked)"> Tampil</label>
+          <select aria-label="Kategori" onchange="etKat('${p.id}',this.value)">${katOpts(p.kat || '')}</select>${p.kat && subList(p.kat).length ? `<select aria-label="Sub kategori" onchange="etSub('${p.id}',this.value)">${subOpts(p.kat, p.sub || '')}</select>` : ''}
+          <button class="btn o s" onclick="prodForm('${p.id}')">Foto & Formula</button></div>`;
+    /* Kelompok per kategori (urutan kategori sesuai halaman Kategori), isi tiap kelompok urut sesuai p.ord */
+    function etGroups() {
+      const idx = new Map(D.produk.map((p, i) => [p.id, i])), known = new Set(katList().map(k => k.id)), key = p => (p.ord != null ? num(p.ord) : 1e6 + idx.get(p.id));
+      const gs = katList().map(k => ({ id: k.id, n: k.n, l: D.produk.filter(p => p.kat === k.id) })).concat([{ id: '', n: 'Tanpa kategori', l: D.produk.filter(p => !known.has(p.kat)) }]);
+      return gs.filter(g => g.l.length).map(g => `<div class="sec">${esc(g.n)} <span class="mt" style="text-transform:none;letter-spacing:0">· ${g.l.length}</span></div><div class="etg" data-g="${esc(g.id)}">${g.l.sort((a, b) => key(a) - key(b)).map(etCard).join('')}</div>`).join('');
+    }
+    /* Susun urutan: tahan kartu, geser, lepas. Hanya di dalam satu kategori. */
+    (function () {
+      let S = null, raf = 0;
+      const sp = el => { while (el && el !== document.body) { const c = getComputedStyle(el); if (/(auto|scroll)/.test(c.overflowY) && el.scrollHeight > el.clientHeight) return el; el = el.parentElement; } return document.scrollingElement || document.documentElement; };
+      function place() {
+        if (!S || !S.on) return;
+        S.g.style.left = (S.x - S.dx) + 'px'; S.g.style.top = (S.y - S.dy) + 'px';
+        const el = document.elementFromPoint(S.x, S.y), t = el && el.closest && el.closest('.etc');
+        if (t && t !== S.c && t.parentNode === S.c.parentNode) {
+          const r = t.getBoundingClientRect();
+          if (S.x > r.left + r.width * .2 && S.x < r.right - r.width * .2 && S.y > r.top + r.height * .2 && S.y < r.bottom - r.height * .2) {
+            if (S.c.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) t.after(S.c); else t.before(S.c);
+          }
+        }
+      }
+      function loop() {
+        if (!S || !S.on) return;
+        const v = S.y < 90 ? -14 : S.y > innerHeight - 90 ? 14 : 0;
+        if (v) { S.sp.scrollTop += v; place(); }
+        raf = requestAnimationFrame(loop);
+      }
+      function begin() {
+        if (!S || !S.c.isConnected) return;
+        const r = S.c.getBoundingClientRect(), g = S.c.cloneNode(true);
+        S.before = [...S.c.parentNode.querySelectorAll('.etc')].map(e => e.dataset.id);
+        g.classList.add('gh'); g.style.width = r.width + 'px'; g.style.height = r.height + 'px'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+        document.body.appendChild(g); S.g = g; S.dx = S.x - r.left; S.dy = S.y - r.top; S.sp = sp(S.c); S.on = true;
+        S.c.classList.add('ph'); document.body.classList.add('et-drag');
+        try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+        raf = requestAnimationFrame(loop);
+      }
+      function end(ok) {
+        if (!S) return; clearTimeout(S.t); cancelAnimationFrame(raf);
+        const st = S; S = null; if (!st.on) return;
+        st.g.remove(); document.body.classList.remove('et-drag'); st.c.classList.remove('ph');
+        if (!ok || !st.c.isConnected) { render(); return; }
+        const ids = [...st.c.parentNode.querySelectorAll('.etc')].map(e => e.dataset.id);
+        if (ids.join() !== st.before.join()) {
+          ids.forEach((id, i) => { const p = find(D.produk, id); if (p) p.ord = i + 1; });
+          save(); toast('Urutan disimpan');
+        }
+        render();
+      }
+      document.addEventListener('pointerdown', e => {
+        const c = e.target.closest && e.target.closest('.etc');
+        if (S || !c || !c.dataset.id || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('input,select,button,label,a,textarea')) return;
+        S = { c, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, on: false, t: setTimeout(begin, 380) };
+      });
+      document.addEventListener('pointermove', e => {
+        if (!S) return; S.x = e.clientX; S.y = e.clientY;
+        if (!S.on) { if (Math.hypot(S.x - S.x0, S.y - S.y0) > 8) { clearTimeout(S.t); S = null; } return; }
+        place();
+      });
+      document.addEventListener('pointerup', () => end(true));
+      document.addEventListener('pointercancel', () => end(false));
+      document.addEventListener('touchmove', e => { if (S && S.on && e.cancelable) e.preventDefault(); }, { passive: false });
+      document.addEventListener('contextmenu', e => { if (S) e.preventDefault(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') end(false); });
+    })();
     R.et = function () {
       const web = D.nota.filter(n => n.src === 'web').slice().reverse(), live = D.produk.filter(p => p.pub && p.aktif).length;
       let h = tabs('et', [['pr', 'Produk Etalase', live], ['kat', 'Kategori', (D.kat || []).length], ['web', 'Pesanan Web', web.length]]);
@@ -4693,14 +4804,7 @@
           <div class="mt" style="margin:6px 0 10px">Produk yang dicentang tampil di halaman pelanggan. Pesanan masuk otomatis jadi nota + SPK “Antrean / Cek File”.</div>
           <div style="display:flex;gap:8px"><button class="btn o s" onclick="etLink(0)">Buka halaman</button><button class="btn o s" onclick="etLink(1)">Salin link</button></div></div>`;
         h += subPage();
-        const ko = id => { const i = katList().findIndex(k => k.id === id); return i < 0 ? 9999 : i; };
-        h += D.produk.length ? `<div class="etg">${D.produk.slice().sort((a, b) => ko(a.kat) - ko(b.kat)).map(p => `<div class="etc ${p.pub ? '' : 'off'}">
-          <div class="eti" style="${stokHabis(p) ? 'filter:grayscale(1);opacity:.6;' : ''}${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : I('box')}${(p.imgs || []).length > 1 ? `<span class="bd" style="position:absolute;right:6px;top:6px">${p.imgs.length} foto</span>` : ''}${stokHabis(p) ? '<span class="bd ex">Habis</span>' : ''}</div>
-          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>${katName(p.kat) ? `<span class="etk">${esc(katFull(p))}</span>` : ''}
-          ${stokHabis(p) && p.pub ? '<div class="mt" style="color:var(--ex)">Bahan habis, tampil “Habis”.</div>' : ''}${p.pub && !p.aktif ? '<div class="mt" style="color:var(--wr)">Nonaktif, tidak tampil.</div>' : ''}</div>
-          <label class="ck" style="margin:0"><input type="checkbox" ${p.pub ? 'checked' : ''} onchange="etPub('${p.id}',this.checked)"> Tampil</label>
-          <select aria-label="Kategori" onchange="etKat('${p.id}',this.value)">${katOpts(p.kat || '')}</select>${p.kat && subList(p.kat).length ? `<select aria-label="Sub kategori" onchange="etSub('${p.id}',this.value)">${subOpts(p.kat, p.sub || '')}</select>` : ''}
-          <button class="btn o s" onclick="prodForm('${p.id}')">Foto & Formula</button></div>`).join('')}</div>`
+        h += D.produk.length ? etGroups()
           : '<div class="card empty">Belum ada produk. Ketuk “+ Produk & Formula”.</div>';
       } else if (TAB.et === 'kat') {
         h += katPage();
