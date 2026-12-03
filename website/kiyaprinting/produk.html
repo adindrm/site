@@ -121,6 +121,8 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
 .br img{transition:transform .2s}.br:hover img{transform:scale(1.06)}
 .br .dot{position:absolute;left:26px;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--mt);border:2px solid var(--sf)}
 .br .dot.on{background:var(--ok)}
+.br .st{position:absolute;left:18px;bottom:-7px;transform:translateX(-50%);font-size:9px;font-weight:800;line-height:1;letter-spacing:.02em;padding:3px 6px;border-radius:999px;color:#fff;background:var(--ok);border:2px solid var(--sf);white-space:nowrap;pointer-events:none}
+.br .st.x{background:var(--ex)}
 .br small{display:block}.br small.on{color:var(--ok);font-weight:600}
 .hb{flex:none;width:40px;height:40px;border:1px solid var(--ln);background:var(--sf);border-radius:50%;display:grid;place-items:center;color:var(--mt)}
 @media(max-width:560px){.hi{gap:8px;padding-left:12px;padding-right:12px}.hb{width:38px;height:38px}}
@@ -258,7 +260,7 @@ input:focus,textarea:focus{outline:2px solid var(--cy);border-color:transparent}
       <polyline data-c="l" points="221.8,61.9 221.8,243.4 83.2,243.4"/>
     </svg><div class="ldn" aria-hidden="true"><div><span>K</span><span>I</span><span>Y</span><span>A</span></div><div><span>P</span><span>R</span><span>I</span><span>N</span><span>T</span><span>I</span><span>N</span><span>G</span></div></div><i></i></div>
 <header><div class="hi">
-  <button class="br" onclick="openAcc()" aria-label="Masuk atau lihat riwayat pesanan"><img src="icons/icon-192.png" alt=""><span class="dot" id="ad"></span><div><b id="tn">KIYA PRINTING</b><small id="tt">Ketuk untuk masuk</small></div></button>
+  <button class="br" onclick="openAcc()" aria-label="Masuk atau lihat riwayat pesanan"><img src="icons/icon-192.png" alt=""><span class="dot" id="ad"></span><span class="st" id="st" hidden></span><div><b id="tn">KIYA PRINTING</b><small id="tt">Ketuk untuk masuk</small></div></button>
   <div class="hg">
     <button class="hb" id="snd" onclick="sndT(this)" aria-label="Matikan suara" title="Suara aktif"><svg class="sv" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
     <button class="hb" onclick="shareApp()" aria-label="Bagikan aplikasi"><svg class="sv" viewBox="0 0 24 24"><path d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
@@ -551,6 +553,27 @@ try{SESS=JSON.parse(localStorage.getItem('kp_cust')||'null')}catch(e){}
 function saveCart(){try{localStorage.setItem('kp_cart',JSON.stringify(CART))}catch(e){}}
 function setSess(o){SESS=o;try{localStorage.setItem('kp_cust',JSON.stringify(o))}catch(e){}updateAcc()}
 function clearSess(){SESS=null;try{localStorage.removeItem('kp_cust')}catch(e){}updateAcc()}
+function nowIn(tz){
+  var n=new Date(),W={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+  try{var o={};new Intl.DateTimeFormat('en-CA',{timeZone:tz||undefined,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'}).formatToParts(n).forEach(function(x){o[x.type]=x.value});
+    return{d:o.year+'-'+o.month+'-'+o.day,m:(+o.hour)*60+(+o.minute),w:W[o.weekday]}}
+  catch(e){return{d:n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2),m:n.getHours()*60+n.getMinutes(),w:n.getDay()}}
+}
+function hmin(t){var a=String(t||'0:0').split(':');return(+a[0]||0)*60+(+a[1]||0)}
+function stUpdate(){
+  var e=$('#st'),tk=C.toko||{},j=tk.jam,open=null,tip='';
+  if(tk.buka===false){open=false;tip='Toko sedang tutup'}
+  else if(j&&j.h&&j.h.length===7){
+    var n=nowIn(j.tz),h=j.h[n.w],lb=(j.lib||[]).filter(function(l){return l.tgl===n.d})[0];
+    if(lb){open=false;tip='Libur'+(lb.ket?': '+lb.ket:'')}
+    else if(!h||!h.on){open=false;tip='Libur mingguan'}
+    else if(n.m<hmin(h.b)||n.m>=hmin(h.t)){open=false;tip='Buka '+h.b+' – '+h.t}
+    else{open=true;tip='Buka '+h.b+' – '+h.t}
+  }
+  if(open===null){e.hidden=true;return}
+  e.hidden=false;e.textContent=open?'Buka':'Tutup';e.className='st'+(open?'':' x');e.title=tip;
+}
+setInterval(function(){if(!document.hidden)stUpdate()},60000);
 function updateAcc(){var f=SESS?String(SESS.nama||'').split(' ')[0]:'';$('#tt').textContent=SESS?'Halo, '+f:'Ketuk untuk masuk';$('#tt').className=SESS?'on':'';$('#ad').className='dot'+(SESS?' on':'')}
 function toast(t){kpSound.play('ok');var e=$('#ts');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},3200)}
 function api(b){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
@@ -628,7 +651,7 @@ function draw(){
   var cc=$('#cc');cc.hidden=!n;cc.textContent=n;
   $('#wa').classList.toggle('on',!!C.toko.telp);
   $('#ft').textContent=(C.toko.nama||'KIYA PRINTING')+(C.toko.tag?' · '+C.toko.tag:'');
-  if(C.toko.nama)$('#tn').textContent=C.toko.nama}
+  if(C.toko.nama)$('#tn').textContent=C.toko.nama;stUpdate()}
 function cl(){clearTimeout(idT);idSeq++;$('#sh').classList.remove('on');document.body.style.overflow=''}
 function show(h,wide){var b=$('#sb');b.className='sb'+(wide?' wide':'');b.innerHTML=h;$('#sh').classList.add('on');b.scrollTop=0;document.body.style.overflow='hidden'}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')cl()});
