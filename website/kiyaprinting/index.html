@@ -117,7 +117,10 @@
     #dr nav { width: 270px; max-width: 82%; height: 100%; overflow: auto; background: var(--sf); padding-top: env(safe-area-inset-top, 0px); }
     #dr .bd { flex: 1; background: #0008; }
     .brand { display: flex; align-items: center; gap: 10px; padding: 18px 14px 18px 20px; border-bottom: 1px solid var(--ln); color: var(--lk); }
-    .brand > svg { width: 31px; height: 39px; flex: none; }
+    .brand .lw { position: relative; flex: none; display: grid; }
+    .brand .lw > svg { width: 31px; height: 39px; }
+    .stl { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-style: normal; font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: .02em; padding: 3px 6px; border-radius: 999px; color: #fff; background: var(--ok); border: 2px solid var(--sf); white-space: nowrap; pointer-events: none; }
+    .stl.x { background: var(--ex); }
     .brand > div { flex: 1; min-width: 0; }
     .brand b { display: block; font-size: 16px; letter-spacing: .06em; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand small { color: var(--mt); }
@@ -239,6 +242,14 @@
     .lots { margin-top: 6px; }
     .lot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; border-left: 3px solid var(--ln); padding: 2px 0 2px 9px; margin-top: 4px; font-size: 12.5px; color: var(--mt); }
     .lot.f { border-left-color: var(--pr); }
+    details.dd { margin-top: 8px; }
+    details.dd > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 11px; border-radius: 10px; background: var(--bg); color: var(--mt); font-size: 12.5px; font-weight: 600; user-select: none; -webkit-tap-highlight-color: transparent; }
+    details.dd > summary::-webkit-details-marker { display: none; }
+    details.dd > summary::after { content: ''; flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .18s; }
+    details.dd[open] > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+    details.dd > .ddb { padding-top: 8px; }
+    .cyl { padding: 8px 0; border-top: 1px solid var(--ln); }
+    .cyl:first-child { border-top: 0; }
     /* Foto produk (banyak) */
     .gth { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 8px; }
     .gti { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--ln); }
@@ -730,7 +741,7 @@
           + '<button type="button" class="lge" id="lge" aria-label="Tampilkan kode akses">' + EYE + '</button></div>'
           + '<div class="lgx" id="lgx" role="alert"></div>'
           + '<button class="lgb" id="lgb" type="submit"><i></i><span>Masuk</span></button></form>'
-          + '<p class="lgh">Kode akses sama dengan yang Anda atur di Code.gs. Demi keamanan, kode diminta sekali setiap hari.</p><button type="button" class="lgo" id="lgo" hidden>Lanjut tanpa sinkron (offline)</button></div>';
+          + '<p class="lgh">Jika tidak mengetahui kode akses, hubungi Developer. Demi keamanan, kode diminta sekali setiap hari.</p></div>';
         document.body.appendChild(lg);
         if (logo) { var c = logo.cloneNode(true); c.setAttribute('class', 'lgm'); c.removeAttribute('style'); lg.querySelector('#lgm').replaceWith(c); }
         var inp = lg.querySelector('#lgp'), err = lg.querySelector('#lgx'), btn = lg.querySelector('#lgb');
@@ -747,7 +758,7 @@
           fetch(URL_API + '?action=ping&token=' + encodeURIComponent(t)).then(function (r) { return r.json(); }).then(function (j) {
             if (j && j.ok) { try { localStorage.setItem('kp_tok', t); localStorage.setItem('kp_tok_day', today()); } catch (x) {} btn.querySelector('span').textContent = 'Berhasil…'; location.reload(); }
             else { btn.disabled = false; fail(j && j.error === 'token salah' ? 'Kode akses salah. Periksa lagi.' : (j && j.error) || 'Gagal masuk.'); inp.select(); }
-          }).catch(function () { btn.disabled = false; fail('Tidak bisa terhubung. Periksa internet Anda.'); var o = lg.querySelector('#lgo'); o.hidden = false; o.onclick = function () { lg.remove(); }; });
+          }).catch(function () { btn.disabled = false; fail('Tidak bisa terhubung. Periksa internet Anda.'); });
         };
         setTimeout(function () { inp.focus(); }, 60);
       }
@@ -783,7 +794,7 @@
       };
 
       /* ---- Sinkron banyak perangkat: gabung per catatan (bukan menimpa), cek perubahan berkala ---- */
-      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'kat', 'sub', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk'];
+      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'kat', 'sub', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk', 'aset', 'kry', 'ggt', 'ist'];
       var SENT = 'mm_sent', needPull = false, lastAct = Date.now();
       function jget(k, d) { try { var v = ls.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
       function jset(k, v) { try { setI.call(ls, k, JSON.stringify(v)); } catch (e) {} }
@@ -1309,6 +1320,7 @@
       sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
       moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'
     };
+    P.aset = 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z';
     P.send = 'M22 2L11 13M22 2l-7 20-4-9-9-4z';
     P.save = 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8';
     const I = n => `<svg class="sv" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
@@ -1355,6 +1367,10 @@
       plg: [],     // pelanggan
       nota: [],    // transaksi
       opex: [],    // biaya operasional: {id,tgl,ket,j}
+      kry: [],     // karyawan: {id,n,per,tel,hari:[0-6],on}
+      ggt: [],     // pengganti sementara: {id,kid,pid,t1,t2,ket}
+      ist: [],     // istirahat: {id,kid,tgl,mulai,selesai,jenis}; jam buka & batas istirahat ada di cfg.jam
+      aset: [],    // aset usaha: {id,n,kat,merek,sn,tgl,h,umur,lok,kond,nx,ket,rw:[{id,tgl,ket,j,ox}]}
       pnota: [],   // nota pembelian: {id,no,tgl,toko,items:[{bid,n,q,s,h}],ongkir,ket,st,file:{id,name,type,size}|null}
       minv: [],    // invoice manual: {id,no,tgl,nama,tel,alamat,items:[{d,q,h}],disk,dp,ket}
       spk: [],     // tiket produksi per item
@@ -1431,6 +1447,8 @@
       ['bs', 'Bahan Siklus', 'box', 'Produksi'],
       ['man', 'Pelanggan & Riwayat', 'users', 'Manajemen'],
       ['et', 'Produk Etalase', 'box', 'Manajemen'],
+      ['aset', 'Aset', 'aset', 'Manajemen'],
+      ['kry', 'Karyawan', 'users', 'Manajemen'],
       ['set', 'Pengaturan', 'set']
     ];
     const ST = [
@@ -1448,7 +1466,7 @@
     const OU = { m2: 'm²', lembar: 'lembar', tetap: 'pcs' };
     const FSAT = { pcs: 'per pcs', m2: 'per m²', order: 'per order' };
     const MET = ['Tunai', 'Transfer', 'QRIS'];
-    const TAB = { man: 'plg', inv: 'bb', prod: 'aktif', et: 'pr' };
+    const TAB = { man: 'plg', inv: 'bb', prod: 'aktif', et: 'pr', aset: 'daf', kry: 'now' };
     let cur = 'dash', Q = '';
 
     /* ---------- Helper bisnis ---------- */
@@ -1506,6 +1524,11 @@
         .sort((a, b) => String(b.tt).localeCompare(String(a.tt)));
       return l.length ? l[0].hpp : null;
     }
+
+    /* Dropdown detail: status buka/tutup bertahan walau halaman digambar ulang */
+    const DDO = new Set();
+    const ddT = (k, o) => { if (o) DDO.add(k); else DDO.delete(k); };
+    const dd = (k, lb, body) => `<details class="dd" ${DDO.has(k) ? 'open' : ''} onclick="event.stopPropagation()" ontoggle="ddT('${k}',this.open)"><summary><span>${lb}</span></summary><div class="ddb">${body}</div></details>`;
 
     /* ---------- Formula harga ---------- */
     function hitung(it, th, prO) {
@@ -1567,7 +1590,7 @@
     /* ---------- UI dasar ---------- */
     function dr(o) { $('#dr').classList.toggle('on', !!o); }
     function navHTML() {
-      return `<div class="brand">${logoSVG('currentColor')}<div><b>${esc(D.cfg.nama || 'KIYA PRINTING')}</b><small>${esc(D.cfg.tag || '')}</small></div><button class="bs ${cur === 'set' ? 'on' : ''}" onclick="go('set')" aria-label="Pengaturan" title="Pengaturan">${I('set')}</button></div>` +
+      return `<div class="brand"><span class="lw">${logoSVG('currentColor')}${stlHTML()}</span><div><b>${esc(D.cfg.nama || 'KIYA PRINTING')}</b><small>${esc(D.cfg.tag || '')}</small></div><button class="bs ${cur === 'set' ? 'on' : ''}" onclick="go('set')" aria-label="Pengaturan" title="Pengaturan">${I('set')}</button></div>` +
         navItems() +
         `<div class="nvf"><a href="https://aiidentity.web.id/website/kiyaprinting/produk" target="_blank" rel="noopener"><svg class="sv" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-5h4v5"/></svg><span>Lihat Halaman Produk<small>Tampilan untuk pelanggan</small></span><svg class="sv" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div>`;
     }
@@ -1617,6 +1640,11 @@
       if (nofile.length) L.push({ c: 'var(--wr)', i: 'clip', t: `${nofile.length} tiket belum ada file desain`, h: '<div class="mt">Tambah file sebelum tahap ACC.</div>', a: [['Buka Produksi', "TAB.prod='aktif';go('prod')"]] });
       const bel = nt.filter(n => sisa(n) > 0.5);
       if (bel.length) L.push({ c: 'var(--cy)', i: 'card', t: `${bel.length} nota belum lunas`, h: `<div class="mt">Total tagihan ${rp(sum(bel, n => sisa(n)))}.</div>`, a: [['Lihat Tagihan', "TAB.man='piu';go('man')"]] });
+      if ((D.kry || []).length) {
+        const tk = krToko(t), J = krJaga(t), lim = krJam().lim;
+        if (tk.s === 'buka' && !J.duty.length) L.push({ c: 'var(--ex)', i: 'alert', t: 'Belum ada penjaga toko hari ini', h: '<div class="mt">Atur jadwal atau pengganti sementara.</div>', a: [['Buka Karyawan', "TAB.kry='now';go('kry')"]] });
+        (D.ist || []).filter(i => !i.selesai && Date.now() - new Date(i.mulai) > num(lim[i.jenis]) * 6e4).forEach(i => L.push({ c: 'var(--wr)', i: 'bell', t: esc((find(D.kry, i.kid) || {}).n || '-') + ' istirahat melewati batas', h: `<div class="mt">${IJ[i.jenis][0]} · ${istDur(i)}</div>`, a: [['Buka Karyawan', "TAB.kry='now';go('kry')"]] }));
+      }
       return L;
     }
     function npDraw() {
@@ -2265,8 +2293,10 @@
     R.trx = function () {
       const q = Q.trim().toLowerCase();
       const l = D.nota.slice().reverse().filter(n => !q || nSearch(n).includes(q));
+      const cb = cycBad(), cn = new Set(cb.map(l => l.n.id)).size;
       let h = `<div class="card"><div class="sa" style="margin:0">
         <button class="btn" onclick="newOrder()">+ Pesanan Baru</button>
+        <button class="btn o" onclick="cycSync(null)">Periksa siklus${cn ? ` <span class="bd wr">${cn}</span>` : ''}</button>
         <input type="search" placeholder="Cari nota, pelanggan, produk…" value="${esc(Q)}" oninput="Q=this.value;qRe()" style="flex:1 1 200px"></div></div><div id="ql">`;
       h += trxList(l) + '</div>';
       return h;
@@ -2289,6 +2319,7 @@
       if (cur === 'man') el.innerHTML = riwayatList();
       if (cur === 'mi') el.innerHTML = miList(miFilter());
       if (cur === 'prod') el.innerHTML = prodList();
+      if (cur === 'aset') el.innerHTML = asetList();
     }
 
     /* ---------- Form pesanan baru ---------- */
@@ -2524,11 +2555,13 @@
       const n = find(D.nota, id); if (!n) return;
       const sp = spkOf(n), allDone = sp.every(s => STI(s.st) >= 4), canCancel = sp.every(s => STI(s.st) < LOCK);
       let est = false, unk = false, cost = 0;
+      const cp = cycPlan([n.id], false, {});
       const items = n.items.map(it => {
         const s = sp.find(x => x.iid === it.id), b = biaya(it);
         cost += b.tot; est = est || b.est; unk = unk || b.unk;
                 return `<div class="itm itd"><div class="sh"><b>${esc(it.pn)}</b>${s ? stB(s.st) : ''}</div>
           <div class="mt">${s ? esc(s.no) + ' · ' : ''}${spec(it)}</div>
+          ${cycTag(it, s, cp) ? `<div style="margin-top:4px">${cycTag(it, s, cp)}</div>` : ''}
           ${it.cat ? `<div class="mt">Catatan: ${esc(it.cat)}</div>` : ''}
           ${it.file ? `<div class="mt">File: ${fileLink(it.file)}</div>` : ''}
           <div class="row" style="border:0;padding:6px 0 0"><span class="mt">Biaya ${b.est ? 'estimasi' : 'aktual'} ${rp(b.tot)}${b.unk ? ' (tinta/lem belum ada HPP)' : ''}</span><b>${rp(it.sub)}</b></div>
@@ -2557,6 +2590,7 @@
           ${sisa(n) > 0 ? `<button type="button" class="btn" onclick="payM('${n.id}')">+ Pembayaran</button>` : ''}
           ${allDone && !n.ambil ? `<button type="button" class="btn" onclick="ambil('${n.id}')">Tandai Diambil</button>` : ''}
           <button type="button" class="btn" onclick="notaWa('${n.id}')">Kirim ke WhatsApp</button>
+          ${n.items.some(it => D.spk.some(x => x.iid === it.id) && ((it.hb || []).length || staleHb(it).length)) ? `<button type="button" class="btn o" onclick="cycSync(['${n.id}'])">Sinkronkan siklus</button>` : ''}
           <button type="button" class="btn o" onclick="editNota('${n.id}')">Edit Transaksi</button>
           <button type="button" class="btn o" onclick="pvNota('${n.id}')">Preview Invoice</button>
           <button type="button" class="btn o" onclick="printNota('${n.id}')">Cetak / PDF</button>
@@ -2955,6 +2989,105 @@
       s.log.push({ st: ns, t: iso });
       save(); render();
     }
+    /* =====================================================================
+       SINKRON SIKLUS (pesanan yang sudah ada)
+       Manual dengan pratinjau. Satu entri s.cyc per SPK per bahan siklus; yang disesuaikan hanya selisihnya.
+       Siklus yang sudah ditutup: hanya entri s.cyc yang diperbarui (biaya memakai HPP terkunci), out siklus tidak diubah.
+       ===================================================================== */
+    const dayOf = t => { const d = new Date(t); return isNaN(d) ? String(t || '').slice(0, 10) : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const spkDoneDay = s => { const l = (s.log || []).find(x => STI(x.st) >= 4); return l ? dayOf(l.t) : ''; };
+    const cycLbl = c => fd(c.tm) + ' – ' + (c.st === 'aktif' ? 'sekarang (aktif)' : fd(c.tt) + ' (ditutup)');
+    const staleHb = it => { const pr = find(D.produk, it.pid); return pr && jenisOf(pr) === 'sendiri' ? (pr.hb || []).filter(h => find(D.habis, h) && !(it.hb || []).includes(h)) : []; };
+    function cycScope(ids) {
+      const sm = new Map(D.spk.map(x => [x.iid, x])), ns = ids ? ids.map(i => find(D.nota, i)).filter(Boolean) : D.nota, r = [];
+      ns.forEach(n => n.items.forEach(it => { const s = sm.get(it.id); if (s) r.push({ n, it, s }); }));
+      return r;
+    }
+    function cycPlan(ids, rf, ov) {
+      const L = [];
+      cycScope(ids).forEach(({ n, it, s }) => {
+        if (STI(s.st) < 4) return;
+        const date = spkDoneDay(s), out = r4(num(it.out));
+        (it.hb || []).concat(rf ? staleHb(it) : []).forEach(hid => {
+          const x = find(D.habis, hid); if (!x) return;
+          const all = D.siklus.filter(c => c.bid === hid).sort((a, b) => String(a.tm).localeCompare(String(b.tm)));
+          const ents = (s.cyc || []).filter(e => { const c = find(D.siklus, e.sid); return c && c.bid === hid; });
+          const cands = date ? all.filter(c => c.tm <= date && (c.st === 'aktif' || date <= c.tt)) : [];
+          const key = s.id + '|' + hid, o = ov && ov[key];
+          let t = cands.find(c => ents.some(e => e.sid === c.id)) || cands[cands.length - 1] || null;
+          if (!t && o) t = find(D.siklus, o) || null;
+          const L1 = { key, n, it, s, hid, bn: x.n, ou: x.ou, date, all, out, t, cur: null, wrong: [], st: 'ok', stale: !(it.hb || []).includes(hid) };
+          if (!t) { if (!ents.length) L1.st = 'manual'; L.push(L1); return; }
+          L1.cur = ents.find(e => e.sid === t.id) || null;
+          L1.wrong = ents.filter(e => e !== L1.cur);
+          L1.st = !L1.cur ? (ents.length ? 'move' : 'add') : L1.wrong.length ? 'dup' : Math.abs(num(L1.cur.amt) - out) > 1e-6 ? 'adj' : 'ok';
+          L.push(L1);
+        });
+      });
+      return L;
+    }
+    const cycTxt = l => {
+      const u = ' ' + esc(l.ou), cl = e => { const c = find(D.siklus, e.sid); return c ? cycLbl(c) : '-'; };
+      if (l.st === 'add') return `Catat ${fmt(l.out)}${u} ke siklus ${cycLbl(l.t)}`;
+      if (l.st === 'move') return `Pindahkan ${fmt(sum(l.wrong, e => num(e.amt)))}${u} dari siklus ${l.wrong.map(cl).join(', ')} ke ${cycLbl(l.t)}`;
+      if (l.st === 'adj') return `Sesuaikan jumlah ${fmt(l.cur.amt)} → ${fmt(l.out)}${u} di siklus ${cycLbl(l.t)}`;
+      if (l.st === 'dup') return `Hapus entri ganda, sisakan ${fmt(l.out)}${u} di siklus ${cycLbl(l.t)}`;
+      if (l.st === 'manual') return l.date ? `Tidak ada siklus yang mencakup ${fd(l.date)}. Perlu dicek manual.` : 'Tanggal selesai SPK tidak diketahui. Perlu dicek manual.';
+      return '';
+    };
+    const cycBad = () => cycPlan(null, false, {}).filter(l => l.st !== 'ok');
+    function cycTag(it, s, cp) {
+      if (!s) return '';
+      const hb = (it.hb || []).length, st = staleHb(it).length;
+      if (!hb && !st) return '';
+      if (STI(s.st) < 4) return `<span class="bd">Siklus: dicatat saat selesai</span>`;
+      return cp.some(l => l.it === it && l.st !== 'ok') || st ? '<span class="bd wr">Siklus belum tersambung</span>' : '<span class="bd ok">Siklus tersambung</span>';
+    }
+    let CS = null;
+    function cycSync(ids) { CS = { ids, rf: false, ov: {} }; cycDraw(); openM(); }
+    function cycDraw() {
+      const fm = $('#fm'), sc = fm.scrollTop, P = cycPlan(CS.ids, CS.rf, CS.ov);
+      const todo = P.filter(l => l.st !== 'ok'), act = todo.filter(l => l.st !== 'manual'), okN = P.length - todo.length;
+      const nStale = cycScope(CS.ids).filter(x => staleHb(x.it).length).length;
+      const clsd = act.filter(l => l.t.st === 'tutup' || l.wrong.some(e => (find(D.siklus, e.sid) || {}).st === 'tutup')).length;
+      const g = {}; todo.forEach(l => (g[l.n.id] = g[l.n.id] || []).push(l));
+      const back = CS.ids && CS.ids.length === 1 ? `notaDet('${CS.ids[0]}')` : 'cl()';
+      fm.innerHTML = `<div class="mh"><h3>${CS.ids && CS.ids.length === 1 ? 'Sinkronkan siklus' : 'Periksa siklus'}</h3><button type="button" class="x" onclick="${back}">✕</button></div>
+        <div class="mt">Mencocokkan output SPK yang sudah selesai ke siklus bahan sesuai tanggal selesainya. Pratinjau, belum disimpan.</div>
+        ${nStale ? `<label class="ck" style="margin-top:10px"><input type="checkbox" ${CS.rf ? 'checked' : ''} onchange="CS.rf=this.checked;cycDraw()"> Tambahkan bahan siklus dari formula produk saat ini <span class="mt">(${nStale} item belum memilikinya)</span></label>` : ''}
+        <div class="card" style="margin:10px 0 0;background:var(--bg)"><div class="row"><span class="mt">Perlu diperbaiki</span><b>${act.length}</b></div>
+          <div class="row"><span class="mt">Perlu dicek manual</span><b>${todo.length - act.length}</b></div>
+          <div class="row"><span class="mt">Sudah tersambung</span><b>${okN}</b></div></div>
+        ${todo.length ? Object.keys(g).map(k => { const n = g[k][0].n; return `<div class="card" style="margin:10px 0 0"><div class="sh"><b>${esc(n.no)}</b><span class="mt">${esc(n.pn)}</span></div>${g[k].map(l => `<div class="cyl"><b>${esc(l.it.pn)}</b> <span class="mt">· ${esc(l.s.no)} · ${esc(l.bn)}${l.stale ? ' · dari formula produk' : ''}</span>
+            <div class="mt" ${l.st === 'manual' ? 'style="color:var(--wr)"' : ''}>${cycTxt(l)}</div>
+            ${l.st === 'manual' && l.all.length ? `<select style="margin-top:6px" onchange="CS.ov['${l.key}']=this.value;cycDraw()"><option value="">Lewati (cek manual)</option>${l.all.map(c => `<option value="${c.id}">Masukkan ke ${cycLbl(c)}</option>`).join('')}</select>` : ''}</div>`).join('')}</div>`; }).join('')
+          : '<div class="card empty" style="margin-top:10px">Semua pesanan selesai sudah tersambung ke siklus.</div>'}
+        ${clsd ? `<div class="mt" style="margin-top:10px;color:var(--wr)">${clsd} baris menyentuh siklus yang sudah ditutup: hanya entri SPK yang diperbarui, output siklus tidak diubah, dan biaya item memakai HPP yang sudah terkunci.</div>` : ''}
+        <div class="mt" style="margin-top:8px">Output siklus digabung berdasarkan perubahan terakhir. Jalankan di satu perangkat saja, lalu tunggu sampai tersinkron.</div>
+        <div class="ft"><div class="fb" style="margin:0"><button type="button" class="btn o" onclick="${back}">Batal</button><button type="button" class="btn" ${act.length || (CS.rf && nStale) ? '' : 'disabled'} onclick="cycGo()">Terapkan ${act.length} perubahan</button></div></div>`;
+      fm.onsubmit = e => e.preventDefault();
+      fm.scrollTop = sc;
+    }
+    function cycGo() {
+      const ids = CS.ids, rf = CS.rf, ov = CS.ov, P = cycPlan(ids, rf, ov).filter(l => l.st !== 'ok' && l.st !== 'manual');
+      const nStale = rf ? cycScope(ids).filter(x => staleHb(x.it).length).length : 0;
+      if (!P.length && !nStale) return toast('Tidak ada yang perlu diterapkan.');
+      ask(`Terapkan ${P.length} perubahan siklus${nStale ? ` dan tambahkan bahan siklus pada ${nStale} item` : ''}? Output siklus memengaruhi HPP.`, () => {
+        if (rf) cycScope(ids).forEach(({ it }) => { const st = staleHb(it); if (st.length) it.hb = (it.hb || []).concat(st); });
+        const iso = new Date().toISOString(), adj = (c, d) => { if (c && c.st === 'aktif') c.out = Math.max(0, r4(num(c.out) + d)); };
+        cycPlan(ids, false, ov).filter(l => l.st !== 'ok' && l.st !== 'manual').forEach(l => {
+          const s = l.s; s.cyc = s.cyc || [];
+          l.wrong.forEach(e => { adj(find(D.siklus, e.sid), -num(e.amt)); s.cyc.splice(s.cyc.indexOf(e), 1); });
+          if (l.cur) { adj(l.t, r4(l.out - num(l.cur.amt))); l.cur.amt = l.out; }
+          else { adj(l.t, l.out); s.cyc.push({ sid: l.t.id, amt: l.out }); }
+          s.log.push({ st: s.st, t: iso, k: 'Sinkron siklus ' + l.bn + ': ' + cycTxt(l).replace(/&[a-z]+;/g, '') });
+        });
+        save(); render();
+        if (ids && ids.length === 1) notaDet(ids[0]); else cl();
+        toast('Siklus disinkronkan');
+      }, 'Terapkan');
+    }
+
     function spkLog(id) {
       const s = find(D.spk, id); if (!s) return;
       const fm = $('#fm');
@@ -2969,6 +3102,300 @@
     /* =====================================================================
        MANAJEMEN
        ===================================================================== */
+    /* =====================================================================
+       ASET
+       ===================================================================== */
+    const ASK = ['Mesin Cetak', 'Mesin Finishing', 'Komputer & Perangkat', 'Furnitur', 'Kendaraan', 'Lainnya'];
+    const ASD = { baik: ['Baik', 'ok'], servis: ['Perlu servis', 'wr'], rusak: ['Rusak', 'ex'], nonaktif: ['Tidak dipakai', ''] };
+    const asDue = a => !!a.nx && a.nx <= today();
+    const asBln = t => { const x = new Date(t + 'T00:00:00'), y = new Date(); return Math.max(0, (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth() - (y.getDate() < x.getDate() ? 1 : 0)); };
+    const asBuku = a => {
+      const h = num(a.h), u = num(a.umur);
+      if (!(u > 0) || !a.tgl) return h;
+      return Math.max(0, h * (1 - Math.min(1, asBln(a.tgl) / (u * 12))));
+    };
+    const asRw = a => a.rw || [];
+    function asNote(a) { return asDue(a) || a.kond === 'servis' || a.kond === 'rusak'; }
+    R.aset = function () {
+      const A = D.aset || [], nr = sum(A, a => asRw(a).length);
+      let h = tabs('aset', [['daf', 'Aset', A.length], ['rw', 'Perawatan', nr]]);
+      if (TAB.aset === 'rw') return h + asetRw();
+      h += `<div class="grid" style="grid-template-columns:1fr 1fr"><div class="stat"><div class="mt">Jumlah aset</div><b>${A.length}</b></div>
+        <div class="stat" style="--c:var(--wr)"><div class="mt">Perlu perhatian</div><b>${A.filter(asNote).length}</b></div>
+        <div class="stat"><div class="mt">Nilai perolehan</div><b>${rp(sum(A, a => num(a.h)))}</b></div>
+        <div class="stat"><div class="mt">Nilai buku</div><b>${rp(sum(A, asBuku))}</b></div></div>
+        <div class="card"><div class="sa" style="margin:0"><button class="btn" onclick="asetForm()">+ Aset</button>
+        <input type="search" placeholder="Cari aset…" value="${esc(Q)}" oninput="Q=this.value;qRe()" style="flex:1 1 200px"></div></div>
+        <div id="ql">${asetList()}</div>`;
+      return h;
+    };
+    function asetList() {
+      const A = D.aset || [], q = Q.trim().toLowerCase();
+      if (!A.length) return '<div class="card empty"><b>Belum ada aset</b></div>';
+      const l = A.filter(a => !q || [a.n, a.kat, a.merek, a.sn, a.lok].join(' ').toLowerCase().includes(q));
+      if (!l.length) return '<div class="card empty">Tidak ada hasil.</div>';
+      const ks = ASK.concat(uniq(l.map(a => a.kat)).filter(k => !ASK.includes(k)));
+      return ks.map(k => {
+        const g = l.filter(a => (a.kat || 'Lainnya') === k).sort((x, y) => String(x.n).localeCompare(String(y.n)));
+        if (!g.length) return '';
+        return `<div class="sec">${esc(k)}</div>` + g.map(a => {
+          const d = ASD[a.kond] || ASD.baik, rw = asRw(a), row = (t, v) => v ? `<div class="row"><span class="mt">${t}</span><span>${v}</span></div>` : '';
+          return `<div class="card clk" onclick="asetForm('${a.id}')"><div class="sh"><b>${esc(a.n)}</b><span>${asDue(a) ? '<span class="bd wr">Jadwal servis lewat</span> ' : ''}<span class="bd ${d[1]}">${d[0]}</span></span></div>
+            <div class="mt">${esc([a.merek, a.lok].filter(Boolean).join(' · ') || '-')}</div>
+            <div class="sa" style="margin-top:8px"><button type="button" class="btn o s" onclick="event.stopPropagation();rwForm('','${a.id}')">+ Perawatan</button></div>
+            ${dd('as:' + a.id, 'Detail', `${row('Nomor seri', esc(a.sn || ''))}${row('Tanggal beli', a.tgl ? fd(a.tgl) : '')}${row('Harga perolehan', num(a.h) ? rp(num(a.h)) : '')}${row('Umur pakai', num(a.umur) ? fmt(a.umur) + ' tahun' : '')}${row('Nilai buku', num(a.h) ? rp(asBuku(a)) : '')}${row('Servis berikutnya', a.nx ? fd(a.nx) : '')}${row('Perawatan', rw.length ? rw.length + 'x · ' + rp(sum(rw, r => num(r.j))) : '')}${a.ket ? `<div class="mt" style="margin-top:6px">${esc(a.ket)}</div>` : ''}`)}</div>`;
+        }).join('');
+      }).join('');
+    }
+    function asetRw() {
+      const A = D.aset || [], all = A.flatMap(a => asRw(a).map(r => ({ a, r }))).sort((x, y) => String(y.r.tgl).localeCompare(String(x.r.tgl)));
+      const nx = A.filter(a => a.nx).sort((x, y) => String(x.nx).localeCompare(String(y.nx)));
+      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Perawatan</h3><button class="btn s" onclick="rwForm()">+ Catat</button></div></div>`;
+      if (nx.length) h += `<div class="card"><div class="sec" style="margin-top:0">Jadwal servis</div>${nx.map(a => `<div class="row clk" onclick="asetForm('${a.id}')"><b>${esc(a.n)}</b><span class="${asDue(a) ? 'bd wr' : 'mt'}">${fd(a.nx)}</span></div>`).join('')}</div>`;
+      if (!all.length) return h + '<div class="card empty"><b>Belum ada catatan perawatan</b></div>';
+      return h + `<div class="card"><div class="row"><b>Total biaya</b><b>${rp(sum(all, x => num(x.r.j)))}</b></div>${all.map(x => `<div class="row clk" onclick="rwForm('${x.r.id}','${x.a.id}')"><div><b>${esc(x.r.ket || 'Perawatan')}</b><div class="mt">${esc(x.a.n)} · ${fd(x.r.tgl)}</div></div><b>${rp(num(x.r.j))}</b></div>`).join('')}</div>`;
+    }
+    function asetForm(id) {
+      const a = id ? find(D.aset, id) : null, fm = $('#fm'), v = k => esc(a && a[k] != null ? a[k] : '');
+      fm.innerHTML = `<div class="mh"><h3>${a ? 'Ubah' : 'Tambah'} Aset</h3><button type="button" class="x" onclick="cl()">✕</button></div>
+        <label>Nama aset</label><input id="an" list="dlAn" autocomplete="off" value="${v('n')}" placeholder="Contoh: Printer Outdoor" required>${dl('dlAn', (D.aset || []).map(x => x.n))}
+        <div class="g2"><div><label>Kategori</label><select id="ak">${ASK.concat(a && a.kat && !ASK.includes(a.kat) ? [a.kat] : []).map(k => `<option ${(a ? a.kat || 'Lainnya' : 'Mesin Cetak') === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
+        <div><label>Kondisi</label><select id="ad">${Object.keys(ASD).map(k => `<option value="${k}" ${(a ? a.kond || 'baik' : 'baik') === k ? 'selected' : ''}>${ASD[k][0]}</option>`).join('')}</select></div></div>
+        <div class="g2"><div><label>Merek / model</label><input id="am" list="dlAm" autocomplete="off" value="${v('merek')}">${dl('dlAm', (D.aset || []).map(x => x.merek))}</div>
+        <div><label>Nomor seri</label><input id="as" value="${v('sn')}"></div></div>
+        <div class="g2"><div><label>Tanggal beli</label><input id="at" type="date" value="${v('tgl')}"></div>
+        <div><label>Harga perolehan (Rp)</label><input id="ah" type="number" min="0" step="any" inputmode="decimal" value="${v('h')}"></div></div>
+        <div class="g2"><div><label>Umur pakai (tahun)</label><input id="au" type="number" min="0" step="any" inputmode="decimal" value="${v('umur')}"></div>
+        <div><label>Lokasi</label><input id="al" list="dlAl" autocomplete="off" value="${v('lok')}">${dl('dlAl', (D.aset || []).map(x => x.lok))}</div></div>
+        <label>Servis berikutnya</label><input id="ax" type="date" value="${v('nx')}">
+        <label>Keterangan</label><textarea id="ae" rows="2">${v('ket')}</textarea>
+        <div class="fb">${a ? `<button type="button" class="btn d" onclick="asetDel('${a.id}')">Hapus</button>` : ''}
+        <button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
+      fm.onsubmit = e => {
+        e.preventDefault();
+        const d = { n: $('#an').value.trim(), kat: $('#ak').value, kond: $('#ad').value, merek: $('#am').value.trim(), sn: $('#as').value.trim(), tgl: $('#at').value, h: num($('#ah').value), umur: num($('#au').value), lok: $('#al').value.trim(), nx: $('#ax').value, ket: $('#ae').value.trim() };
+        if (!d.n) return;
+        (D.aset = D.aset || []);
+        if (a) Object.assign(a, d); else D.aset.push(Object.assign({ id: uid(), rw: [] }, d));
+        save(); cl(); render(); toast('Aset tersimpan');
+      };
+      openM();
+    }
+    function asetDel(id) {
+      const a = find(D.aset, id); if (!a) return;
+      ask(`Hapus aset ${esc(a.n)}${asRw(a).length ? ' beserta ' + asRw(a).length + ' catatan perawatannya' : ''}?`, () => { D.aset = D.aset.filter(x => x.id !== id); save(); cl(); render(); toast('Aset dihapus'); }, 'Hapus', 1);
+    }
+    function rwForm(rid, aid) {
+      const A = D.aset || []; if (!A.length) return toast('Tambah aset terlebih dahulu.');
+      const a0 = aid ? find(A, aid) : null, r = a0 && rid ? asRw(a0).find(x => x.id === rid) : null, fm = $('#fm');
+      fm.innerHTML = `<div class="mh"><h3>${r ? 'Ubah' : 'Catat'} Perawatan</h3><button type="button" class="x" onclick="cl()">✕</button></div>
+        <label>Aset</label><select id="ra" ${r ? 'disabled' : ''}>${!a0 ? '<option value="">Pilih aset…</option>' : ''}${A.map(x => `<option value="${x.id}" ${a0 && a0.id === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select>
+        <div class="g2"><div><label>Tanggal</label><input id="rt" type="date" value="${esc(r ? r.tgl : today())}"></div>
+        <div><label>Biaya (Rp)</label><input id="rj" type="number" min="0" step="any" inputmode="decimal" value="${r ? esc(r.j) : ''}"></div></div>
+        <label>Keterangan</label><input id="rk" list="dlRk" autocomplete="off" value="${esc(r ? r.ket : '')}" placeholder="Mis. Servis rutin">${dl('dlRk', ['Servis rutin', 'Ganti sparepart', 'Pembersihan', 'Kalibrasi', 'Perbaikan'].concat(A.flatMap(x => asRw(x).map(y => y.ket))))}
+        <label>Servis berikutnya (opsional)</label><input id="rn" type="date" value="${esc(a0 && a0.nx || '')}">
+        <label class="ck"><input type="checkbox" id="rx" ${!r || r.ox ? 'checked' : ''}> Catat sebagai biaya operasional</label>
+        <div class="fb">${r ? `<button type="button" class="btn d" onclick="rwDel('${a0.id}','${r.id}')">Hapus</button>` : ''}
+        <button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
+      fm.onsubmit = e => {
+        e.preventDefault();
+        const a = r ? a0 : find(A, $('#ra').value); if (!a) return toast('Pilih aset.');
+        const d = { tgl: $('#rt').value || today(), j: num($('#rj').value), ket: $('#rk').value.trim() }, want = $('#rx').checked && d.j > 0, nx = $('#rn').value;
+        const rec = r || { id: uid() };
+        Object.assign(rec, d);
+        D.opex = D.opex || [];
+        const ox = rec.ox && D.opex.find(o => o.id === rec.ox), kt = 'Perawatan ' + a.n + (d.ket ? ': ' + d.ket : '');
+        if (want && ox) Object.assign(ox, { tgl: d.tgl, ket: kt, j: d.j });
+        else if (want) { rec.ox = uid(); D.opex.push({ id: rec.ox, tgl: d.tgl, ket: kt, j: d.j }); }
+        else if (rec.ox) { D.opex = D.opex.filter(o => o.id !== rec.ox); delete rec.ox; }
+        if (!r) (a.rw = a.rw || []).push(rec);
+        if (nx) a.nx = nx;
+        save(); cl(); render(); toast('Perawatan tersimpan');
+      };
+      openM();
+    }
+    function rwDel(aid, rid) {
+      const a = find(D.aset, aid), r = a && asRw(a).find(x => x.id === rid); if (!r) return;
+      ask('Hapus catatan perawatan ini?' + (r.ox ? ' Biaya operasionalnya ikut dihapus.' : ''), () => {
+        if (r.ox) D.opex = (D.opex || []).filter(o => o.id !== r.ox);
+        a.rw = a.rw.filter(x => x.id !== rid); save(); cl(); render(); toast('Catatan dihapus');
+      }, 'Hapus', 1);
+    }
+
+    /* =====================================================================
+       KARYAWAN: penjaga toko, pengganti sementara, jam buka, istirahat
+       ===================================================================== */
+    const KD = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], KDF = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], KDO = [1, 2, 3, 4, 5, 6, 0];
+    const IJ = { sholat: ['Sholat'], makan: ['Makan'], pribadi: ['Keperluan pribadi'], tugas: ['Keluar urusan toko'], lain: ['Lainnya'] };
+    const IJD = { sholat: 30, makan: 60, pribadi: 15, tugas: 60, lain: 30 };
+    const krDay = d => new Date(d + 'T00:00:00').getDay();
+    const hm = t => { const a = String(t || '0:0').split(':'); return num(a[0]) * 60 + num(a[1]); };
+    const krJam = () => {
+      const j = (D.cfg && D.cfg.jam) || {};
+      return { h: j.h && j.h.length === 7 ? j.h : [0, 1, 2, 3, 4, 5, 6].map(i => ({ on: i !== 0, b: '08:00', t: '17:00' })), lib: j.lib || [], lim: Object.assign({}, IJD, j.lim) };
+    };
+    const krJamSave = j => { D.cfg = D.cfg || {}; j.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; D.cfg.jam = j; save(); const n = $('#nav'); if (n) n.innerHTML = navHTML(); };
+    const stlHTML = () => {
+      if (!(D.cfg && D.cfg.jam)) return '';
+      const tk = krToko(today()), o = tk.s === 'buka';
+      return `<i class="stl ${o ? '' : 'x'}" id="stl" title="${esc(tk.t)}">${o ? 'Buka' : 'Tutup'}</i>`;
+    };
+    function krToko(d) {
+      const j = krJam(), lib = j.lib.find(l => l.tgl === d), h = j.h[krDay(d)], n = new Date().getHours() * 60 + new Date().getMinutes();
+      if (lib) return { s: 'tutup', t: 'Libur: ' + (lib.ket || 'tutup') };
+      if (!h.on) return { s: 'tutup', t: 'Libur mingguan' };
+      if (n < hm(h.b)) return { s: 'belum', t: 'Buka pukul ' + h.b };
+      if (n >= hm(h.t)) return { s: 'tutup', t: 'Tutup sejak ' + h.t };
+      return { s: 'buka', t: h.b + ' – ' + h.t };
+    }
+    function krJaga(d) {
+      const ks = (D.kry || []).filter(k => k.on !== false), gg = (D.ggt || []).filter(g => g.t1 <= d && d <= (g.t2 || g.t1)), dw = krDay(d), duty = new Map(), absen = [];
+      ks.filter(k => (k.hari || []).includes(dw)).forEach(k => {
+        const g = gg.find(x => x.kid === k.id), p = g && ks.find(x => x.id === g.pid);
+        if (g) { absen.push({ k, p, g }); if (p) { const e = duty.get(p.id) || { k: p, utk: [] }; e.utk.push(k); duty.set(p.id, e); } }
+        else if (!duty.has(k.id)) duty.set(k.id, { k, utk: [] });
+      });
+      return { duty: [...duty.values()], absen };
+    }
+    const krAktif = kid => (D.ist || []).find(i => i.kid === kid && !i.selesai);
+    const clk = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = v => String(v).padStart(2, '0'); return (h ? h + ':' : '') + p(m) + ':' + p(s); };
+    const istMs = i => (i.selesai ? new Date(i.selesai) : Date.now()) - new Date(i.mulai);
+    const istDur = i => { const m = Math.round(istMs(i) / 6e4); return m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt'; };
+    const jm = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+    setInterval(() => {
+      if (document.hidden) return;
+      document.querySelectorAll('[data-tick]').forEach(e => { const ms = Date.now() - new Date(e.dataset.tick); e.textContent = clk(ms); e.style.color = ms > num(e.dataset.lim) * 6e4 ? 'var(--ex)' : ''; });
+      const sl = document.getElementById('stl');
+      if (sl && D.cfg && D.cfg.jam) { const tk = krToko(today()), o = tk.s === 'buka'; sl.textContent = o ? 'Buka' : 'Tutup'; sl.className = 'stl' + (o ? '' : ' x'); sl.title = tk.t; }
+      document.querySelectorAll('[data-clock]').forEach(e => { e.textContent = new Date().toLocaleTimeString('id-ID', { hour12: false }).replace(/\./g, ':'); });
+    }, 1000);
+
+    R.kry = function () {
+      const K = D.kry || [];
+      const h = tabs('kry', [['now', 'Hari Ini'], ['tim', 'Karyawan', K.length], ['jam', 'Jam Buka']]);
+      return h + (TAB.kry === 'tim' ? krTim() : TAB.kry === 'jam' ? krJamUI() : krNow());
+    };
+    function krNow() {
+      const t = today(), tk = krToko(t), J = krJaga(t), lim = krJam().lim, K = D.kry || [];
+      const bd = tk.s === 'buka' ? '<span class="bd ok">Buka</span>' : tk.s === 'belum' ? '<span class="bd wr">Belum buka</span>' : '<span class="bd ex">Tutup</span>';
+      let h = `<div class="card"><div class="sh"><b>${KDF[krDay(t)]}, ${fd(t)}</b>${bd}</div>
+        <div class="row" style="border:0;padding:6px 0 0"><span class="mt">${esc(tk.t)}</span><b data-clock style="font-variant-numeric:tabular-nums">${new Date().toLocaleTimeString('id-ID', { hour12: false }).replace(/\./g, ':')}</b></div></div>`;
+      if (!K.length) return h + '<div class="card empty"><b>Belum ada karyawan</b><button class="btn s" style="margin-top:10px" onclick="krForm()">+ Karyawan</button></div>';
+      const free = J.duty.filter(e => !krAktif(e.k.id)).length;
+      if (!J.duty.length) h += '<div class="card" style="border-left:4px solid var(--ex)"><b>Belum ada penjaga hari ini</b></div>';
+      else if (!free) h += '<div class="card" style="border-left:4px solid var(--wr)"><b>Semua penjaga sedang istirahat</b></div>';
+      h += J.duty.map(e => {
+        const a = krAktif(e.k.id), l = (D.ist || []).filter(i => i.kid === e.k.id && i.tgl === t).sort((x, y) => String(y.mulai).localeCompare(String(x.mulai)));
+        return `<div class="card"><div class="sh"><div><b>${esc(e.k.n)}</b><div class="mt">${esc(e.k.per || '-')}${e.utk.length ? ' · menggantikan ' + e.utk.map(u => esc(u.n)).join(', ') : ''}</div></div>
+          ${a ? `<span class="bd wr">${IJ[a.jenis][0]}</span>` : '<span class="bd ok">Bertugas</span>'}</div>
+          ${a ? `<div class="row" style="border:0;padding:8px 0 0"><span class="mt">Istirahat sejak ${jm(a.mulai)}</span><b data-tick="${a.mulai}" data-lim="${lim[a.jenis]}" style="font-variant-numeric:tabular-nums${istMs(a) > lim[a.jenis] * 6e4 ? ';color:var(--ex)' : ''}">${clk(istMs(a))}</b></div>
+            <div class="sa"><button type="button" class="btn" onclick="istEnd('${a.id}')">Selesai istirahat</button></div>`
+          : `<div class="sa"><button type="button" class="btn o" onclick="istSheet('${e.k.id}')">Istirahat</button></div>`}
+          ${l.length ? dd('ik:' + e.k.id, `Istirahat hari ini · ${l.length}x · ${Math.round(sum(l, istMs) / 6e4)} mnt`, l.map(i => `<div class="row"><span>${IJ[i.jenis][0]}</span><span class="mt">${jm(i.mulai)} – ${i.selesai ? jm(i.selesai) : 'berjalan'} · ${istDur(i)}</span></div>`).join('')) : ''}</div>`;
+      }).join('');
+      const gl = (D.ggt || []).filter(g => (g.t2 || g.t1) >= t).sort((x, y) => String(x.t1).localeCompare(String(y.t1)));
+      h += `<div class="card"><div class="sh"><h3 style="margin:0">Pengganti sementara</h3><button class="btn s" onclick="ggtForm()">+ Pengganti</button></div>
+        ${gl.map(g => { const a = find(K, g.kid), p = find(K, g.pid); return `<div class="row clk" onclick="ggtForm('${g.id}')"><div><b>${esc(a ? a.n : '-')} → ${esc(p ? p.n : '-')}</b><div class="mt">${fd(g.t1)}${g.t2 && g.t2 !== g.t1 ? ' – ' + fd(g.t2) : ''}${g.ket ? ' · ' + esc(g.ket) : ''}</div></div>${g.t1 <= t ? '<span class="bd wr">Berlangsung</span>' : ''}</div>`; }).join('')}</div>`;
+      return h;
+    }
+    function krTim() {
+      const K = D.kry || [], t = today(), w = new Date(Date.now() - 6 * 864e5), w0 = w.getFullYear() + '-' + String(w.getMonth() + 1).padStart(2, '0') + '-' + String(w.getDate()).padStart(2, '0');
+      let h = `<div class="card"><div class="sh"><h3 style="margin:0">Karyawan</h3><button class="btn s" onclick="krForm()">+ Karyawan</button></div></div>`;
+      if (!K.length) return h + '<div class="card empty"><b>Belum ada karyawan</b></div>';
+      return h + K.map(k => {
+        const hr = KDO.filter(d => (k.hari || []).includes(d)).map(d => KD[d]).join(', '), il = (D.ist || []).filter(i => i.kid === k.id && i.tgl >= w0 && i.selesai);
+        const on = krJaga(t).duty.some(e => e.k.id === k.id);
+        return `<div class="card clk" onclick="krForm('${k.id}')"><div class="sh"><div><b>${esc(k.n)}</b><div class="mt">${esc(k.per || '-')}</div></div><span>${k.on === false ? '<span class="bd">Nonaktif</span>' : on ? '<span class="bd ok">Jaga hari ini</span>' : ''}</span></div>
+          ${dd('kt:' + k.id, 'Detail', `<div class="row"><span class="mt">Hari kerja</span><span>${hr || '-'}</span></div>${k.tel ? `<div class="row"><span class="mt">No. HP</span><span>${esc(k.tel)}</span></div>` : ''}<div class="row"><span class="mt">Istirahat 7 hari</span><span>${il.length}x · ${Math.round(sum(il, istMs) / 6e4)} mnt</span></div>`)}</div>`;
+      }).join('');
+    }
+    function krJamUI() {
+      const j = krJam();
+      let h = `<div class="card"><h3 style="margin:0 0 6px">Jam operasional</h3>${KDO.map(i => { const x = j.h[i]; return `<div class="row"><label class="ck" style="margin:0"><input type="checkbox" ${x.on ? 'checked' : ''} onchange="krJ(${i},'on',this.checked);render()">${KDF[i]}</label>
+          <span style="display:flex;align-items:center;gap:6px">${x.on ? `<input type="time" value="${x.b}" onchange="krJ(${i},'b',this.value)" style="width:104px"> – <input type="time" value="${x.t}" onchange="krJ(${i},'t',this.value)" style="width:104px">` : '<span class="mt">Tutup</span>'}</span></div>`; }).join('')}</div>
+        <div class="card"><div class="sh"><h3 style="margin:0">Libur khusus</h3><button class="btn s" onclick="libForm()">+ Libur</button></div>
+          ${j.lib.slice().sort((a, b) => String(a.tgl).localeCompare(String(b.tgl))).map(l => `<div class="row clk" onclick="libForm('${l.id}')"><b>${esc(l.ket || 'Libur')}</b><span class="mt">${fd(l.tgl)}</span></div>`).join('')}</div>
+        <div class="card"><h3 style="margin:0 0 6px">Batas istirahat (menit)</h3>${Object.keys(IJ).map(k => `<div class="row"><span>${IJ[k][0]}</span><input type="number" min="1" inputmode="numeric" value="${j.lim[k]}" onchange="krLim('${k}',this.value)" style="width:90px"></div>`).join('')}</div>`;
+      return h;
+    }
+    function krJ(i, k, v) { const j = krJam(); j.h[i] = Object.assign({}, j.h[i], { [k]: v }); krJamSave(j); }
+    function krLim(k, v) { const j = krJam(); j.lim[k] = Math.max(1, num(v) || IJD[k]); krJamSave(j); }
+    function libForm(id) {
+      const j = krJam(), l = id ? j.lib.find(x => x.id === id) : null, fm = $('#fm');
+      fm.innerHTML = `<div class="mh"><h3>${l ? 'Ubah' : 'Tambah'} Libur</h3><button type="button" class="x" onclick="cl()">✕</button></div>
+        <label>Tanggal</label><input id="lt" type="date" value="${esc(l ? l.tgl : today())}" required>
+        <label>Keterangan</label><input id="lk" list="dlLk" autocomplete="off" value="${esc(l ? l.ket : '')}">${dl('dlLk', ['Libur nasional', 'Cuti bersama', 'Hari raya', 'Renovasi'].concat(j.lib.map(x => x.ket)))}
+        <div class="fb">${l ? `<button type="button" class="btn d" onclick="libDel('${l.id}')">Hapus</button>` : ''}<button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
+      fm.onsubmit = e => {
+        e.preventDefault();
+        const d = { tgl: $('#lt').value, ket: $('#lk').value.trim() }; if (!d.tgl) return;
+        const J = krJam(); if (l) Object.assign(J.lib.find(x => x.id === id), d); else J.lib.push(Object.assign({ id: uid() }, d));
+        krJamSave(J); cl(); render();
+      };
+      openM();
+    }
+    function libDel(id) { const J = krJam(); J.lib = J.lib.filter(x => x.id !== id); krJamSave(J); cl(); render(); }
+    function krForm(id) {
+      const k = id ? find(D.kry, id) : null, fm = $('#fm'), used = k && ((D.ist || []).some(i => i.kid === id) || (D.ggt || []).some(g => g.kid === id || g.pid === id)), hari = k ? k.hari || [] : [1, 2, 3, 4, 5, 6];
+      fm.innerHTML = `<div class="mh"><h3>${k ? 'Ubah' : 'Tambah'} Karyawan</h3><button type="button" class="x" onclick="cl()">✕</button></div>
+        <label>Nama</label><input id="kn" autocomplete="off" value="${esc(k ? k.n : '')}" required>
+        <div class="g2"><div><label>Peran</label><input id="kp" list="dlKp" autocomplete="off" value="${esc(k ? k.per || '' : '')}">${dl('dlKp', ['Penjaga toko', 'Kasir', 'Operator cetak', 'Desainer', 'Admin'].concat((D.kry || []).map(x => x.per)))}</div>
+        <div><label>No. HP</label><input id="kt" inputmode="tel" value="${esc(k ? k.tel || '' : '')}"></div></div>
+        <label>Hari kerja</label><div class="seg" id="kh">${KDO.map(d => `<button type="button" class="${hari.includes(d) ? 'on' : ''}" data-d="${d}" onclick="this.classList.toggle('on')">${KD[d]}</button>`).join('')}</div>
+        <label class="ck"><input type="checkbox" id="ka" ${!k || k.on !== false ? 'checked' : ''}> Aktif</label>
+        <div class="fb">${k && !used ? `<button type="button" class="btn d" onclick="ask('Hapus karyawan ini?',()=>{D.kry=D.kry.filter(x=>x.id!=='${k.id}');save();cl();render()},'Hapus',1)">Hapus</button>` : ''}
+        <button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
+      fm.onsubmit = e => {
+        e.preventDefault();
+        const d = { n: $('#kn').value.trim(), per: $('#kp').value.trim(), tel: $('#kt').value.trim(), hari: [...fm.querySelectorAll('#kh button.on')].map(b => +b.dataset.d), on: $('#ka').checked };
+        if (!d.n) return;
+        D.kry = D.kry || [];
+        if (k) Object.assign(k, d); else D.kry.push(Object.assign({ id: uid() }, d));
+        save(); cl(); render();
+      };
+      openM();
+    }
+    function ggtForm(id) {
+      const K = (D.kry || []).filter(k => k.on !== false), g = id ? find(D.ggt, id) : null, fm = $('#fm');
+      if (K.length < 2) return toast('Tambah minimal dua karyawan aktif.');
+      const opt = sel => K.map(k => `<option value="${k.id}" ${sel === k.id ? 'selected' : ''}>${esc(k.n)}</option>`).join('');
+      fm.innerHTML = `<div class="mh"><h3>${g ? 'Ubah' : 'Tambah'} Pengganti</h3><button type="button" class="x" onclick="cl()">✕</button></div>
+        <div class="g2"><div><label>Digantikan</label><select id="gk">${opt(g && g.kid)}</select></div><div><label>Pengganti</label><select id="gp">${opt(g ? g.pid : K[1].id)}</select></div></div>
+        <div class="g2"><div><label>Mulai</label><input id="g1" type="date" value="${esc(g ? g.t1 : today())}" required></div><div><label>Sampai (opsional)</label><input id="g2" type="date" value="${esc(g ? g.t2 || '' : '')}"></div></div>
+        <label>Keterangan</label><input id="gt" list="dlGt" autocomplete="off" value="${esc(g ? g.ket || '' : '')}">${dl('dlGt', ['Sakit', 'Izin', 'Cuti', 'Keperluan keluarga'].concat((D.ggt || []).map(x => x.ket)))}
+        <div class="fb">${g ? `<button type="button" class="btn d" onclick="ask('Hapus penggantian ini?',()=>{D.ggt=D.ggt.filter(x=>x.id!=='${g.id}');save();cl();render()},'Hapus',1)">Hapus</button>` : ''}<button type="button" class="btn o" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;
+      fm.onsubmit = e => {
+        e.preventDefault();
+        const d = { kid: $('#gk').value, pid: $('#gp').value, t1: $('#g1').value, t2: $('#g2').value, ket: $('#gt').value.trim() };
+        if (d.kid === d.pid) return toast('Pengganti harus orang yang berbeda.');
+        if (!d.t1 || (d.t2 && d.t2 < d.t1)) return toast('Periksa tanggal.');
+        D.ggt = D.ggt || [];
+        if (g) Object.assign(g, d); else D.ggt.push(Object.assign({ id: uid() }, d));
+        save(); cl(); render(); toast('Pengganti tersimpan');
+      };
+      openM();
+    }
+    function istSheet(kid) {
+      const k = find(D.kry, kid), e = $('#cf'); if (!k) return;
+      e.innerHTML = `<div class="cb isheet"><div class="mh"><b style="font-size:17px">Istirahat · ${esc(k.n)}</b><button type="button" class="x" onclick="$('#cf').classList.remove('on')" aria-label="Tutup">✕</button></div>
+        <div style="display:grid;gap:8px;margin-top:8px">${Object.keys(IJ).map(j => `<button type="button" class="btn o" onclick="istStart('${kid}','${j}')">${IJ[j][0]}</button>`).join('')}</div></div>`;
+      e.classList.add('on');
+    }
+    function istStart(kid, jenis) {
+      const go = () => {
+        (D.ist = D.ist || []).push({ id: uid(), kid, tgl: today(), mulai: new Date().toISOString(), selesai: '', jenis });
+        $('#cf').classList.remove('on'); save(); render();
+      };
+      const others = krJaga(today()).duty.filter(e => e.k.id !== kid && !krAktif(e.k.id));
+      if (!others.length) { $('#cf').classList.remove('on'); return ask('Tidak ada penjaga lain. Toko ditinggal selama istirahat. Lanjutkan?', go, 'Mulai'); }
+      go();
+    }
+    function istEnd(id) {
+      const i = (D.ist || []).find(x => x.id === id); if (!i) return;
+      i.selesai = new Date().toISOString(); save(); render();
+      toast(`Istirahat ${IJ[i.jenis][0].toLowerCase()} selesai · ${istDur(i)}` + (istMs(i) > krJam().lim[i.jenis] * 6e4 ? ' (melewati batas)' : ''));
+    }
+
     R.man = function () {
       if (fwdMigrate()) saveBg();   // pelanggan yang diteruskan reseller ikut masuk daftar
       const piu = D.nota.filter(n => sisa(n) > 0);
@@ -3065,12 +3492,14 @@
         <div class="mt" style="margin:4px 0 8px">Stok dicatat per batch dan dipakai dari yang terlama. Berkurang saat SPK masuk “Sedang Diproduksi”.</div>`;
       if (!D.bahan.length) return h + '<div class="empty">Belum ada stok.</div></div>';
       h += D.bahan.map(b => {
-        const low = num(b.min) > 0 && num(b.q) <= num(b.min);
+        const low = num(b.min) > 0 && num(b.q) <= num(b.min), nl = (b.lots || []).length;
+        const info = [b.merek, b.sumber].filter(Boolean).map(esc).join(' · ');
         return `<div class="bbi"><div class="bbh"><div class="clk" onclick="bbForm('${b.id}')"><b>${esc(b.n)}</b>${num(b.q) <= 0 ? ' <span class="bd ex">Habis</span>' : low ? ' <span class="bd ex">Menipis</span>' : ''}
-            <div class="mt">${katName(b.kat) ? `<span class="etk" style="margin:0 4px 0 0">${esc(katName(b.kat))}</span>` : ''}${esc([b.merek, b.sumber].filter(Boolean).join(' · '))}${b.merek || b.sumber ? ' · ' : ''}Min. ${fmt(b.min || 0)} ${esc(b.s)}</div></div>
+            <div class="mt">${katName(b.kat) ? `<span class="etk" style="margin:0 4px 0 0">${esc(katName(b.kat))}</span>` : ''}Stok ${fmt(b.q)} ${esc(b.s)} · ${rp(b.h)}/${esc(b.s)}</div></div>
           <button class="btn o s" onclick="restock('${b.id}')">+ Stok</button></div>
-          <div class="bbs"><div><small>Stok</small><b>${fmt(b.q)} ${esc(b.s)}</b></div><div><small>Harga beli</small><b>${rp(b.h)}/${esc(b.s)}</b></div><div><small>Nilai</small><b>${rp(lotVal(b))}</b></div></div>
-          ${lotList(b)}</div>`;
+          ${dd('bb:' + b.id, 'Detail' + (nl > 1 ? ' · ' + nl + ' batch' : ''), `${info ? `<div class="mt" style="margin-bottom:6px">${info}</div>` : ''}<div class="mt" style="margin-bottom:6px">Stok minimum ${fmt(b.min || 0)} ${esc(b.s)}</div>
+            <div class="bbs"><div><small>Stok</small><b>${fmt(b.q)} ${esc(b.s)}</b></div><div><small>Harga beli</small><b>${rp(b.h)}/${esc(b.s)}</b></div><div><small>Nilai</small><b>${rp(lotVal(b))}</b></div></div>
+            ${lotList(b)}`)}</div>`;
       }).join('');
       return h + `<div class="row"><b>Total nilai stok</b><b>${rp(sum(D.bahan, b => lotVal(b)))}</b></div></div>`;
     }
@@ -3192,19 +3621,21 @@
       if (!D.habis.length) return h + '<div class="card empty">Belum ada bahan siklus.</div>';
       return h + D.habis.map(x => {
         const c = activeCyc(x.id), done = D.siklus.filter(s => s.bid === x.id && s.st === 'tutup').sort((a, b) => String(b.tt).localeCompare(String(a.tt)));
-        const used = D.produk.filter(p => (p.hb || []).includes(x.id)).map(p => p.n);
-        return `<div class="card"><div class="sh"><div class="clk" onclick="hbForm('${x.id}')"><b>${esc(x.n)}</b><div class="mt">${esc(x.mesin || '-')} · output dihitung per ${esc(x.ou)}${used.length ? ' · dipakai: ' + used.map(esc).join(', ') : ''}</div></div>
-          ${c ? '<span class="bd ok">Siklus aktif</span>' : '<span class="bd wr">Tidak ada siklus</span>'}</div>
-          ${c ? `<div class="card" style="margin:10px 0 0;background:var(--bg)">
+        const used = D.produk.filter(p => (p.hb || []).includes(x.id)).map(p => p.n), sb = c && c.sb && find(D.bahan, c.sb);
+        const det = `${used.length ? `<div class="mt" style="margin-bottom:8px">Dipakai: ${used.map(esc).join(', ')}</div>` : ''}
+          ${c ? `<div class="card" style="margin:0;background:var(--bg)">
               <div class="row"><span class="mt">Dibuka</span><span>${fd(c.tm)} · ${days(c.tm)} hari</span></div>
-              ${c.sb && find(D.bahan, c.sb) ? `<div class="row"><span class="mt">Dari stok</span><span>${esc(find(D.bahan, c.sb).n)} × ${fmt(c.sq)} ${esc(find(D.bahan, c.sb).s)}</span></div>` : ''}
+              ${sb ? `<div class="row"><span class="mt">Dari stok</span><span>${esc(sb.n)} × ${fmt(c.sq)} ${esc(sb.s)}</span></div>` : ''}
               <div class="row"><span class="mt">Modal</span><b>${rp(c.modal)}</b></div>
               <div class="row"><span class="mt">Output berjalan</span><b>${fmt(c.out)} ${esc(x.ou)}</b></div>
-              <div class="row"><span class="mt">HPP sementara</span><b>${c.out > 0 ? rp(c.modal / c.out) + ' / ' + esc(x.ou) : '-'}</b></div></div>
-              <div class="sa"><button class="btn s" onclick="closeCyc('${c.id}')">Tutup Siklus (bahan habis)</button></div>`
-            : `<div class="sa"><button class="btn s" onclick="openCyc('${x.id}')">Buka Siklus</button></div>`}
+              <div class="row"><span class="mt">HPP sementara</span><b>${c.out > 0 ? rp(c.modal / c.out) + ' / ' + esc(x.ou) : '-'}</b></div></div>` : ''}
           ${done.length ? `<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Periode</th><th class="r">Modal</th><th class="r">Penyesuaian</th><th class="r">Output</th><th class="r">HPP</th></tr></thead><tbody>${done.slice(0, 6).map(s =>
             `<tr><td>${fd(s.tm)} - ${fd(s.tt)}</td><td class="r">${rp(s.modal)}</td><td class="r">${s.adj ? rp(s.adj) : '-'}</td><td class="r">${fmt(s.out)}</td><td class="r"><b>${s.hpp != null ? rp(s.hpp) : '-'}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
+          ${!c && !done.length && !used.length ? '<div class="mt">Belum ada siklus.</div>' : ''}`;
+        return `<div class="card"><div class="sh"><div class="clk" onclick="hbForm('${x.id}')"><b>${esc(x.n)}</b><div class="mt">${esc(x.mesin || '-')} · output per ${esc(x.ou)}${c ? ` · berjalan ${fmt(c.out)} ${esc(x.ou)}` : ''}</div></div>
+          ${c ? '<span class="bd ok">Siklus aktif</span>' : '<span class="bd wr">Tidak ada siklus</span>'}</div>
+          <div class="sa">${c ? `<button class="btn s" onclick="closeCyc('${c.id}')">Tutup Siklus (bahan habis)</button>` : `<button class="btn s" onclick="openCyc('${x.id}')">Buka Siklus</button>`}</div>
+          ${dd('hb:' + x.id, 'Detail siklus' + (done.length ? ' · ' + done.length + ' riwayat' : ''), det)}
         </div>`;
       }).join('');
     }
@@ -3353,10 +3784,16 @@
         const harga = p.tipe === 'lembar'
           ? (p.tier || []).map(t => `≥${fmt(t.min)}: ${rp(t.hU)}${num(t.hR) ? ' / R ' + rp(t.hR) : ''}`).join(' · ')
           : `${rp(p.hU)}${num(p.hR) ? ' · reseller ' + rp(p.hR) : ''} / ${OU[p.tipe]}`;
-        return `<div class="card clk" onclick="prodForm('${p.id}')"><div class="sh"><b>${esc(p.n)}</b><span>${jenisOf(p) === 'luar' ? '<span class="bd cy">Di luar</span> ' : jenisOf(p) === 'jual' ? '<span class="bd pr">Jual langsung</span> ' : ''}${p.aktif ? '<span class="bd ok">Aktif</span>' : '<span class="bd">Nonaktif</span>'}</span></div>
-          ${p.merek || p.sumber ? `<div class="mt">${esc([p.merek, p.sumber].filter(Boolean).join(' · '))}</div>` : ''}
-          <div class="mt">${TP[p.tipe]} · ${harga}</div>${katName(p.kat) ? `<div class="mt">Kategori: <b>${esc(katFull(p))}</b></div>` : ''}
-          <div class="mt">${jenisOf(p) === 'luar' ? `Modal vendor: ${rp(p.vend)} / ${OU[p.tipe]}` : jenisOf(p) === 'jual' ? `Bahan: ${bh ? esc(bh.n) : '-'}` : `Bahan: ${bh ? esc(bh.n) : '-'} · Bahan siklus: ${(p.hb || []).map(i => esc((find(D.habis, i) || {}).n || '')).filter(Boolean).join(', ') || '-'}`}</div></div>`;
+        const jn = jenisOf(p), hbn = (p.hb || []).map(i => esc((find(D.habis, i) || {}).n || '')).filter(Boolean).join(', ');
+        const det = [
+          p.merek || p.sumber ? `<div class="mt">${esc([p.merek, p.sumber].filter(Boolean).join(' · '))}</div>` : '',
+          katName(p.kat) ? `<div class="mt">Kategori: <b>${esc(katFull(p))}</b></div>` : '',
+          jn === 'luar' ? `<div class="mt">Modal vendor: ${rp(p.vend)} / ${OU[p.tipe]}</div>`
+            : `<div class="mt">Bahan: ${bh ? esc(bh.n) : '-'}</div>${jn === 'jual' ? '' : `<div class="mt">Bahan siklus: ${hbn || '-'}</div>`}`
+        ].join('');
+        return `<div class="card clk" onclick="prodForm('${p.id}')"><div class="sh"><b>${esc(p.n)}</b><span>${jn === 'luar' ? '<span class="bd cy">Di luar</span> ' : jn === 'jual' ? '<span class="bd pr">Jual langsung</span> ' : ''}${p.aktif ? '<span class="bd ok">Aktif</span>' : '<span class="bd">Nonaktif</span>'}</span></div>
+          <div class="mt">${TP[p.tipe]} · ${harga}</div>
+          ${dd('pr:' + p.id, 'Detail', det)}</div>`;
       }).join('');
     }
     let PF = null;
