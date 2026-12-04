@@ -1191,29 +1191,44 @@
     return cv;
   }
   function cardProduk(o, img) {
-    var cv = canvas(), c = cv.getContext('2d'), px = 100, py = 140, pw = 880, ph = 430;
+    var cv = canvas(), c = cv.getContext('2d');
     frame(c, '#01AEF2', '#8a4fd8', '#EF018D');
+    c.font = '800 58px ' + FF; var ls = wrap(c, o.pn, 880, 2);
+    c.font = '500 26px ' + FF; var dl = o.desc ? wrap(c, o.desc, 880, 2) : [];
+    var pw = Math.max(420, Math.min(560, 554 - (dl.length ? (dl.length - 1) * 34 : -34) - (ls.length - 1) * 62)), ph = pw, px = 540 - pw / 2, py = 140, tx = 100;
     c.save(); rr(c, px, py, pw, ph, 36); c.clip();
-    if (img && img.width) { var s = Math.max(pw / img.width, ph / img.height), w = img.width * s, h = img.height * s; c.drawImage(img, px + (pw - w) / 2, py + (ph - h) / 2, w, h); }
+    if (img && img.width) {
+      var ar = img.width / img.height, s = Math.max(pw / img.width, ph / img.height), w = img.width * s, h = img.height * s;
+      if (ar > 0.88 && ar < 1.14) c.drawImage(img, px + (pw - w) / 2, py + (ph - h) / 2, w, h);
+      else {
+        c.fillStyle = '#f3f4f6'; c.fillRect(px, py, pw, ph);
+        try { c.filter = 'blur(28px)'; } catch (e) {}
+        c.drawImage(img, px + (pw - w) / 2 - 20, py + (ph - h) / 2 - 20, w + 40, h + 40);
+        c.filter = 'none'; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(px, py, pw, ph);
+        var s2 = Math.min(pw / img.width, ph / img.height), w2 = img.width * s2, h2 = img.height * s2;
+        c.drawImage(img, px + (pw - w2) / 2, py + (ph - h2) / 2, w2, h2);
+      }
+    }
     else {
       var g = c.createLinearGradient(px, py, px + pw, py + ph); g.addColorStop(0, '#e0f4fd'); g.addColorStop(1, '#fde3f1'); c.fillStyle = g; c.fillRect(px, py, pw, ph);
       c.textAlign = 'center'; c.fillStyle = 'rgba(239,1,141,.85)'; c.font = '800 230px ' + FF; c.fillText(String(o.pn).trim().charAt(0).toUpperCase() || '#', px + pw / 2, py + ph / 2 + 80);
     }
     c.restore();
+    c.lineWidth = 4; c.strokeStyle = '#e4e7ec'; rr(c, px, py, pw, ph, 36); c.stroke();
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    if (o.label) { c.font = '800 26px ' + FF; var lw = c.measureText(o.label).width + 40; rr(c, px + 22, py + 22, lw, 52, 26); c.fillStyle = '#FDF202'; c.fill(); c.fillStyle = '#15171c'; c.fillText(o.label, px + 42, py + 58); }
-    if (o.habis) { c.font = '800 26px ' + FF; var hw = c.measureText('STOK HABIS').width + 40; rr(c, px + pw - hw - 22, py + 22, hw, 52, 26); c.fillStyle = '#374151'; c.fill(); c.fillStyle = '#fff'; c.fillText('STOK HABIS', px + pw - hw - 2, py + 58); }
-    c.font = '800 58px ' + FF; var ls = wrap(c, o.pn, 880, 2); c.fillStyle = '#15171c';
-    ls.forEach(function (t, i) { c.fillText(t, px, 650 + i * 66); });
-    var yN = 650 + (ls.length - 1) * 66;
-    if (o.tipe) { c.font = '700 26px ' + FF; var tw = c.measureText(o.tipe).width + 40; rr(c, px, yN + 24, tw, 48, 24); c.fillStyle = 'rgba(1,174,242,.14)'; c.fill(); c.fillStyle = '#0286bd'; c.fillText(o.tipe, px + 20, yN + 58); }
-    c.fillStyle = '#d4007f'; fit(c, o.harga, 880, 72, 800); c.fillText(o.harga, px, yN + 160);
-    if (o.desc) { c.font = '500 28px ' + FF; c.fillStyle = '#6b7280'; c.fillText(wrap(c, o.desc, 880, 1)[0], px, yN + 212); }
-    var tot = qrAt(c, o.url, 972, 968, 230);
-    c.fillStyle = '#6b7280'; c.font = '600 26px ' + FF; c.fillText('Pesan online di', px, 1000);
-    c.fillStyle = '#15171c'; fit(c, String(o.nama), 560, 42, 800); c.fillText(String(o.nama), px, 1050);
-    if (o.tag) { c.fillStyle = '#6b7280'; fit(c, o.tag, 560, 28, 600); c.fillText(o.tag, px, 1092); }
-    c.fillStyle = '#d4007f'; fit(c, o.url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, ''), 560, 24, 700); c.fillText(o.url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, ''), px, 1140);
+    if (o.label) { c.font = '800 26px ' + FF; var lw = c.measureText(o.label).width + 40; rr(c, px + 18, py + 18, lw, 52, 26); c.fillStyle = '#FDF202'; c.fill(); c.fillStyle = '#15171c'; c.fillText(o.label, px + 38, py + 54); }
+    if (o.habis) { c.font = '800 26px ' + FF; var hw = c.measureText('STOK HABIS').width + 40; rr(c, px + pw - hw - 18, py + 18, hw, 52, 26); c.fillStyle = '#374151'; c.fill(); c.fillStyle = '#fff'; c.fillText('STOK HABIS', px + pw - hw + 2, py + 54); }
+    var y1 = py + ph + 76;
+    c.font = '800 58px ' + FF; c.fillStyle = '#15171c';
+    ls.forEach(function (t, i) { c.fillText(t, tx, y1 + i * 62); });
+    var yN = y1 + (ls.length - 1) * 62;
+    if (o.tipe) { c.font = '700 26px ' + FF; var tw = c.measureText(o.tipe).width + 40; rr(c, tx, yN + 20, tw, 46, 23); c.fillStyle = 'rgba(1,174,242,.14)'; c.fill(); c.fillStyle = '#0286bd'; c.fillText(o.tipe, tx + 20, yN + 53); }
+    c.fillStyle = '#d4007f'; fit(c, o.harga, 880, 66, 800); c.fillText(o.harga, tx, yN + 135);
+    if (dl.length) { c.font = '500 26px ' + FF; c.fillStyle = '#4b5563'; dl.forEach(function (t, i) { c.fillText(t, tx, yN + 180 + i * 34); }); }
+    var tot = qrAt(c, o.url, 972, 988, 210);
+    c.fillStyle = '#6b7280'; c.font = '600 26px ' + FF; c.fillText('Pesan online di', tx, 1030);
+    c.fillStyle = '#15171c'; fit(c, String(o.nama), 560, 42, 800); c.fillText(String(o.nama), tx, 1080);
+    if (o.tag) { c.fillStyle = '#6b7280'; fit(c, o.tag, 560, 28, 600); c.fillText(o.tag, tx, 1122); }
     c.textAlign = 'center'; if (o.foot) { c.fillStyle = '#fff'; c.font = '700 32px ' + FF; c.fillText(o.foot, 540, 1292); }
     return cv;
   }
