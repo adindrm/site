@@ -1580,7 +1580,7 @@
     const JN = { sendiri: 'Produksi sendiri', luar: 'Dibuat di luar', jual: 'Jual bahan langsung' };
     const jenisOf = p => (p && p.jenis) || 'sendiri';
     const TP = { m2: 'Per m² (ukuran)', lembar: 'Per lembar (bertingkat)', tetap: 'Harga tetap / paket' };
-    const OU = { m2: 'm²', lembar: 'lembar', tetap: 'pcs' };
+    const OU = { m2: 'm²', lembar: 'lembar', tetap: 'Paket' };
     const FSAT = { pcs: 'per pcs', m2: 'per m²', order: 'per order' };
     const MET = ['Tunai', 'Transfer', 'QRIS'];
     const TAB = { man: 'plg', inv: 'bb', prod: 'aktif', et: 'pr', aset: 'daf', kry: 'now' };
@@ -4086,7 +4086,7 @@
             ${PF.tier.length > 1 ? `<button type="button" class="x" onclick="PF.tier.splice(${i},1);drawPF()">✕</button>` : '<span></span>'}</div>`).join('')}
           <button type="button" class="btn o s" style="margin-top:8px" onclick="PF.tier.push({min:'',hU:'',hR:''});drawPF()">+ Tingkat harga</button>`;
       } else {
-        h += `<div class="g2"><div><label>Harga umum / pcs (Rp)</label>${ni('hU')}</div><div><label>Harga reseller / pcs (Rp)</label>${ni('hR', 'sama dgn umum')}</div></div>`;
+        h += `<div class="g2"><div><label>Harga umum / ${PF.tipe === 'tetap' ? 'Paket' : 'pcs'} (Rp)</label>${ni('hU')}</div><div><label>Harga reseller / ${PF.tipe === 'tetap' ? 'Paket' : 'pcs'} (Rp)</label>${ni('hR', 'sama dgn umum')}</div></div>`;
       }
       h += `<div class="g2"><div><label>Minimal pesan (${OU[PF.tipe]})</label>${ni('minQ', 'tanpa minimum')}</div><div><label>Pembulatan harga (Rp)</label>${ni('bulat', 'mis. 500')}</div></div>
         ${PF.jenis === 'luar' ? `<div class="sec">Modal vendor</div>
