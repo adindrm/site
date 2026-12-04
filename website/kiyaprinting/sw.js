@@ -1,4 +1,4 @@
-const V = 'kiya-v21';
+const V = 'kiya-v22';
 const SHELL = [
   './',
   'index.html',
