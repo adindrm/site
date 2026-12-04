@@ -120,7 +120,7 @@
     .brand .lw { position: relative; flex: none; display: grid; }
     .brand .lw > svg { width: 31px; height: 39px; }
     .stl { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-style: normal; font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: .02em; padding: 3px 6px; border-radius: 999px; color: #fff; background: var(--ok); border: 2px solid var(--sf); white-space: nowrap; pointer-events: none; }
-    .stl.x { background: var(--ex); }
+    .stl.off { background: var(--ex); }
     .brand > div { flex: 1; min-width: 0; }
     .brand b { display: block; font-size: 16px; letter-spacing: .06em; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand small { color: var(--mt); }
@@ -798,7 +798,7 @@
       };
 
       /* ---- Sinkron banyak perangkat: gabung per catatan (bukan menimpa), cek perubahan berkala ---- */
-      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'kat', 'sub', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk', 'aset', 'kry', 'ggt', 'ist', 'abs', 'tks'];
+      var COLS = ['bahan', 'habis', 'siklus', 'fin', 'produk', 'kat', 'sub', 'plg', 'nota', 'opex', 'pnota', 'minv', 'spk', 'aset', 'kry', 'ggt', 'ist', 'abs', 'tks', 'hb'];
       var SENT = 'mm_sent', needPull = false, lastAct = Date.now();
       function jget(k, d) { try { var v = ls.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
       function jset(k, v) { try { setI.call(ls, k, JSON.stringify(v)); } catch (e) {} }
@@ -1135,6 +1135,102 @@
     return cv;
   }
 
+  /* --- Kartu status toko & kartu produk --- */
+  function logoAt(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s); c.translate(-70, -50);
+    LOGO.forEach(function (l) { c.fillStyle = l[0]; c.fill(new Path2D(l[1])); });
+    c.strokeStyle = '#020001'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+    [[217.4, 57.6, 217.4, 239, 78.8, 239], [219.6, 59.8, 219.6, 241.2, 81, 241.2], [221.8, 61.9, 221.8, 243.4, 83.2, 243.4]].forEach(function (a) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[2], a[3]); c.lineTo(a[4], a[5]); c.stroke(); });
+    c.restore();
+  }
+  function frame(c, g0, g1, g2) {
+    var W = 1080, H = 1350, g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, g0); g.addColorStop(0.55, g1); g.addColorStop(1, g2); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.12)'; [[110, 90, 230], [1010, 330, 170], [60, 1180, 200], [980, 1230, 260]].forEach(function (a) { c.beginPath(); c.arc(a[0], a[1], a[2], 0, 7); c.fill(); });
+    c.fillStyle = '#FDF202'; c.beginPath(); c.moveTo(W, 1140); c.lineTo(W, H); c.lineTo(820, H); c.closePath(); c.globalAlpha = .9; c.fill(); c.globalAlpha = 1;
+    c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 70; c.shadowOffsetY = 26; c.fillStyle = '#fff'; rr(c, 70, 100, 940, 1120, 60); c.fill(); c.restore();
+    c.save(); rr(c, 70, 100, 940, 1120, 60); c.clip(); ['#01AEF2', '#EF018D', '#FDF202'].forEach(function (k, i) { c.fillStyle = k; c.fillRect(70 + i * 313.4, 100, 313.4, 18); }); c.restore();
+  }
+  function canvas() { var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; return cv; }
+  function wrap(c, t, w, max) {
+    var ws = String(t).split(/\s+/), ls = [], cur = '';
+    for (var i = 0; i < ws.length; i++) {
+      var tr = cur ? cur + ' ' + ws[i] : ws[i];
+      if (c.measureText(tr).width > w && cur) { ls.push(cur); cur = ws[i]; } else cur = tr;
+    }
+    if (cur) ls.push(cur);
+    if (ls.length > max) { ls = ls.slice(0, max); var l = ls[max - 1]; while (l.length > 1 && c.measureText(l + '…').width > w) l = l.slice(0, -1); ls[max - 1] = l + '…'; }
+    return ls;
+  }
+  function qrAt(c, url, x, y, lim) {
+    var q = qr(url), n = q.length, mp = Math.floor(lim / (n + 4)), tot = mp * (n + 4);
+    x = x == null ? (1080 - tot) / 2 : x - tot;
+    rr(c, x - 20, y - 20, tot + 40, tot + 40, 32); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#e4e7ec'; c.stroke();
+    c.fillStyle = '#000'; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) if (q[j][i]) c.fillRect(x + (i + 2) * mp, y + (j + 2) * mp, mp, mp);
+    return tot;
+  }
+  var STT = {
+    buka: ['#01AEF2', '#0f9d8a', '#16a34a', '#16a34a', 'KAMI BUKA'],
+    tutup: ['#4b5563', '#7f2f3a', '#dc2626', '#dc2626', 'KAMI TUTUP'],
+    jeda: ['#f59e0b', '#e07a1a', '#EF018D', '#d97706', 'TUTUP SEMENTARA'],
+    info: ['#01AEF2', '#8a4fd8', '#EF018D', '#EF018D', 'PESAN ONLINE']
+  };
+  function cardStatus(o) {
+    var cv = canvas(), c = cv.getContext('2d'), th = STT[o.state] || STT.info;
+    frame(c, th[0], th[1], th[2]);
+    logoAt(c, 468, 150, .9);
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = '#15171c'; fit(c, String(o.nama).toUpperCase(), 820, 70, 800); c.fillText(String(o.nama).toUpperCase(), 540, 410);
+    if (o.tag) { c.fillStyle = '#6b7280'; fit(c, o.tag, 820, 30, 600); c.fillText(o.tag, 540, 456); }
+    rr(c, 170, 496, 740, 130, 65); c.fillStyle = th[3]; c.fill();
+    c.fillStyle = '#fff'; fit(c, th[4], 660, 68, 800); c.fillText(th[4], 540, 582);
+    if (o.l1) { c.fillStyle = '#15171c'; fit(c, o.l1, 840, 44, 700); c.fillText(o.l1, 540, 702); }
+    if (o.l2) { c.fillStyle = '#6b7280'; fit(c, o.l2, 840, 32, 600); c.fillText(o.l2, 540, 754); }
+    var tot = qrAt(c, o.url, null, 830, 290);
+    c.fillStyle = '#15171c'; c.font = '700 30px ' + FF; c.fillText('Pindai untuk memesan', 540, 830 + tot + 72);
+    if (o.foot) { c.fillStyle = '#fff'; c.font = '700 32px ' + FF; c.fillText(o.foot, 540, 1292); }
+    return cv;
+  }
+  function cardProduk(o, img) {
+    var cv = canvas(), c = cv.getContext('2d'), px = 100, py = 140, pw = 880, ph = 430;
+    frame(c, '#01AEF2', '#8a4fd8', '#EF018D');
+    c.save(); rr(c, px, py, pw, ph, 36); c.clip();
+    if (img && img.width) { var s = Math.max(pw / img.width, ph / img.height), w = img.width * s, h = img.height * s; c.drawImage(img, px + (pw - w) / 2, py + (ph - h) / 2, w, h); }
+    else {
+      var g = c.createLinearGradient(px, py, px + pw, py + ph); g.addColorStop(0, '#e0f4fd'); g.addColorStop(1, '#fde3f1'); c.fillStyle = g; c.fillRect(px, py, pw, ph);
+      c.textAlign = 'center'; c.fillStyle = 'rgba(239,1,141,.85)'; c.font = '800 230px ' + FF; c.fillText(String(o.pn).trim().charAt(0).toUpperCase() || '#', px + pw / 2, py + ph / 2 + 80);
+    }
+    c.restore();
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    if (o.label) { c.font = '800 26px ' + FF; var lw = c.measureText(o.label).width + 40; rr(c, px + 22, py + 22, lw, 52, 26); c.fillStyle = '#FDF202'; c.fill(); c.fillStyle = '#15171c'; c.fillText(o.label, px + 42, py + 58); }
+    if (o.habis) { c.font = '800 26px ' + FF; var hw = c.measureText('STOK HABIS').width + 40; rr(c, px + pw - hw - 22, py + 22, hw, 52, 26); c.fillStyle = '#374151'; c.fill(); c.fillStyle = '#fff'; c.fillText('STOK HABIS', px + pw - hw - 2, py + 58); }
+    c.font = '800 58px ' + FF; var ls = wrap(c, o.pn, 880, 2); c.fillStyle = '#15171c';
+    ls.forEach(function (t, i) { c.fillText(t, px, 650 + i * 66); });
+    var yN = 650 + (ls.length - 1) * 66;
+    if (o.tipe) { c.font = '700 26px ' + FF; var tw = c.measureText(o.tipe).width + 40; rr(c, px, yN + 24, tw, 48, 24); c.fillStyle = 'rgba(1,174,242,.14)'; c.fill(); c.fillStyle = '#0286bd'; c.fillText(o.tipe, px + 20, yN + 58); }
+    c.fillStyle = '#d4007f'; fit(c, o.harga, 880, 72, 800); c.fillText(o.harga, px, yN + 160);
+    if (o.desc) { c.font = '500 28px ' + FF; c.fillStyle = '#6b7280'; c.fillText(wrap(c, o.desc, 880, 1)[0], px, yN + 212); }
+    var tot = qrAt(c, o.url, 972, 968, 230);
+    c.fillStyle = '#6b7280'; c.font = '600 26px ' + FF; c.fillText('Pesan online di', px, 1000);
+    c.fillStyle = '#15171c'; fit(c, String(o.nama), 560, 42, 800); c.fillText(String(o.nama), px, 1050);
+    if (o.tag) { c.fillStyle = '#6b7280'; fit(c, o.tag, 560, 28, 600); c.fillText(o.tag, px, 1092); }
+    c.fillStyle = '#d4007f'; fit(c, o.url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, ''), 560, 24, 700); c.fillText(o.url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, ''), px, 1140);
+    c.textAlign = 'center'; if (o.foot) { c.fillStyle = '#fff'; c.font = '700 32px ' + FF; c.fillText(o.foot, 540, 1292); }
+    return cv;
+  }
+  function loadImg(u) {
+    return new Promise(function (res) {
+      if (!u) return res(null);
+      var im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = function () { res(im); }; im.onerror = function () { res(null); };
+      setTimeout(function () { res(null); }, 6000); im.src = u;
+    });
+  }
+  function mkCard(o) {
+    if (o.type === 'status') return Promise.resolve(cardStatus(o));
+    if (o.type === 'produk') return loadImg(o.img).then(function (im) { return cardProduk(o, im); });
+    return Promise.resolve(card(o));
+  }
+
   /* --- Lembar pratinjau --- */
   var CSS = '#kps{position:fixed;inset:0;z-index:100000;background:#000a;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '#kps .b{background:var(--sf,#fff);color:var(--tx,#15171c);width:100%;max-width:440px;max-height:96dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:kpsu .28s}' +
@@ -1251,21 +1347,20 @@
     var old = document.getElementById('kps'); if (old) old.remove();
     if (!document.getElementById('kps-css')) { var st = document.createElement('style'); st.id = 'kps-css'; st.textContent = CSS; document.head.appendChild(st); }
     var el = document.createElement('div'); el.id = 'kps';
-    el.innerHTML = '<div class="b" role="dialog" aria-modal="true" aria-label="Bagikan"><div class="h"><h3>Bagikan ' + String(o.nama).replace(/[<>&]/g, '') + '</h3><button class="x" aria-label="Tutup">✕</button></div><img class="im" alt="Kartu bagikan"><div class="bt"></div><div class="m"></div></div>';
+    el.innerHTML = '<div class="b" role="dialog" aria-modal="true" aria-label="Bagikan"><div class="h"><h3>' + String(o.title || ('Bagikan ' + o.nama)).replace(/[<>&]/g, '') + '</h3><button class="x" aria-label="Tutup">✕</button></div><img class="im" alt="Kartu bagikan"><div class="bt"></div><div class="m"></div></div>';
     document.body.appendChild(el);
     var im = el.querySelector('.im'), bt = el.querySelector('.bt'), ms = el.querySelector('.m');
     function close() { el.remove(); document.removeEventListener('keydown', esc); }
     function esc(e) { if (e.key === 'Escape') close(); }
     el.querySelector('.x').onclick = close; document.addEventListener('keydown', esc);
     function note(t) { ms.textContent = t; }
-    var cv; try { cv = card(o); } catch (e) { note('Gambar gagal dibuat.'); return; }
-    cv.toBlob(function (blob) {
+    mkCard(o).then(function (cv) { cv.toBlob(function (blob) {
       if (!blob) return note('Gambar gagal dibuat.');
-      var url = URL.createObjectURL(blob), fname = String(o.nama).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', file;
+      var url = URL.createObjectURL(blob), fname = String(o.fname || o.nama).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', file;
       try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) {}
       im.src = url;
       function btn(t, f, ol) { var b = document.createElement('button'); b.className = 'k' + (ol ? ' o' : ''); b.textContent = t; b.onclick = f; bt.appendChild(b); }
-      var text = o.nama + (o.tag ? ' · ' + o.tag : '') + '\n' + o.url;
+      var text = o.text || (o.nama + (o.tag ? ' · ' + o.tag : '') + '\n' + o.url);
       if (navigator.share) btn('Bagikan', function () {
         var d = { title: o.nama, text: text };
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) d.files = [file]; else d.url = o.url;
@@ -1277,7 +1372,7 @@
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.url).then(ok, function () { prompt('Salin tautan:', o.url); });
         else prompt('Salin tautan:', o.url);
       }, true);
-    }, 'image/png');
+    }, 'image/png'); }).catch(function () { note('Gambar gagal dibuat.'); });
   };
 })();
 
@@ -1376,6 +1471,7 @@
       ist: [],     // istirahat: {id,kid,tgl,mulai,selesai,jenis}; jam buka & batas istirahat ada di cfg.jam
       abs: [],     // kehadiran: {id,kid,tgl,masuk,keluar}
       tks: [],     // kontrol toko: {id,tgl,t,j:'buka'|'jeda'|'tutup',kid,ket}
+      hb: [],      // perangkat terhubung: {id,t} terakhir terlihat (dipakai tutup otomatis)
       aset: [],    // aset usaha: {id,n,kat,merek,sn,tgl,h,umur,lok,kond,nx,ket,rw:[{id,tgl,ket,j,ox}]}
       pnota: [],   // nota pembelian: {id,no,tgl,toko,items:[{bid,n,q,s,h}],ongkir,ket,st,file:{id,name,type,size}|null}
       minv: [],    // invoice manual: {id,no,tgl,nama,tel,alamat,items:[{d,q,h}],disk,dp,ket}
@@ -1654,6 +1750,7 @@
       if (bel.length) L.push({ c: 'var(--cy)', i: 'card', t: `${bel.length} nota belum lunas`, h: `<div class="mt">Total tagihan ${rp(sum(bel, n => sisa(n)))}.</div>`, a: [['Lihat Tagihan', "TAB.man='piu';go('man')"]] });
       if ((D.kry || []).length) {
         const tk = krToko(t), J = krJaga(t), lim = krJam().lim;
+        if (tk.grace) L.push({ c: 'var(--wr)', i: 'bell', t: 'Toko melewati jam tutup', h: `<div class="mt">Tutup otomatis pukul ${jm(new Date(tk.at).toISOString())} bila tidak ada aktivitas.</div>`, a: [['Buka Karyawan', "TAB.kry='now';go('kry')"]] });
         if (tk.s === 'buka' && !J.duty.length) L.push({ c: 'var(--ex)', i: 'alert', t: 'Belum ada penjaga toko hari ini', h: '<div class="mt">Atur jadwal atau pengganti sementara.</div>', a: [['Buka Karyawan', "TAB.kry='now';go('kry')"]] });
         if ((D.abs || []).length && tk.s === 'buka' && !(D.abs || []).some(a => a.tgl === t && !a.keluar)) L.push({ c: 'var(--wr)', i: 'bell', t: 'Jam buka, belum ada yang masuk', h: '<div class="mt">Catat masuk dari halaman Karyawan.</div>', a: [['Buka Karyawan', "TAB.kry='now';go('kry')"]] });
         (D.ist || []).filter(i => !i.selesai && Date.now() - new Date(i.mulai) > num(lim[i.jenis]) * 6e4).forEach(i => L.push({ c: 'var(--wr)', i: 'bell', t: esc((find(D.kry, i.kid) || {}).n || '-') + ' istirahat melewati batas', h: `<div class="mt">${IJ[i.jenis][0]} · ${istDur(i)}</div>`, a: [['Buka Karyawan', "TAB.kry='now';go('kry')"]] }));
@@ -3251,9 +3348,19 @@
     const stlHTML = () => {
       if (!(D.cfg && D.cfg.jam) && !tksLast(today())) return '';
       const tk = krToko(today()), o = tk.s === 'buka';
-      return `<i class="stl ${o ? '' : 'x'}" id="stl" title="${esc(tk.t)}">${o ? 'Buka' : 'Tutup'}</i>`;
+      return `<i class="stl ${o ? '' : 'off'}" id="stl" title="${esc(tk.t)}">${o ? 'Buka' : 'Tutup'}</i>`;
     };
     const tksLast = d => (D.tks || []).filter(e => e.tgl === d).sort((x, y) => String(x.t).localeCompare(String(y.t))).pop();
+    const hbSeen = () => (D.hb || []).reduce((m, x) => Math.max(m, new Date(x.t).getTime() || 0), 0);
+    const inSession = (d, e) => !!(e && e.j === 'buka') || (D.abs || []).some(a => a.tgl === d && !a.keluar);
+    /* Acuan hitung mundur 2 jam: yang paling akhir di antara jadwal tutup, terakhir perangkat terhubung, dan aktivitas buka/masuk setelah jadwal */
+    function krRef(d, h, e) {
+      let r = new Date(d + 'T' + h.t + ':00').getTime();
+      const seen = hbSeen(); if (seen && ymd(new Date(seen)) === d) r = Math.max(r, seen);
+      if (e && e.j === 'buka') r = Math.max(r, new Date(e.t).getTime());
+      (D.abs || []).forEach(a => { if (a.tgl === d) r = Math.max(r, new Date(a.masuk).getTime()); });
+      return r;
+    }
     function krToko(d) {
       const j = krJam(), lib = j.lib.find(l => l.tgl === d), h = j.h[krDay(d)], now = new Date(), n = now.getHours() * 60 + now.getMinutes();
       let b;
@@ -3262,13 +3369,53 @@
       else if (n < hm(h.b)) b = { s: 'belum', t: 'Buka pukul ' + h.b };
       else if (n >= hm(h.t)) b = { s: 'tutup', t: 'Tutup sejak ' + h.t, after: 1 };
       else b = { s: 'buka', t: h.b + ' - ' + h.t };
-      const e = tksLast(d); if (!e) return b;
-      if (e.j === 'tutup') return { s: 'tutup', t: 'Ditutup ' + jm(e.t), man: 1 };
-      if (e.j === 'jeda') return { s: 'jeda', t: 'Tutup sementara' + (e.ket ? ': ' + e.ket : '') + ' sejak ' + jm(e.t), man: 1, since: e.t };
-      const em = new Date(e.t);
-      if (b.after && em.getHours() * 60 + em.getMinutes() < hm(h.t)) return b;
+      const e = tksLast(d);
+      if (e && e.j === 'tutup') return { s: 'tutup', t: (e.auto ? 'Ditutup otomatis ' : 'Ditutup ') + jm(e.t), man: 1 };
+      if (e && e.j === 'jeda') return { s: 'jeda', t: 'Tutup sementara' + (e.ket ? ': ' + e.ket : '') + ' sejak ' + jm(e.t), man: 1, since: e.t };
+      if (b.after && inSession(d, e)) {
+        const ref = krRef(d, h, e), at = ref + 2 * 3600e3;
+        if (Date.now() < at) return { s: 'buka', t: 'Melewati jadwal, tutup otomatis ' + jm(new Date(at).toISOString()), man: 1, grace: 1, at, ref };
+        return { s: 'tutup', t: 'Waktu tutup otomatis lewat', auto: 1, at, ref };
+      }
+      if (!e) return b;
       return { s: 'buka', t: 'Dibuka ' + jm(e.t), man: 1 };
     }
+    /* Tutup otomatis: dijalankan di perangkat admin. Mencatat pulang untuk yang lupa dan menutup toko setelah 2 jam lewat jadwal. */
+    function krAuto() {
+      if (!window.KPsynced || !(D.cfg && D.cfg.jam)) return;
+      const t = today(), j = krJam(), iso = ms => new Date(ms).toISOString(), seen = hbSeen();
+      let ch = false;
+      const refOf = d => { const h = j.h[krDay(d)]; if (!h || !h.on || j.lib.some(l => l.tgl === d)) return 0; let r = new Date(d + 'T' + h.t + ':00').getTime(); if (seen && ymd(new Date(seen)) === d) r = Math.max(r, seen); return r; };
+      (D.abs || []).filter(a => !a.keluar && a.tgl < t).forEach(a => { const m = new Date(a.masuk).getTime(), r = refOf(a.tgl); a.keluar = iso(Math.max(m, r || Math.min(m + 8 * 36e5, new Date(a.tgl + 'T23:59:00').getTime()))); a.oto = 1; ch = true; });
+      (D.ist || []).filter(i => !i.selesai && i.tgl < t).forEach(i => { i.selesai = iso(new Date(i.mulai).getTime() + num(j.lim[i.jenis]) * 6e4); ch = true; });
+      const tk = krToko(t);
+      if (tk.auto && tk.s === 'tutup') {
+        (D.abs || []).filter(a => !a.keluar && a.tgl === t).forEach(a => { a.keluar = iso(Math.max(new Date(a.masuk).getTime(), tk.ref)); a.oto = 1; });
+        (D.ist || []).filter(i => !i.selesai && i.tgl === t).forEach(i => { i.selesai = iso(Math.max(new Date(i.mulai).getTime(), tk.ref)); });
+        (D.tks = D.tks || []).push({ id: uid(), tgl: t, t: iso(tk.at), j: 'tutup', kid: '', ket: '', auto: 1 }); ch = true;
+      }
+      if (ch) { save(); render(); }
+    }
+    /* Penanda perangkat terhubung: hanya ditulis saat toko sedang berjalan mendekati/lewat jam tutup */
+    const DEVID = (() => { try { let v = localStorage.getItem('kp_dev'); if (!v) { v = uid(); localStorage.setItem('kp_dev', v); } return v; } catch (e) { return 'dev'; } })();
+    function hbBeat(force) {
+      try {
+        if (!(D.cfg && D.cfg.jam) || (document.hidden && !force)) return;
+        const t = today(), h = krJam().h[krDay(t)];
+        if (!h.on || !inSession(t, tksLast(t))) return;
+        const now = Date.now();
+        if (now < new Date(t + 'T' + h.t + ':00').getTime() - 15 * 6e4) return;
+        D.hb = D.hb || [];
+        const r = D.hb.find(x => x.id === DEVID);
+        if (r && !force && now - new Date(r.t).getTime() < 3 * 6e4) return;
+        if (r) r.t = new Date(now).toISOString(); else D.hb.push({ id: DEVID, t: new Date(now).toISOString() });
+        save();
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => hbBeat(document.hidden));
+    window.addEventListener('pagehide', () => hbBeat(true));
+    setInterval(() => { hbBeat(); krAuto(); }, 60000);
+    setTimeout(krAuto, 5000);
     function krJaga(d) {
       const ks = (D.kry || []).filter(k => k.on !== false), gg = (D.ggt || []).filter(g => g.t1 <= d && d <= (g.t2 || g.t1)), dw = krDay(d), duty = new Map(), absen = [];
       ks.filter(k => (k.hari || []).includes(dw)).forEach(k => {
@@ -3311,7 +3458,7 @@
       if (document.hidden) return;
       document.querySelectorAll('[data-tick]').forEach(e => { const ms = Date.now() - new Date(e.dataset.tick); e.textContent = clk(ms); e.style.color = ms > num(e.dataset.lim) * 6e4 ? 'var(--ex)' : ''; });
       const sl = document.getElementById('stl');
-      if (sl && ((D.cfg && D.cfg.jam) || tksLast(today()))) { const tk = krToko(today()), o = tk.s === 'buka'; sl.textContent = o ? 'Buka' : 'Tutup'; sl.className = 'stl' + (o ? '' : ' x'); sl.title = tk.t; }
+      if (sl && ((D.cfg && D.cfg.jam) || tksLast(today()))) { const tk = krToko(today()), o = tk.s === 'buka'; sl.textContent = o ? 'Buka' : 'Tutup'; sl.className = 'stl' + (o ? '' : ' off'); sl.title = tk.t; }
       document.querySelectorAll('[data-clock]').forEach(e => { e.textContent = new Date().toLocaleTimeString('id-ID', { hour12: false }).replace(/\./g, ':'); });
     }, 1000);
 
@@ -3341,7 +3488,7 @@
         else if (tk.s === 'jeda') act = `<button type="button" class="btn" onclick="krBuka('${id}')">Buka kembali</button>`;
         else act = `<button type="button" class="btn o" onclick="istSheet('${id}')">Istirahat</button><button type="button" class="btn o" onclick="jedaSheet('${id}')">Tutup sementara</button>${others ? `<button type="button" class="btn o" onclick="krOut('${id}')">Pulang</button>` : `<button type="button" class="btn d" onclick="krTutup('${id}')">Tutup toko</button>`}`;
         const badge = a ? `<span class="bd wr">${IJ[a.jenis][0]}</span>` : m ? '<span class="bd ok">Bertugas</span>' : ab.length ? '<span class="bd">Pulang</span>' : '<span class="bd">Belum masuk</span>';
-        const rows = ab.map(x => `<div class="row"><span>Masuk</span><span class="mt">${jm(x.masuk)}${x.keluar ? ' - pulang ' + jm(x.keluar) : ''}</span></div>`).join('') + l.map(i => `<div class="row"><span>${IJ[i.jenis][0]}</span><span class="mt">${jm(i.mulai)} - ${i.selesai ? jm(i.selesai) : 'berjalan'} · ${istDur(i)}</span></div>`).join('');
+        const rows = ab.map(x => `<div class="row"><span>Masuk</span><span class="mt">${jm(x.masuk)}${x.keluar ? ' - pulang ' + jm(x.keluar) + (x.oto ? ' (otomatis)' : '') : ''}</span></div>`).join('') + l.map(i => `<div class="row"><span>${IJ[i.jenis][0]}</span><span class="mt">${jm(i.mulai)} - ${i.selesai ? jm(i.selesai) : 'berjalan'} · ${istDur(i)}</span></div>`).join('');
         return `<div class="card"><div class="sh"><div><b>${esc(e.k.n)}</b><div class="mt">${esc(e.k.per || '-')}${e.utk.length ? ' · menggantikan ' + e.utk.map(u => esc(u.n)).join(', ') : ''}</div></div><span style="display:flex;gap:6px;align-items:center;flex:none">${badge}${rows ? ddBtn('ik:' + id, 'Detail') : ''}</span></div>
           ${a ? `<div class="row" style="border:0;padding:8px 0 0"><span class="mt">Istirahat sejak ${jm(a.mulai)}</span><b data-tick="${a.mulai}" data-lim="${lim[a.jenis]}" style="font-variant-numeric:tabular-nums${istMs(a) > lim[a.jenis] * 6e4 ? ';color:var(--ex)' : ''}">${clk(istMs(a))}</b></div>` : ''}
           <div class="sa">${act}</div>
@@ -3377,11 +3524,11 @@
         const tl = tk.filter(x => x.tgl === d).sort(by('t')), al = ab.filter(x => x.tgl === d).sort(by('masuk')), il = is.filter(x => x.tgl === d).sort(by('mulai'));
         const bk = tl.find(x => x.j === 'buka'), tp = tl.slice().reverse().find(x => x.j === 'tutup'), who = [...new Set(al.map(x => x.kid))];
         const sm = [bk ? 'Dibuka ' + jm(bk.t) : '', tp ? 'ditutup ' + jm(tp.t) : ''].filter(Boolean).join(' · ') || 'Tanpa catatan toko';
-        const lab = x => x.j === 'buka' ? 'Dibuka' : x.j === 'tutup' ? 'Ditutup' : 'Tutup sementara' + (x.ket ? ': ' + esc(x.ket) : '');
+        const lab = x => x.j === 'buka' ? 'Dibuka' : x.j === 'tutup' ? (x.auto ? 'Ditutup otomatis' : 'Ditutup') : 'Tutup sementara' + (x.ket ? ': ' + esc(x.ket) : '');
         const body = (tl.length ? `<div class="sec" style="margin-top:0">Toko</div>${tl.map(x => `<div class="row"><span>${lab(x)}</span><span class="mt">${jm(x.t)}${x.kid ? ' · ' + esc(nm(x.kid)) : ''}</span></div>`).join('')}` : '')
           + (who.length ? `<div class="sec">Karyawan</div>${who.map(id => {
             const a = al.filter(x => x.kid === id), i = il.filter(x => x.kid === id), kerja = sum(a.filter(x => x.keluar), x => new Date(x.keluar) - new Date(x.masuk));
-            return `<div class="row"><div><b>${esc(nm(id))}</b><div class="mt">${a.map(x => jm(x.masuk) + ' - ' + (x.keluar ? jm(x.keluar) : 'belum pulang')).join(', ')}${kerja ? ' · ' + fmtH(kerja) : ''}</div>${i.length ? `<div class="mt">${i.map(x => IJ[x.jenis][0] + ' ' + jm(x.mulai) + ' - ' + (x.selesai ? jm(x.selesai) : 'berjalan')).join(', ')}</div>` : ''}</div><span class="mt">${i.length ? 'istirahat ' + i.length + 'x · ' + fmtH(sum(i, istMs)) : ''}</span></div>`;
+            return `<div class="row"><div><b>${esc(nm(id))}</b><div class="mt">${a.map(x => jm(x.masuk) + ' - ' + (x.keluar ? jm(x.keluar) + (x.oto ? ' (otomatis)' : '') : 'belum pulang')).join(', ')}${kerja ? ' · ' + fmtH(kerja) : ''}</div>${i.length ? `<div class="mt">${i.map(x => IJ[x.jenis][0] + ' ' + jm(x.mulai) + ' - ' + (x.selesai ? jm(x.selesai) : 'berjalan')).join(', ')}</div>` : ''}</div><span class="mt">${i.length ? 'istirahat ' + i.length + 'x · ' + fmtH(sum(i, istMs)) : ''}</span></div>`;
           }).join('')}` : '');
         return `<div class="card"><div class="sh"><div><b>${KDF[krDay(d)]}, ${fd(d)}${d === today() ? ' (hari ini)' : ''}</b><div class="mt">${sm}${who.length ? ' · ' + who.length + ' karyawan' : ''}</div></div>${ddBtn('rw:' + d, 'Detail')}</div>${ddBody('rw:' + d, body)}</div>`;
       }).join('');
@@ -4725,14 +4872,25 @@
       else window.open(u, '_blank', 'noopener');
     }
     const etCard = p => `<div class="etc ${p.pub ? '' : 'off'}" data-id="${p.id}">
-          <div class="eti" style="${stokHabis(p) ? 'filter:grayscale(1);opacity:.6;' : ''}${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : I('box')}${(p.imgs || []).length > 1 ? `<span class="bd" style="position:absolute;right:6px;top:6px">${p.imgs.length} foto</span>` : ''}${stokHabis(p) ? '<span class="bd ex">Habis</span>' : ''}</div>
-          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>${katName(p.kat) ? `<span class="etk">${esc(katFull(p))}</span>` : ''}
+          <div class="eti" style="${stokHabis(p) ? 'filter:grayscale(1);opacity:.6;' : ''}${p.img ? `background-image:url('${esc(p.img)}')` : ''}">${p.img ? '' : I('box')}${(p.imgs || []).length > 1 ? `<span class="bd" style="position:absolute;right:6px;top:6px">${p.imgs.length} foto</span>` : ''}${stokHabis(p) ? '<span class="bd ex">Habis</span>' : andalanOn(p) ? '<span class="bd pr" style="position:absolute;left:6px;top:6px">★ Andalan</span>' : ''}</div>
+          <div class="etb"><b>${esc(p.n)}</b><div class="mt">${TP[p.tipe]} · ${rp(p.tipe === 'lembar' ? num(((p.tier || [])[0] || {}).hU) : p.hU)}</div>${(ET_C[p.id] || 0) ? `<div class="mt">${ET_C[p.id]} pembelian · 90 hari</div>` : ''}${katName(p.kat) ? `<span class="etk">${esc(katFull(p))}</span>` : ''}
           ${stokHabis(p) && p.pub ? '<div class="mt" style="color:var(--ex)">Bahan habis, tampil “Habis”.</div>' : ''}${p.pub && !p.aktif ? '<div class="mt" style="color:var(--wr)">Nonaktif, tidak tampil.</div>' : ''}</div>
           <label class="ck" style="margin:0"><input type="checkbox" ${p.pub ? 'checked' : ''} onchange="etPub('${p.id}',this.checked)"> Tampil</label>
           <select aria-label="Kategori" onchange="etKat('${p.id}',this.value)">${katOpts(p.kat || '')}</select>${p.kat && subList(p.kat).length ? `<select aria-label="Sub kategori" onchange="etSub('${p.id}',this.value)">${subOpts(p.kat, p.sub || '')}</select>` : ''}
-          <button class="btn o s" onclick="prodForm('${p.id}')">Foto & Formula</button></div>`;
+          <select aria-label="Andalan" onchange="etAnd('${p.id}',this.value)"><option value="" ${p.andalan ? '' : 'selected'}>Andalan: otomatis</option><option value="ya" ${p.andalan === 'ya' ? 'selected' : ''}>Andalan: ya</option><option value="tidak" ${p.andalan === 'tidak' ? 'selected' : ''}>Andalan: tidak</option></select>
+          <button class="btn o s" onclick="prodForm('${p.id}')">Foto & Formula</button><button class="btn o s" onclick="etShare('${p.id}')">Bagikan</button></div>`;
     /* Kelompok per kategori (urutan kategori sesuai halaman Kategori), isi tiap kelompok urut sesuai p.ord */
+    let ET_C = {}, ET_T = [];
+    function andalanHit() {
+      const lim = new Date(); lim.setDate(lim.getDate() - 90); const ls = ymd(lim), c = {};
+      (D.nota || []).forEach(n => { if (String(n.tgl || '') < ls) return; const seen = new Set(); (n.items || []).forEach(it => { if (it.pid && !seen.has(it.pid)) { seen.add(it.pid); c[it.pid] = (c[it.pid] || 0) + 1; } }); });
+      return c;
+    }
+    const andalanOn = p => (p.andalan === 'ya' ? true : p.andalan === 'tidak' ? false : ET_T.includes(p.id));
+    function etAnd(id, v) { const p = find(D.produk, id); if (!p) return; p.andalan = v; save(); render(); toast(v === 'ya' ? 'Ditandai produk andalan' : v === 'tidak' ? 'Bukan produk andalan' : 'Andalan otomatis'); }
     function etGroups() {
+      ET_C = andalanHit();
+      ET_T = D.produk.filter(p => p.pub && p.aktif && (ET_C[p.id] || 0) >= 3).sort((a, b) => ET_C[b.id] - ET_C[a.id]).slice(0, 3).map(p => p.id);
       const idx = new Map(D.produk.map((p, i) => [p.id, i])), known = new Set(katList().map(k => k.id)), key = p => (p.ord != null ? num(p.ord) : 1e6 + idx.get(p.id));
       const gs = katList().map(k => ({ id: k.id, n: k.n, l: D.produk.filter(p => p.kat === k.id) })).concat([{ id: '', n: 'Tanpa kategori', l: D.produk.filter(p => !known.has(p.kat)) }]);
       return gs.filter(g => g.l.length).map(g => `<div class="sec">${esc(g.n)} <span class="mt" style="text-transform:none;letter-spacing:0">· ${g.l.length}</span></div><div class="etg" data-g="${esc(g.id)}">${g.l.sort((a, b) => key(a) - key(b)).map(etCard).join('')}</div>`).join('');
@@ -4813,6 +4971,13 @@
       }
       return h;
     };
+    function etShare(id) {
+      const p = find(D.produk, id); if (!p) return;
+      ET_C = andalanHit(); ET_T = D.produk.filter(x => x.pub && x.aktif && (ET_C[x.id] || 0) >= 3).sort((a, b) => ET_C[b.id] - ET_C[a.id]).slice(0, 3).map(x => x.id);
+      const v = p.tipe === 'lembar' ? Math.min(...(p.tier || []).map(t => num(t.hU)).concat([1e12])) : num(p.hU), nm = D.cfg.nama || 'KIYA PRINTING';
+      const u = 'https://aiidentity.web.id/website/kiyaprinting/produk?p=' + encodeURIComponent(p.id), h = 'mulai ' + rp(v) + ' / ' + OU[p.tipe];
+      kpShare({ type: 'produk', nama: nm, tag: D.cfg.tag || 'Digital Printing', pn: p.n, tipe: { m2: 'Per ukuran (m²)', lembar: 'Per lembar', tetap: 'Harga paket' }[p.tipe] || '', harga: h, desc: p.desc || '', habis: stokHabis(p), label: andalanOn(p) ? 'Andalan' : '', img: (p.imgs && p.imgs[0]) || p.img || '', url: u, title: 'Bagikan produk', fname: p.n, foot: 'Harga langsung terhitung', text: p.n + ' · ' + h + '\nPesan di ' + nm + ': ' + u });
+    }
     function shareApp() { kpShare({ nama: D.cfg.nama || 'KIYA PRINTING', tag: D.cfg.tag || 'Digital Printing', sub: 'Pesan Cetak Online', foot: 'Harga Langsung Terhitung', url: 'https://aiidentity.web.id/website/kiyaprinting/produk' }); }
     async function importWeb() {
       const A = window.KPAPI; if (!A || !A.tok || !window.KPsynced || importWeb.b || document.hidden) return;
