@@ -967,7 +967,7 @@ function openP(i){
   var f=p.fins.map(function(id){return C.fin.filter(function(x){return x.id===id})[0]}).filter(Boolean);
   setTimeout(gSwipe,0);setTimeout(descInit,30);
   try{history.replaceState(null,'','?p='+encodeURIComponent(p.id))}catch(e){}
-  show(hdrP(esc(p.n),i)+'<div class="bd"><div class="dg two"><div class="pic">'+gal(p)+(p.desc?'<p class="dsc cl" id="pd">'+esc(p.desc)+'</p><button type="button" class="mr" id="pdm" hidden onclick="descToggle()">Selengkapnya</button>':'')+'<p>'+TN[p.tipe]+' · '+from(p)+'</p><div class="lkr">'+IC.link+'<span id="plk" title="'+esc(pLink(p))+'">'+esc(pLink(p).replace(/^https?:\/\//,''))+'</span><button type="button" id="plb" onclick="copyPLink('+i+')">Salin</button></div></div><div>'
+  show(hdrP(esc(p.n),i)+'<div class="bd"><div class="dg two"><div class="pic">'+gal(p)+(p.desc?'<p class="dsc cl" id="pd">'+esc(p.desc)+'</p><button type="button" class="mr" id="pdm" hidden onclick="descToggle()">Selengkapnya</button>':'')+'<p>'+TN[p.tipe]+' · '+from(p)+'</p></div><div>'
   +(p.habis?'<div class="wb">'+IC.warn+'Stok produk ini sedang habis. Hubungi kami untuk info ketersediaan.</div>':'')
   +(p.tipe==='m2'?'<div class="g2"><div><label class="l" for="ip">Panjang (cm)</label><input id="ip" type="number" inputmode="decimal" min="1" value="100" oninput="cur.p=this.value;calc()"></div><div><label class="l" for="il">Lebar (cm)</label><input id="il" type="number" inputmode="decimal" min="1" value="100" oninput="cur.l=this.value;calc()"></div></div><div class="mt" style="margin-top:6px">'+(p.maxL?'Lebar maks. '+p.maxL+' m. ':'')+(p.step?'Ukuran dibulatkan ke atas per '+p.step+' m. ':'')+(p.minLuas?'Minimal '+p.minLuas+' m².':'')+'</div>':'')
   +'<label class="l">Jumlah ('+(p.tipe==='m2'?'pcs':OU[p.tipe])+')</label><div class="sp"><button type="button" onclick="stp(-1)" aria-label="Kurangi">−</button><input id="iq" type="number" inputmode="numeric" min="1" value="'+cur.q+'" oninput="cur.q=this.value;calc()"><button type="button" onclick="stp(1)" aria-label="Tambah">+</button></div>'
@@ -1109,7 +1109,7 @@ function loadCartHist(){
   }).catch(function(){var b=$('#rh');if(b)b.innerHTML=''})}
 
 /* ---------- Bagikan ---------- */
-var BASE='https://aiidentity.web.id/website/kiyaprinting/produk/';
+var BASE='https://aiidentity.web.id/website/kiyaprinting/produk.html';
 function shareApp(){kpShare({nama:(C.toko&&C.toko.nama)||'KIYA PRINTING',tag:(C.toko&&C.toko.tag)||'Digital Printing',sub:'Pesan Cetak Online',foot:'Harga Langsung Terhitung',url:BASE})}
 function stampNow(){
   var j=C.toko&&C.toko.jam,o={weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'};
@@ -1153,7 +1153,7 @@ function openIntro(){
   +'<button class="btn f" onclick="cl()">Mengerti, mulai belanja</button>'+(SESS?'':'<button class="btn o f" onclick="showLogin()">Masuk / lihat riwayat</button>')+(waNo()?'<button class="lnk" onclick="chat()">Minta dibantu via WhatsApp</button>':'')+'</div>')}
 
 function hide(){var e=$('#ld');if(!e)return;e.classList.add('out');setTimeout(function(){e.remove()},600);
-  var seen=false;try{seen=localStorage.getItem('kp_intro')}catch(x){}if(!seen&&!SESS)setTimeout(openIntro,700)}
+  var seen=false;try{seen=localStorage.getItem('kp_intro')}catch(x){}if(!seen&&!SESS&&!/[?&]p=/.test(location.search))setTimeout(function(){if(!$('#sh').classList.contains('on'))openIntro()},700)}
 var t0=Date.now(),MIN=2300,hid=false;
 function done(){var w=Math.max(0,MIN-(Date.now()-t0));setTimeout(function(){if(!hid){hid=true;hide()}},w)}
 function load(){
