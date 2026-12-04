@@ -1232,12 +1232,21 @@
     c.textAlign = 'center'; if (o.foot) { c.fillStyle = '#fff'; c.font = '700 32px ' + FF; c.fillText(o.foot, 540, 1292); }
     return cv;
   }
-  function loadImg(u) {
+  function loadImg1(u, ms) {
     return new Promise(function (res) {
       if (!u) return res(null);
-      var im = new Image(); im.crossOrigin = 'anonymous';
-      im.onload = function () { res(im); }; im.onerror = function () { res(null); };
-      setTimeout(function () { res(null); }, 6000); im.src = u;
+      var im = new Image(), done = false; im.crossOrigin = 'anonymous';
+      function end(v) { if (!done) { done = true; res(v); } }
+      im.onload = function () { end(im); }; im.onerror = function () { end(null); };
+      setTimeout(function () { end(null); }, ms); im.src = u;
+    });
+  }
+  function loadImg(u) {
+    /* Jaringan HP lambat: beri waktu lebih lama, lalu coba versi lebih kecil sebelum menyerah */
+    return loadImg1(u, 15000).then(function (im) {
+      if (im || !u) return im;
+      var sm = String(u).replace(/=w\d+$/, '=w500');
+      return sm !== u ? loadImg1(sm, 15000) : null;
     });
   }
   function mkCard(o) {
