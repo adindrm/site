@@ -690,6 +690,14 @@
     .chip.sg::before { content: "Saran: "; font-weight: 600; }
     label.rq { color: var(--ex) !important; }
     @media print { .stampx { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    /* kompatibilitas WebView HP lama: tanpa aspect-ratio / inset */
+    #lg,#kps{top:0;left:0;right:0;bottom:0}
+    #lg::before{top:0;left:0;right:0;bottom:0}
+    @supports not (aspect-ratio: 1 / 1) {
+      .eti { display: block; height: 0; padding-top: 100%; overflow: hidden; }
+      .eti > *:not(.bd) { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+      .gti img { height: 120px; }
+    }
   </style>
 </head>
 <body>
