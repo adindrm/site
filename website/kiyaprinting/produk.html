@@ -2613,6 +2613,63 @@
       background-image: linear-gradient(135deg, #dff3fd, #fde0f1);
     }
   }
+
+  /* ===== Produk yang digabung ===== */
+  .pc .gd {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+    transform: translateX(-50%);
+  }
+  .pc .gd i {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
+    transition:
+      width 0.3s ease,
+      background 0.3s ease;
+  }
+  .pc .gd i.on {
+    width: 14px;
+    background: #fff;
+  }
+  .pc.gp .ov {
+    padding-bottom: 16px;
+  }
+  .sh .gn {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+  .sh .gn .sv {
+    width: 18px;
+    height: 18px;
+  }
+  .sh .gc {
+    flex: none;
+    font-size: 12px;
+    color: var(--mt);
+  }
+  .sh h3 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 380px) {
+    .sh {
+      gap: 6px;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    .sh .gn {
+      width: 28px;
+      height: 28px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -4086,10 +4143,31 @@
     'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4'
   );
   function hdrP(t, i) {
+    var m = gMembers(C.produk[i]),
+      n = m.length,
+      nav = function (d, lb, path) {
+        return (
+          '<button type="button" class="x gn" onclick="gNav(' +
+          i +
+          ',' +
+          d +
+          ')" aria-label="' +
+          lb +
+          '"><svg class="sv" viewBox="0 0 24 24"><path d="' +
+          path +
+          '"/></svg></button>'
+        );
+      };
     return (
-      '<div class="sh"><h3>' +
+      '<div class="sh">' +
+      (n > 1 ? nav(-1, 'Produk sebelumnya', 'M15 18l-6-6 6-6') : '') +
+      '<h3>' +
       t +
-      '</h3><button class="x" style="margin-left:auto" onclick="shareProduk(' +
+      '</h3>' +
+      (n > 1
+        ? nav(1, 'Produk berikutnya', 'M9 18l6-6-6-6') + '<span class="gc">' + (m.indexOf(i) + 1) + '/' + n + '</span>'
+        : '') +
+      '<button class="x" style="margin-left:auto" onclick="shareProduk(' +
       i +
       ')" aria-label="Bagikan produk" title="Bagikan produk">' +
       IC.share +
@@ -4479,29 +4557,147 @@
       setK.t = setTimeout(go, 170);
     } else go();
   }
-  function cardH(x, k, sh) {
-    var p = x.p;
+  /* ---------- Produk yang digabung di etalase (grup dari admin) ---------- */
+  var GCUR = {}; // anggota yang sedang tampil per grup
+  var GRM = false;
+  try {
+    GRM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  } catch (e) {}
+  function gKey(p) {
+    return String(p.g || '')
+      .trim()
+      .toLowerCase();
+  }
+  /* indeks semua produk dalam grup yang sama, urut sesuai katalog */
+  function gMembers(p) {
+    var k = gKey(p),
+      o = [];
+    if (!k) return o;
+    C.produk.forEach(function (q, i) {
+      if (gKey(q) === k) o.push(i);
+    });
+    return o;
+  }
+  /* satu kartu per grup: anggota yang lolos filter digabung di posisi anggota pertama */
+  function gGroup(list) {
+    var seen = {},
+      out = [];
+    list.forEach(function (x) {
+      var k = gKey(x.p),
+        mem = k
+          ? list.filter(function (y) {
+              return gKey(y.p) === k;
+            })
+          : [];
+      if (mem.length < 2) return out.push({ x: x });
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push({
+        x: x,
+        mem: mem.map(function (y) {
+          return y.i;
+        })
+      });
+    });
+    return out;
+  }
+  function cardIn(p, gi, gn) {
+    var dots = '';
+    for (var d = 0; gn > 1 && d < gn; d++) dots += '<i' + (d === gi ? ' class="on"' : '') + '></i>';
     return (
-      '<div role="button" tabindex="0" onkeydown="kk(event)" class="pc' +
-      (p.habis ? ' out' : '') +
-      '"' +
-      (sh ? '' : ' style="animation-delay:' + Math.min(k, 12) * 40 + 'ms"') +
-      ' onclick="openP(' +
-      x.i +
-      ')"><div class="im"' +
+      '<div class="im"' +
       ia(p, 1) +
       ' style="' +
       bgL(p) +
       '">' +
       (im0(p) ? '' : phI(p)) +
+      (gn > 1 ? '<span class="gd" aria-hidden="true">' + dots + '</span>' : '') +
       (p.habis ? '<span class="sold">Habis</span>' : p.andalan ? '<span class="an">★<em> Andalan</em></span>' : '') +
       (p.label && !p.habis ? '<span class="lb">' + esc(p.label) + '</span>' : '') +
       '<div class="ov"><b>' +
       esc(p.n) +
       '</b><div class="pr">' +
       from(p) +
-      '</div></div></div></div>'
+      '</div></div></div>'
     );
+  }
+  function cardH(x, k, sh, mem) {
+    var gk = mem ? gKey(x.p) : '',
+      gi = mem ? (GCUR[gk] || 0) % mem.length : 0,
+      idx = mem ? mem[gi] : x.i,
+      p = C.produk[idx];
+    return (
+      '<div role="button" tabindex="0" onkeydown="kk(event)" class="pc' +
+      (p.habis ? ' out' : '') +
+      (mem ? ' gp' : '') +
+      '"' +
+      (mem ? ' data-g="' + esc(gk) + '" data-m="' + mem.join(',') + '" data-c="' + gi + '"' : '') +
+      ' data-i="' +
+      idx +
+      '"' +
+      (sh ? '' : ' style="animation-delay:' + Math.min(k, 12) * 40 + 'ms"') +
+      ' onclick="openP(+this.getAttribute(\'data-i\'))">' +
+      cardIn(p, gi, mem ? mem.length : 0) +
+      '</div>'
+    );
+  }
+  /* ganti anggota yang tampil: memudar keluar, ganti isi, memudar masuk */
+  function gSwap(card) {
+    var m = card.getAttribute('data-m').split(','),
+      gk = card.getAttribute('data-g'),
+      c = (+card.getAttribute('data-c') + 1) % m.length,
+      p = C.produk[+m[c]],
+      im = card.firstElementChild;
+    if (!p) return;
+    function put() {
+      GCUR[gk] = c;
+      card.setAttribute('data-c', c);
+      card.setAttribute('data-i', m[c]);
+      card.classList.toggle('out', !!p.habis);
+      card.innerHTML = cardIn(p, c, m.length);
+      var n = card.firstElementChild;
+      if (n && n.animate && !GRM) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+    }
+    if (GRM || !im || !im.animate) return put();
+    var a = im.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = function () {
+      put();
+      a.cancel();
+    };
+  }
+  setInterval(function () {
+    if (document.hidden || $('#sh').classList.contains('on') || document.getElementById('lb')) return;
+    var cards = document.querySelectorAll('.pc.gp'),
+      h = window.innerHeight;
+    for (var n = 0; n < cards.length; n++)
+      (function (card, n) {
+        var r = card.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > h || card.matches(':hover') || card.contains(document.activeElement)) return;
+        setTimeout(
+          function () {
+            if (document.body.contains(card)) gSwap(card);
+          },
+          (n % 4) * 400
+        );
+      })(cards[n], n);
+  }, 4200);
+  /* pindah ke anggota grup lain dari dalam overlay produk */
+  function gNav(i, d) {
+    var m = gMembers(C.produk[i]);
+    if (m.length < 2) return;
+    var j = m[(m.indexOf(i) + d + m.length) % m.length],
+      b = $('#sb');
+    function go() {
+      openP(j);
+      var n = $('#sb');
+      if (n.animate && !GRM) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    }
+    if (!b.animate || GRM) return go();
+    var a = b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = function () {
+      a.cancel();
+      go();
+    };
   }
   function draw() {
     /* kategori dari admin (urutan sesuai pengaturan); hanya yang punya produk tampil */
@@ -4703,9 +4899,11 @@
     $('#fv').innerHTML =
       K === 'all' && S === 'all' && F === 'all' && !q && A.length
         ? '<div class="fv"><h2><span style="color:var(--pr)">★</span> Produk Andalan</h2><div class="fvr">' +
-          A.map(function (x) {
-            return cardH(x, 0, 1);
-          }).join('') +
+          gGroup(A)
+            .map(function (g) {
+              return cardH(g.x, 0, 1, g.mem);
+            })
+            .join('') +
           '</div></div>'
         : '';
     var gsig = [K, S, F, C.produk.length, loaded].join('|');
@@ -4716,9 +4914,11 @@
         .join('<div class="sk"><i></i><b></b><b></b></div>')
         .replace(/^/, '<div class="sk"><i></i><b></b><b></b></div>');
     else
-      $('#gr').innerHTML = L.map(function (x, k) {
-        return cardH(x, k);
-      }).join('');
+      $('#gr').innerHTML = gGroup(L)
+        .map(function (g, k) {
+          return cardH(g.x, k, 0, g.mem);
+        })
+        .join('');
     $('#es').innerHTML =
       !loaded && !failed && !C.produk.length
         ? ''
