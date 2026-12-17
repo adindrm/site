@@ -299,10 +299,10 @@ button:active{scale:.95;opacity:.8}
 .sheet .opt input[type=color]{width:44px;height:34px;flex:none;padding:2px;border:0;background:#3a3a3c}
 #fBgAuto{font-size:13px;padding:7px 12px;border-radius:99px;background:#3a3a3c}
 #liveWall{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.phone.livewall{background:#0b0c1c}.livewall #liveWall{display:block}
+.phone.livewall{background:var(--lw0,#0b0c1c)}.livewall #liveWall{display:block}
 #liveWall i{position:absolute;border-radius:50%}
-#liveWall .au{width:150vmax;height:150vmax;left:-90vmax;top:-80vmax;background:radial-gradient(closest-side,#4c5fe0aa,transparent);animation:drift 16s ease-in-out infinite alternate}
-#liveWall .au.b{left:auto;top:auto;right:-90vmax;bottom:-80vmax;background:radial-gradient(closest-side,#c2417a99,transparent);animation-duration:21s}
+#liveWall .au{width:150vmax;height:150vmax;left:-90vmax;top:-80vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--lw1,#4c5fe0) 67%,transparent),transparent);animation:drift 16s ease-in-out infinite alternate}
+#liveWall .au.b{left:auto;top:auto;right:-90vmax;bottom:-80vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--lw2,#c2417a) 60%,transparent),transparent);animation-duration:21s}
 #liveWall .core{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;transition:opacity .3s}
 #liveWall img{position:relative;width:100%;height:100%;object-fit:contain}
 #liveWall .halo{inset:-48px;background:radial-gradient(closest-side,#ffffffb3,#8fa0ff55 45%,transparent);animation:halo 8s ease-in-out infinite}
@@ -315,6 +315,11 @@ button:active{scale:.95;opacity:.8}
 .walls .liveSw{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle at 30% 20%,#4c5fe0,#0b0c1c 75%);color:#fff;font-size:12px}
 .liveSw img{width:32px;height:32px;object-fit:contain}
 @media(prefers-reduced-motion:reduce){#liveWall *{animation:none!important}}
+#liveOpt{display:none;flex-direction:column;gap:1px;flex:none;border-radius:18px;overflow:hidden}
+.phone.livewall #liveOpt{display:flex}
+#liveOpt label{flex-direction:row;justify-content:space-between;border-radius:0}
+.sheet #liveOpt input{width:48px;height:34px;flex:none;padding:2px;background:#3a3a3c}
+#liveOpt button{padding:12px;background:#1c1c1e;font-size:14px}
 </style>
 </head>
 <body>
@@ -792,14 +797,27 @@ $('area').addEventListener('scroll',dots,{passive:true});
 [getComputedStyle(phone).background,'linear-gradient(160deg,#ff9a56,#ff5e7e 50%,#6a3093)','linear-gradient(160deg,#a8e6ff,#3a8dde 55%,#123a7a)','linear-gradient(160deg,#c6f08a,#2ea871 55%,#0b3d3a)','radial-gradient(circle at 70% 30%,#7b4dff,#14062e 60%)','#000'].forEach((p,n)=>{
   const b=make('button','');b.style.background=p;b.setAttribute('aria-label','Latar '+(n+1));b.onclick=()=>setWall(p);$('walls').append(b);
 });
-function applyWall(v){phone.classList.toggle('livewall',v==='live');phone.style.background=v==='live'?'':v}
+const LIVE=['#0b0c1c','#4c5fe0','#c2417a'];
+let liveC=[...LIVE];
+function applyWall(v){
+  const on=v.startsWith('live');phone.classList.toggle('livewall',on);phone.style.background=on?'':v;
+  if(!on)return;
+  liveC=v.includes(':')?v.split(':')[1].split(','):[...LIVE];
+  liveC.forEach((c,i)=>phone.style.setProperty('--lw'+i,c));
+}
 function setWall(v){
   applyWall(v);cloud();
   try{localStorage.setItem(WALL,v);$('wallMsg').textContent=''}catch(e){$('wallMsg').textContent='Latar terpasang, tetapi tidak bisa disimpan.'}
 }
 try{const w=localStorage.getItem(WALL);if(w)applyWall(w)}catch(e){}
 {const b=make('button','liveSw'),i=new Image();b.type='button';b.setAttribute('aria-label','Latar hidup');i.src='icons/ava.svg';i.alt='';i.onerror=()=>{i.onerror=null;i.src='icons/icon-192.png'};
-  b.append(i,make('span','','Hidup'));b.onclick=()=>setWall('live');$('walls').append(b)}
+  b.append(i,make('span','','Hidup'));b.onclick=()=>setWall('live:'+liveC.join());$('walls').append(b);
+  const box=make('div',''),reset=make('button','','Warna bawaan');box.id='liveOpt';reset.type='button';
+  const pick=['Dasar','Cahaya 1','Cahaya 2'].map((t,i)=>{const l=make('label','',t),c=make('input','');c.type='color';c.value=liveC[i];
+    const val=()=>'live:'+pick.map(p=>p.value).join();c.oninput=()=>applyWall(val());c.onchange=()=>setWall(val());l.append(c);box.append(l);return c});
+  const sync=()=>pick.forEach((c,i)=>c.value=liveC[i]);
+  reset.onclick=()=>{setWall('live:'+LIVE.join());sync()};box.append(reset);$('walls').after(box);
+  new MutationObserver(sync).observe($('wall'),{attributes:true,attributeFilter:['hidden']})}
 hold($('area'),()=>{if(!editing)$('wall').hidden=false});
 $('area').addEventListener('click',e=>{if(!e.target.closest('.app,.widget'))setEdit(false)});
 const rpc=b=>fetch(API,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
