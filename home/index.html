@@ -208,7 +208,7 @@ button{background:none;border:0;cursor:pointer}
       <div id="appFields" style="display:flex;flex-direction:column;gap:10px">
         <label>Link<input id="fUrl" inputmode="url" placeholder="https://"></label>
         <label>Ikon huruf atau emoji (boleh kosong)<input id="fEmoji" maxlength="8"></label>
-        <label>Ikon dari gambar<input id="fFile" type="file" accept="image/*"></label>
+        <label>Ikon dari gambar<input id="fFile" type="file" accept="image/*,.svg"></label>
         <label>Letak<select id="fLoc"></select></label>
         <label id="newWrap">Nama folder baru<input id="fNew" maxlength="24"></label>
       </div>
@@ -451,7 +451,67 @@ function shrink(input,max,square,type,done,msg){
     i.src=r.result};
   r.readAsDataURL(f);
 }
-$('fFile').onchange=()=>shrink($('fFile'),128,true,'image/png',d=>img=d,$('msg'));
+// Ikon: SVG/gambar -> potong ruang kosong, tengahkan, pilih latar yang kontras.
+function svgUrl(text){
+  if(!/<svg[^>]*\sxmlns=/.test(text))text=text.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  const doc=new DOMParser().parseFromString(text,'image/svg+xml'),el=doc.documentElement;
+  const num=n=>{const v=el.getAttribute(n)||'';return v.includes('%')?0:parseFloat(v)||0};
+  let vb=(el.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
+  if(vb.length!==4||!(vb[2]>0&&vb[3]>0)){vb=[0,0,num('width')||512,num('height')||512];el.setAttribute('viewBox',vb.join(' '))}
+  const k=512/Math.max(vb[2],vb[3]);
+  el.setAttribute('width',vb[2]*k);el.setAttribute('height',vb[3]*k);
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(doc));
+}
+const lum=(r,g,b)=>[r,g,b].map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
+function makeIcon(i){
+  const k=512/Math.max(i.width,i.height),w=Math.max(1,Math.round(i.width*k)),h=Math.max(1,Math.round(i.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data;
+  const px=(x,y)=>d.subarray((y*w+x)*4,(y*w+x)*4+4);
+  const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<30;
+  // latar polos pada gambar tanpa transparansi (mis. logo JPG berlatar putih)
+  const corners=[px(0,0),px(w-1,0),px(0,h-1),px(w-1,h-1)];
+  const solid=corners.every(p=>p[3]>250&&near(p,corners[0]))?corners[0]:null;
+  let x0=w,y0=h,x1=-1,y1=-1,n=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const p=px(x,y);if(p[3]<20||(solid&&near(p,solid)))continue;
+    n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+  }
+  if(x1<0)return null;
+  const bw=x1-x0+1,bh=y1-y0+1,full=!solid&&n/(bw*bh)>.9&&Math.min(bw,bh)/Math.max(bw,bh)>.9;
+  const S=180,out=document.createElement('canvas');out.width=out.height=S;
+  const o=out.getContext('2d');
+  let bg;
+  if(solid)bg='rgb('+solid[0]+','+solid[1]+','+solid[2]+')';
+  else{
+    // hitung bagian ikon yang akan "tenggelam" di latar terang vs gelap
+    let onLight=0,onDark=0;const dark=lum(28,28,30);
+    for(let j=0;j<d.length;j+=4){
+      if(d[j+3]<128)continue;
+      const l=lum(d[j],d[j+1],d[j+2]);
+      if(1.05/(l+.05)<1.8)onLight++;
+      if((Math.max(l,dark)+.05)/(Math.min(l,dark)+.05)<1.8)onDark++;
+    }
+    bg=onLight<=onDark?'#ffffff':'#1c1c1e';
+    if(Math.min(onLight,onDark)>n*.25)bg='#8e8e93'; // ikon campuran hitam dan putih
+  }
+  o.fillStyle=bg;o.fillRect(0,0,S,S);
+  const pad=full?0:S*.08,z=(S-2*pad)/Math.max(bw,bh);
+  o.imageSmoothingQuality='high';
+  o.drawImage(c,x0,y0,bw,bh,(S-bw*z)/2,(S-bh*z)/2,bw*z,bh*z);
+  return out.toDataURL('image/png');
+}
+$('fFile').onchange=()=>{
+  const f=$('fFile').files[0];if(!f)return;
+  const fail=()=>$('msg').textContent='Gambar tidak bisa dibaca. Coba SVG, PNG, atau JPG.';
+  const svg=f.type==='image/svg+xml'||/\.svg$/i.test(f.name),r=new FileReader();
+  r.onload=()=>{const i=new Image();
+    i.onload=()=>{const u=makeIcon(i);if(!u)return fail();img=u;$('msg').textContent='Ikon siap. Tekan Simpan.'};
+    i.onerror=fail;
+    try{i.src=svg?svgUrl(r.result):r.result}catch(e){fail()}};
+  svg?r.readAsText(f):r.readAsDataURL(f);
+};
 function done(){
   render();
   if(persist()){$('form').hidden=true;setTimeout(()=>notify('Tersimpan'),480)}
