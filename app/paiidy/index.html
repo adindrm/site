@@ -3055,16 +3055,61 @@
       try {
         gsSandi = sessionStorage.getItem('mm_s') || '';
       } catch (e) {}
+      /* notifikasi non-blokir pengganti alert() */
+      window.alert = function (m) {
+        let t = document.getElementById('tst');
+        if (!t) {
+          const st = document.createElement('style');
+          st.textContent =
+            '#tst{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-30px);max-width:min(92vw,420px);padding:12px 16px;border-radius:14px;background:var(--sf);color:var(--tx);border:1px solid var(--ln);box-shadow:0 10px 30px #0004;font-size:14px;line-height:1.45;z-index:9999;opacity:0;pointer-events:none;transition:.25s}#tst.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#tst.er{border-color:var(--ex)}';
+          document.head.appendChild(st);
+          t = document.createElement('div');
+          t.id = 'tst';
+          t.setAttribute('role', 'status');
+          document.body.appendChild(t);
+        }
+        const x = String(m);
+        t.textContent = x;
+        t.className = 'on' + (/gagal|salah|tidak|terlalu/i.test(x) ? ' er' : '');
+        clearTimeout(t._h);
+        t._h = setTimeout(() => t.classList.remove('on'), /GAGAL/.test(x) ? 9000 : 4500);
+      };
+      async function gsFetch(o) {
+        const ac = new AbortController(),
+          tm = setTimeout(() => ac.abort(), 30000);
+        let r, j;
+        try {
+          r = await fetch(GS_URL, { method: 'POST', body: JSON.stringify(o), signal: ac.signal });
+        } catch (e) {
+          throw Error(
+            e.name == 'AbortError'
+              ? 'Server terlalu lama merespons. Coba lagi sebentar lagi.'
+              : 'Tidak bisa terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
+          );
+        } finally {
+          clearTimeout(tm);
+        }
+        try {
+          j = await r.json();
+        } catch (e) {
+          throw Error('Respons server tidak valid. Pastikan deployment Apps Script berakses "Anyone" dan sudah diperbarui.');
+        }
+        if (!j.ok) {
+          if (j.error == 'SESI') {
+            gsSandi = '';
+            try {
+              sessionStorage.removeItem('mm_s');
+            } catch (e) {}
+            throw Error('Sesi berakhir. Masuk lagi lewat tombol avatar.');
+          }
+          throw Error(j.error);
+        }
+        return j;
+      }
       async function gsKirim(action, data) {
         const c = gsCfg();
         if (!c.user || !gsSandi) throw Error('Masuk dulu lewat tombol avatar.');
-        const r = await fetch(GS_URL, {
-            method: 'POST',
-            body: JSON.stringify({ user: c.user, pass: gsSandi, action, data, versi: (c.ver || {})[c.user] }),
-          }),
-          j = await r.json();
-        if (!j.ok) throw Error(j.error);
-        return j;
+        return gsFetch({ user: c.user, tok: gsSandi, action, data, versi: (c.ver || {})[c.user] });
       }
       function gsVersi(v) {
         const c = gsCfg();
@@ -3171,11 +3216,12 @@
             'Perangkat ini masih memuat data "' + c.owner + '". Masuk sebagai pengguna itu lalu Keluar dulu.',
           );
         gsSet({ user });
-        gsSandi = q('s');
+        const pw = q('s');
         btn.disabled = true;
         try {
-          const j = await gsKirim('load'),
+          const j = await gsPost({ action: 'load', user, pass: pw }),
             nm = j.user || user;
+          gsSandi = j.tok;
           gsSet({ user: nm });
           if (!c.owner) {
             if (
@@ -3210,15 +3256,12 @@
           );
       }
       /* isi panel profil berganti menjadi form login dengan animasi */
-      const lgMasukHTML = (v) => `<div id="lg"><h3 style="margin-top:0">Masuk PAIIDY</h3><label>Username atau Email</label><input name="u" data-raw="1" autocapitalize="none" value="${esc(v)}"><label>Sandi</label><input name="s" data-raw="1" type="password"><button type="button" class="btn o" style="width:100%;margin-top:12px" onclick="gsDaftarLayar()">Buat Akun</button><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="akun()">Kembali</button><button type="button" class="btn" style="flex:1" id="gsbm" onclick="gsMasuk(this)">Masuk</button></div></div>`;
+      const lgMasukHTML = (v) => `<div id="lg"><h3 style="margin-top:0">Masuk PAIIDY</h3><label>Username atau Email</label><input name="u" data-raw="1" autocapitalize="none" value="${esc(v)}"><label>Sandi</label><input name="s" data-raw="1" type="password"><div style="text-align:right;margin-top:8px"><a href="#" onclick="gsLupaLayar();return false" style="font-size:13px;color:var(--mt)">Lupa sandi?</a></div><button type="button" class="btn o" style="width:100%;margin-top:12px" onclick="gsDaftarLayar()">Buat Akun</button><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="akun()">Kembali</button><button type="button" class="btn" style="flex:1" id="gsbm" onclick="gsMasuk(this)">Masuk</button></div></div>`;
       let dfSandi = '',
         dfUser = '',
         dfEmail = '';
       async function gsPost(o) {
-        const r = await fetch(GS_URL, { method: 'POST', body: JSON.stringify(o) }),
-          j = await r.json();
-        if (!j.ok) throw Error(j.error);
-        return j;
+        return gsFetch(o);
       }
       const lgField = (n) => document.querySelector('#lg [name=' + n + ']').value;
       function gsMasukLayar(v) {
@@ -3226,32 +3269,114 @@
         $('#pc').innerHTML = lgMasukHTML(v || '');
       }
       function gsDaftarLayar() {
-        const u0 = lgField('u').trim().toLowerCase();
+        const f0 = document.querySelector('#lg [name=u]'),
+          u0 = (f0 ? f0.value : dfEmail || '').trim().toLowerCase();
         dfSandi = '';
-        $('#pc').innerHTML = `<div id="lg"><h3 style="margin-top:0">Buat Akun</h3><label>Username</label><input name="u" data-raw="1" autocapitalize="none" placeholder="huruf kecil, angka, _" value="${esc(u0.includes('@') ? '' : u0)}"><label>Email</label><input name="e" data-raw="1" inputmode="email" autocapitalize="none" placeholder="nama@email.com" value="${esc(u0.includes('@') ? u0 : '')}"><label>Sandi</label><input name="s" data-raw="1" type="password" placeholder="minimal 6 karakter"><p class="mt" style="margin:12px 0 0">Kode verifikasi akan dikirim ke email Anda.</p><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="gsMasukLayar(lgField('u'))">Kembali</button><button type="button" class="btn" style="flex:1" onclick="gsKirimKode(this)">Kirim Kode</button></div></div>`;
+        $('#pc').innerHTML = `<div id="lg"><h3 style="margin-top:0">Buat Akun</h3><label>Email</label><input name="e" data-raw="1" inputmode="email" autocapitalize="none" placeholder="nama@email.com" value="${esc(u0.includes('@') ? u0 : '')}"><label>Sandi</label><input name="s" data-raw="1" type="password" placeholder="minimal 8 karakter"><p class="mt" style="margin:12px 0 0">Username dan nama profil otomatis diambil dari email Anda. Kode verifikasi akan dikirim ke email tersebut.</p><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="gsMasukLayar(dfEmail)">Kembali</button><button type="button" class="btn" style="flex:1" onclick="gsKirimKode(this)">Kirim Kode</button></div></div>`;
+      }
+      /* username & nama profil otomatis dari bagian depan email (tanpa @domain) */
+      function emailUser(em) {
+        let u = String(em).split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+        if (u.length < 3) u = (u + 'user').slice(0, 8);
+        return u.slice(0, 20);
+      }
+      function emailNama(em) {
+        const bag = String(em).split('@')[0].split('+')[0].split(/[._\-\d]+/).filter(Boolean),
+          cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+        return { fn: cap(bag[0] || emailUser(em)).slice(0, 30), ln: bag.slice(1).map(cap).join(' ').slice(0, 30) };
+      }
+      function setProfEmail(em, un) {
+        const n = emailNama(em);
+        S.pf = { fn: n.fn, ln: n.ln, un: String(un).slice(0, 24) };
+        W.sh = { pf: S.pf, av: S.av, fx: S.fx };
+        sv();
+        dr(1);
+      }
+      /* popup sukses buat akun */
+      function popSukses(nama, un, em) {
+        const e = $('#cf'),
+          x = () => {
+            e.classList.remove('on');
+            e.onclick = null;
+          };
+        e.innerHTML = `<div class="cb" style="text-align:center;padding:28px 22px 22px;overflow:hidden;position:relative">
+<style>@keyframes sukR{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}@keyframes sukC{to{stroke-dashoffset:0}}@keyframes sukH{0%{transform:scale(.6);opacity:.55}100%{transform:scale(1.9);opacity:0}}@keyframes sukF{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}</style>
+<div style="position:relative;width:84px;height:84px;margin:0 auto 16px">
+<span style="position:absolute;inset:0;border-radius:50%;background:#22c55e;animation:sukH 1.4s ease-out .2s infinite"></span>
+<div style="position:relative;width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px #22c55e66;animation:sukR .55s cubic-bezier(.2,.8,.2,1) both">
+<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" style="stroke-dasharray:24;stroke-dashoffset:24;animation:sukC .45s ease .35s forwards"/></svg></div></div>
+<b style="font-size:20px;display:block;animation:sukF .4s ease .45s both">Akun Berhasil Dibuat!</b>
+<p class="mt" style="margin:6px 0 16px;font-size:14px;animation:sukF .4s ease .55s both">Selamat datang, <b style="color:var(--tx)">${esc(nama)}</b></p>
+<div style="background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;text-align:left;font-size:13px;animation:sukF .4s ease .65s both">
+<div style="display:flex;justify-content:space-between;gap:10px"><span class="mt">Username</span><b>@${esc(un)}</b></div>
+<div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px"><span class="mt">Email</span><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(em)}</b></div></div>
+<button type="button" class="btn" style="width:100%;margin-top:18px;animation:sukF .4s ease .75s both" id="cy">Mulai Sekarang</button></div>`;
+        e.classList.add('on');
+        $('#cy').onclick = x;
+        e.onclick = (v) => {
+          if (v.target == e) x();
+        };
+        setTimeout(x, 6000);
       }
       async function gsKirimKode(btn) {
-        const user = lgField('u').trim().toLowerCase(),
-          email = lgField('e').trim().toLowerCase(),
+        const email = lgField('e').trim().toLowerCase(),
           pass = lgField('s'),
+          user = emailUser(email),
           c = gsCfg();
-        if (!/^[a-z0-9_]{3,20}$/.test(user))
-          return alert('Username 3–20 karakter: huruf kecil, angka, atau _ (tanpa spasi).');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return alert('Format email tidak valid.');
-        if (pass.length < 6) return alert('Sandi minimal 6 karakter.');
-        if (c.owner && c.owner !== user)
+        if (pass.length < 8) return alert('Sandi minimal 8 karakter.');
+        if (c.owner)
           return alert('Perangkat ini masih memuat data "' + c.owner + '". Masuk sebagai pengguna itu lalu Keluar dulu.');
+        if (
+          (W.p.rec.length || W.b.rec.length) &&
+          !confirm('Data yang sudah ada di perangkat ini akan menjadi data akun baru Anda. Lanjutkan?')
+        )
+          return;
         btn.disabled = true;
         try {
-          await gsPost({ action: 'reqcode', user, email, pass });
+          const rq = await gsPost({ action: 'reqcode', user, email, pass, auto: 1 });
           dfSandi = pass;
-          dfUser = user;
+          dfUser = rq.user || user;
           dfEmail = email;
           gsLayarKode();
         } catch (e) {
           alert('Gagal mengirim kode: ' + e.message);
         } finally {
           btn.disabled = false;
+        }
+      }
+      function gsLupaLayar() {
+        const f = document.querySelector('#lg [name=u]'),
+          v = (f ? f.value : dfEmail || '').trim();
+        $('#pc').innerHTML = `<div id="lg"><h3 style="margin-top:0">Atur Ulang Sandi</h3><p class="mt">Masukkan email akun Anda. Kode verifikasi dikirim jika email terdaftar.</p><label>Email</label><input name="e" data-raw="1" inputmode="email" autocapitalize="none" placeholder="nama@email.com" value="${esc(v.includes('@') ? v : '')}"><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="gsMasukLayar(lgField('e'))">Kembali</button><button type="button" class="btn" style="flex:1" onclick="gsKirimReset(this)">Kirim Kode</button></div></div>`;
+      }
+      async function gsKirimReset(btn) {
+        const em = lgField('e').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return alert('Format email tidak valid.');
+        btn.disabled = true;
+        try {
+          await gsPost({ action: 'reqreset', email: em });
+          dfEmail = em;
+          $('#pc').innerHTML = `<div id="lg"><h3 style="margin-top:0">Sandi Baru</h3><p class="mt">Jika <b>${esc(em)}</b> terdaftar, kode 6 digit sudah dikirim. Cek juga folder Spam.</p><label>Kode Verifikasi</label><input name="k" data-raw="1" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456"><label>Sandi Baru</label><input name="s" data-raw="1" type="password" placeholder="minimal 8 karakter"><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="gsLupaLayar()">Kembali</button><button type="button" class="btn" style="flex:1" onclick="gsSimpanReset(this)">Simpan</button></div></div>`;
+        } catch (e) {
+          alert('Gagal mengirim kode: ' + e.message);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+      async function gsSimpanReset(btn) {
+        const kode = lgField('k').trim(),
+          pass = lgField('s');
+        if (!/^\d{6}$/.test(kode)) return alert('Masukkan 6 digit kode.');
+        if (pass.length < 8) return alert('Sandi minimal 8 karakter.');
+        btn.disabled = true;
+        try {
+          await gsPost({ action: 'reset', email: dfEmail, kode, pass });
+          alert('Sandi berhasil diubah. Silakan masuk.');
+          gsMasukLayar(dfEmail);
+        } catch (e) {
+          btn.disabled = false;
+          alert('Gagal: ' + e.message);
         }
       }
       function gsLayarKode() {
@@ -3262,8 +3387,10 @@
         if (!/^\d{6}$/.test(kode)) return alert('Masukkan 6 digit kode.');
         btn.disabled = true;
         try {
-          await gsPost({ action: 'verify', user: dfUser, email: dfEmail, kode });
-          alert('Email terverifikasi. Akun "' + dfUser + '" berhasil dibuat. Sedang masuk…');
+          const vj = await gsPost({ action: 'verify', user: dfUser, email: dfEmail, kode });
+          dfUser = vj.user || dfUser;
+          setProfEmail(dfEmail, dfUser);
+          popSukses((S.pf.fn + ' ' + S.pf.ln).trim(), dfUser, dfEmail);
           $('#pc').innerHTML = lgMasukHTML(dfUser);
           document.querySelector('#lg [name=s]').value = dfSandi;
           dfSandi = '';
@@ -3618,7 +3745,7 @@
                   td
                     .map(
                       (x) =>
-                        `<div class="row"><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.n)}</b>${x.d ? `<div class="mt">${x.d}</div>` : ''}</div><button type="button" class="x" onclick="tgN('${x.id}')" aria-label="Selesai">✓</button></div>`,
+                        `<div class="row"><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.n)}</b>${x.d ? `<div class="mt">${esc(x.d)}</div>` : ''}</div><button type="button" class="x" onclick="tgN('${x.id}')" aria-label="Selesai">✓</button></div>`,
                     )
                     .join('')
                 : '')
@@ -3668,12 +3795,12 @@
         sync();
       }
       const esc = (s) =>
-        String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
       const avHTML = () => (S.av ? `<img src="${S.av}" alt="">` : I('user'));
       function prof() {
         const p = S.pf;
         $('#pc').innerHTML =
-          `<div class="top"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*" hidden onchange="setAv(this.files[0])"><div class="f"><label>Nama Depan</label><input id="pfn" value="${esc(p.fn)}" maxlength="30"><label>Nama Belakang</label><input id="pln" value="${esc(p.ln)}" maxlength="30"></div></div><label>Username</label><input id="pun" value="${esc(p.un)}" maxlength="24" autocapitalize="none" autocomplete="off"><button class="bt pri" onclick="saveProf()">Simpan</button>${S.av ? '<button class="bt gr" onclick="delAv(this)">Hapus Foto</button>' : ''}<button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus Semua Data</button>`;
+          `<div class="top"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*" hidden onchange="setAv(this.files[0])"><div class="f"><label>Nama Depan</label><input id="pfn" value="${esc(p.fn)}" maxlength="30"><label>Nama Belakang</label><input id="pln" value="${esc(p.ln)}" maxlength="30"></div></div><label>Username</label><input id="pun" value="${esc(p.un)}" maxlength="24" autocapitalize="none" autocomplete="off"${gsCfg().owner ? ' readonly' : ''}><button class="bt pri" onclick="saveProf()">Simpan</button>${S.av ? '<button class="bt gr" onclick="delAv(this)">Hapus Foto</button>' : ''}<button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus Semua Data</button>`;
         const v = $('#pv');
         v.classList.add('on');
         requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('show')));
@@ -4152,7 +4279,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
           return (
             `<div class="card"><div class="row" onclick="tgTodoOn()"><div><b>Tampilkan di Notifikasi</b><div class="mt">Tugas belum selesai muncul di notifikasi</div></div><input type="checkbox" ${S.todoOn ? 'checked' : ''} style="pointer-events:none;width:22px;height:22px;flex:none" aria-label="Aktifkan To Do di notifikasi"></div></div>` +
             (l.length
-              ? `<div class="card">${l.map((x) => `<div class="row"><div style="display:flex;gap:10px;align-items:center;min-width:0"><input type="checkbox" ${x.ok ? 'checked' : ''} onchange="tg('todo','${x.id}')" style="width:22px;height:22px;flex:none"><div style="min-width:0;overflow-wrap:anywhere"><b style="${x.ok ? 'text-decoration:line-through;opacity:.55' : ''}">${esc(x.n)}</b>${x.d ? `<div class="mt">${x.d}</div>` : ''}</div></div><button class="x" onclick="del('todo','${x.id}')">✕</button></div>`).join('')}</div>`
+              ? `<div class="card">${l.map((x) => `<div class="row"><div style="display:flex;gap:10px;align-items:center;min-width:0"><input type="checkbox" ${x.ok ? 'checked' : ''} onchange="tg('todo','${x.id}')" style="width:22px;height:22px;flex:none"><div style="min-width:0;overflow-wrap:anywhere"><b style="${x.ok ? 'text-decoration:line-through;opacity:.55' : ''}">${esc(x.n)}</b>${x.d ? `<div class="mt">${esc(x.d)}</div>` : ''}</div></div><button class="x" onclick="del('todo','${x.id}')">✕</button></div>`).join('')}</div>`
               : empty('check', 'To Do List', 'Catat tugas yang harus diselesaikan. Ketuk (+) untuk memulai.'))
           );
         },
