@@ -188,17 +188,21 @@ button{background:none;border:0;cursor:pointer}
 #search>#results{flex:1;min-height:0;overflow-y:auto;align-content:start;overscroll-behavior:contain}
 #intro{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0c12;transition:opacity .45s ease,scale .45s ease,visibility 0s}
 #intro[hidden]{display:flex!important;visibility:hidden;opacity:0;scale:1.12;pointer-events:none;transition:opacity .45s ease,scale .45s ease,visibility 0s .45s}
-.logo{display:grid;grid-template-columns:repeat(2,34px);gap:8px}
-.logo i{height:34px;border-radius:10px;background:#3b5bdb;animation:tile .6s cubic-bezier(.3,1.5,.5,1) both}
-.logo i:nth-child(2){background:#c2417a;animation-delay:.1s}.logo i:nth-child(3){background:#0f8f8a;animation-delay:.3s}.logo i:nth-child(4){background:#f2f2f7;animation-delay:.2s}
+.logo{height:150px;width:auto;animation:logoIn .8s cubic-bezier(.3,1.5,.5,1) both,glow 1.4s .8s ease-in-out infinite alternate}
 #intro b{font-size:22px;letter-spacing:.35em;text-indent:.35em;animation:rise .6s .35s ease both}
-@keyframes tile{from{scale:.2;rotate:-45deg;opacity:0}}
+@keyframes logoIn{from{scale:.2;rotate:-30deg;opacity:0}}
+@keyframes glow{from{scale:1;filter:drop-shadow(0 0 0 #ffffff00)}to{scale:1.06;filter:drop-shadow(0 0 18px #ffffffaa)}}
 @keyframes rise{from{translate:0 12px;opacity:0}}
+#aod{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;padding-top:calc(90px + var(--sat));background:#000c;backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);cursor:pointer;transition:opacity 1.2s ease,visibility 0s}
+#aod[hidden]{display:flex!important;visibility:hidden;opacity:0;transition:opacity .35s ease,visibility 0s .35s}
+#aodBox{display:flex;flex-direction:column;align-items:center;gap:6px;color:#ffffffa8;transition:translate 2s ease}
+#aodTime{font-size:96px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#aodBatt{font-size:13px;margin-top:8px}
 </style>
 </head>
 <body>
 <main class="phone">
-  <div id="intro" hidden aria-hidden="true"><div class="logo"><i></i><i></i><i></i><i></i></div><b>HOME</b></div>
+  <div id="intro" aria-hidden="true"><img class="logo" src="icons/ava.svg" alt="" onerror="this.remove()"><b>HOME</b></div>
   <div class="status"><span id="time"></span>
     <span class="sys"><span id="batt" hidden></span></span>
   </div>
@@ -259,6 +263,7 @@ button{background:none;border:0;cursor:pointer}
       <div id="wlist" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
   </div>
+  <div id="aod" hidden><div id="aodBox"><div id="aodDate"></div><div id="aodTime"></div><div id="aodBatt"></div></div></div>
 </main>
 <script src="config.js"></script>
 <script>
@@ -801,11 +806,11 @@ const session=()=>{try{const x=JSON.parse(localStorage.getItem(SES));if(x&&Date.
 const saveSession=v=>{try{localStorage.setItem(SES,JSON.stringify({code:v,until:Date.now()+DAY}))}catch(e){}};
 const endSession=()=>{try{localStorage.removeItem(SES)}catch(e){}};
 const still=matchMedia('(prefers-reduced-motion:reduce)');
-let inside=false,busy=false,introAt=0;
-const splash=()=>{if($('intro').hidden){introAt=Date.now();$('intro').hidden=false}};
+let inside=false,busy=false,introAt=Date.now();
+// sisa waktu animasi pembuka (hanya tampil saat aplikasi baru dibuka)
+const introDone=()=>new Promise(r=>setTimeout(r,$('intro').hidden||still.matches?0:Math.max(0,1800-(Date.now()-introAt))));
 async function enter(){
-  splash();
-  await new Promise(r=>setTimeout(r,still.matches?0:Math.max(0,1300-(Date.now()-introAt))));
+  await introDone();
   inside=true;$('lock').hidden=true;$('home').hidden=false;$('lockBtn').hidden=false;$('code').value='';$('err').textContent='';
   $('intro').hidden=true;
   if(!still.matches)[...document.querySelectorAll('#widgets .widget,#grid .app,#dock .app')].forEach((el,n)=>
@@ -821,9 +826,8 @@ async function unlock(auto){
 }
 async function check(saved){
   const v=saved?saved.code:$('code').value,err=$('err');
-  const fail=t=>{$('intro').hidden=true;err.textContent=t};
+  const fail=async t=>{await introDone();$('intro').hidden=true;err.textContent=t};
   const ok=async()=>{if(!saved)saveSession(v);await enter()};
-  if(saved)splash();
   if(!API){if(v!==CODE){endSession();return fail('Kode salah, coba lagi.')}return ok()}
   err.textContent='Memeriksa…';let r;
   try{r=await rpc({a:'login',code:v})}catch(e){
@@ -870,7 +874,30 @@ function tick(){
   $('date').textContent=f({weekday:'long',day:'numeric',month:'long'});
 }
 tick();setInterval(tick,1000);network();layout();render();
-if(session())unlock(true);
+// Layar redup ala Always-On Display setelah tidak disentuh.
+const IDLE=30e3,AWAKE=10*60e3; // diam 30 detik; layar dijaga menyala maksimal 10 menit
+let idleT,aodT,offT,wake=null;
+function aodDraw(){
+  $('aodTime').textContent=D().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  $('aodDate').textContent=fmt({weekday:'long',day:'numeric',month:'long'});
+  $('aodBatt').textContent=$('batt').hidden?'':'Baterai '+$('batt').textContent+'%';
+  // geser sedikit tiap menit agar layar tidak membekas
+  const m=D().getMinutes();$('aodBox').style.translate=(m%5-2)*4+'px '+(m%7-3)*4+'px';
+}
+const release_=()=>{wake?.release().catch(()=>{});wake=null};
+function sleep(){
+  if(drag){rest();return}
+  document.activeElement?.blur?.();aodDraw();$('aod').hidden=false;
+  aodT=setInterval(aodDraw,1000);
+  navigator.wakeLock?.request('screen').then(w=>{if($('aod').hidden)w.release();else wake=w}).catch(()=>{});
+  offT=setTimeout(release_,AWAKE);
+}
+function rest(){clearTimeout(idleT);if($('aod').hidden)idleT=setTimeout(sleep,IDLE)}
+$('aod').onclick=e=>{e.stopPropagation();$('aod').hidden=true;clearInterval(aodT);clearTimeout(offT);release_();rest()};
+['pointerdown','pointermove','keydown','input','scroll','wheel','touchmove'].forEach(n=>addEventListener(n,rest,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)rest()});
+rest();
+if(session())unlock(true);else introDone().then(()=>$('intro').hidden=true);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('install').hidden=false});
 $('install').onclick=()=>{ip?.prompt();ip=null;$('install').hidden=true};
