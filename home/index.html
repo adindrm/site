@@ -188,14 +188,14 @@ button{background:none;border:0;cursor:pointer}
 #search>#results{flex:1;min-height:0;overflow-y:auto;align-content:start;overscroll-behavior:contain}
 #intro{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0c12;transition:opacity .45s ease,scale .45s ease,visibility 0s}
 #intro[hidden]{display:flex!important;visibility:hidden;opacity:0;scale:1.12;pointer-events:none;transition:opacity .45s ease,scale .45s ease,visibility 0s .45s}
-.logo{height:150px;width:auto;animation:logoIn .8s cubic-bezier(.3,1.5,.5,1) both,glow 1.4s .8s ease-in-out infinite alternate}
+.logo{height:150px;width:auto;animation:logoIn 1s ease-out both,glow 1.4s 1s ease-in-out infinite alternate}
 #intro b{font-size:22px;letter-spacing:.35em;text-indent:.35em;animation:rise .6s .35s ease both}
-@keyframes logoIn{from{scale:.2;rotate:-30deg;opacity:0}}
-@keyframes glow{from{scale:1;filter:drop-shadow(0 0 0 #ffffff00)}to{scale:1.06;filter:drop-shadow(0 0 18px #ffffffaa)}}
+@keyframes logoIn{0%{opacity:0;filter:blur(10px) drop-shadow(0 0 0 #ffffff00)}55%{opacity:1;filter:blur(0) drop-shadow(0 0 22px #ffffffcc)}100%{opacity:1;filter:blur(0) drop-shadow(0 0 0 #ffffff00)}}
+@keyframes glow{from{filter:drop-shadow(0 0 0 #ffffff00)}to{filter:drop-shadow(0 0 18px #ffffffaa)}}
 @keyframes rise{from{translate:0 12px;opacity:0}}
 #aod{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;padding-top:calc(90px + var(--sat));background:#000c;backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);cursor:pointer;transition:opacity 1.2s ease,visibility 0s}
 #aod[hidden]{display:flex!important;visibility:hidden;opacity:0;transition:opacity .35s ease,visibility 0s .35s}
-#aodBox{display:flex;flex-direction:column;align-items:center;gap:6px;color:#ffffffa8;transition:translate 2s ease}
+#aodBox{display:flex;flex-direction:column;align-items:center;gap:6px;color:#ffffffa8;transition:translate 8s linear}
 #aodTime{font-size:96px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 #aodBatt{font-size:13px;margin-top:8px}
 #island.panel{touch-action:pan-y;width:min(calc(100% - 22px),420px);border-radius:34px;cursor:default;overflow-y:auto}
@@ -269,6 +269,25 @@ button:active{scale:.95;opacity:.8}
 .walls button{border:0;border-radius:22px;box-shadow:inset 0 0 0 1px #fff3}
 #wlist .wm{background:#1c1c1e;border-radius:18px;padding:8px 14px;min-height:52px;animation:rowIn .4s var(--ease) backwards}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+.lock.pinning>#code,.lock.pinning>#unlock{display:none}
+#mode{margin-top:auto;display:flex;gap:2px;padding:3px;border-radius:99px;flex:none}
+#mode button{padding:6px 18px;border-radius:99px;font-size:13px;font-weight:600}
+#mode button[aria-pressed=true]{background:#fff;color:#000}
+#mode~#code,#mode~#pin{margin-top:0}
+.lock.pinning>#bigTime{font-size:56px}
+#pin{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:16px;width:270px;animation:rowIn .5s var(--ease)}
+#pinDots{display:flex;gap:12px;height:14px;align-items:center;font-size:14px;font-weight:600}
+#pinDots i{width:12px;height:12px;border-radius:50%;background:#fff;animation:pop .3s var(--spring)}
+#pinDots.no{animation:no .45s}
+@keyframes no{20%,60%{translate:-14px}40%,80%{translate:14px}}
+#pinPad{display:grid;grid-template-columns:repeat(3,min(74px,10.5vh));gap:min(14px,1.6vh) 22px}
+#pinPad button{aspect-ratio:1;border-radius:50%;background:#ffffff30;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-size:30px;touch-action:manipulation}
+#pinPad button:active{background:#ffffffa0}
+#pinPad button:nth-child(10){grid-column:2}
+#pinPad button:last-child{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;display:grid;place-items:center}
+.pinRow{display:flex;justify-content:space-between;width:100%;font-weight:600}.pinRow button{padding:8px 14px}
+@media(prefers-reduced-motion:reduce){#pin,#pinDots,#pinDots i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -281,8 +300,11 @@ button:active{scale:.95;opacity:.8}
 
   <section class="screen lock" id="lock">
     <div id="date"></div><div id="bigTime"></div>
+    <div id="mode" class="glass" role="group" aria-label="Cara masuk"><button type="button" data-m="pin">PIN</button><button type="button" data-m="pass">Kata sandi</button></div>
     <input id="code" type="password" placeholder="Kode akses" aria-label="Kode akses" autocomplete="off">
     <button class="pill glass" id="unlock">Buka</button>
+        <div id="pin" hidden><div id="pinDots" role="status" aria-label="PIN"></div><div id="pinPad"></div>
+      <div class="pinRow"><span></span><button type="button" id="pinOk">Buka</button></div></div>
     <div id="err" role="alert"></div>
   </section>
 
@@ -915,7 +937,7 @@ async function check(saved){
   if(!API){if(v!==CODE){endSession();return fail('Kode salah, coba lagi.')}return ok()}
   err.textContent='Memeriksa…';let r;
   try{r=await rpc({a:'login',code:v})}catch(e){
-    let h='';try{h=localStorage.getItem('layar-h')||''}catch(x){}
+    let h='';try{h=localStorage.getItem(/^\d+$/.test(v)?'layar-h-pin':'layar-h')||''}catch(x){}
     if(h&&h===await sha(v).catch(()=>'')){pass='';await ok();notify('Mode offline');return}
     return fail(h?'Kode salah atau server tidak terjangkau.':'Tidak bisa terhubung ke server.');
   }
@@ -924,7 +946,7 @@ async function check(saved){
     try{localStorage.setItem(KEY,JSON.stringify(apps));localStorage.setItem(WK,JSON.stringify(widgets))}catch(e){}
     buildAll();render()}catch(e){}}
   pass=v;if(!r.data)cloud();
-  try{localStorage.setItem('layar-h',await sha(v))}catch(e){}
+  try{localStorage.setItem(/^\d+$/.test(v)?'layar-h-pin':'layar-h',await sha(v))}catch(e){}
   await ok();
 }
 $('unlock').onclick=unlock;
@@ -974,7 +996,7 @@ function aodDraw(){
   $('aodDate').textContent=fmt({weekday:'long',day:'numeric',month:'long'});
   $('aodBatt').textContent=$('batt').hidden?'':'Baterai '+$('batt').textContent+'%';
   // geser sedikit tiap menit agar layar tidak membekas
-  const m=D().getMinutes();$('aodBox').style.translate=(m%5-2)*4+'px '+(m%7-3)*4+'px';
+  const m=D().getMinutes();$('aodBox').style.translate='0 '+(m%5-2)*2+'px';
 }
 const release_=()=>{wake?.release().catch(()=>{});wake=null};
 function sleep(){
@@ -1236,6 +1258,39 @@ if(matchMedia('(pointer:coarse)').matches){
     .observe(phone,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   mute();
 }
+</script>
+<script>
+(()=>{
+let v='';
+const dots=$('pinDots'),box=$('lock');
+function draw(){
+  dots.replaceChildren(...v?[...v].map(()=>make('i','')):[make('span','','Masukkan PIN')]);
+}
+let mode='pass';try{mode=localStorage.getItem('layar-mode')||'pass'}catch(e){}
+function open(on){v='';draw();$('pin').hidden=!on;box.classList.toggle('pinning',on);$('code').value='';
+  [...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='pin')===on))}
+$('mode').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mode=m;try{localStorage.setItem('layar-mode',m)}catch(x){}$('err').textContent='';open(m==='pin')};
+open(mode==='pin');
+function add(n){if(v.length<12){v+=n;$('err').textContent='';draw()}}
+function del(){v=v.slice(0,-1);draw()}
+async function send(){
+  if(!v||busy)return;
+  $('code').value=v;$('pinOk').disabled=true;
+  await unlock();
+  $('pinOk').disabled=false;
+  if(inside){v='';draw();return}
+  v='';draw();navigator.vibrate?.(200);
+  dots.classList.remove('no');void dots.offsetWidth;dots.classList.add('no');
+}
+for(const n of '1234567890'){const b=make('button','',n);b.type='button';b.onclick=()=>add(n);$('pinPad').append(b)}
+const d=make('button','');d.type='button';d.setAttribute('aria-label','Hapus');d.append(ic('back'));d.onclick=del;$('pinPad').append(d);
+$('pinOk').onclick=send;
+document.addEventListener('keydown',e=>{
+  if($('pin').hidden||box.hidden)return;
+  if(/^\d$/.test(e.key))add(e.key);else if(e.key==='Backspace')del();else if(e.key==='Enter'){e.preventDefault();send()}
+});
+new MutationObserver(()=>{if(!box.hidden)open(mode==='pin')}).observe(box,{attributes:true,attributeFilter:['hidden']});
+})();
 </script>
 </body>
 </html>
