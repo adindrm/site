@@ -3255,6 +3255,14 @@
       } catch (e) {}
       W = o && o.p && o.c ? bersih(o) : { c: 'p', p: o || blank(), b: blank() };
       W.b = W.b || blank();
+      /* lengkapi data lama/asing yang kolomnya tidak lengkap (mencegah loading macet) */
+      ['p', 'b'].forEach((k) => {
+        if (!W[k] || typeof W[k] != 'object') W[k] = blank();
+        ['acc', 'rec', 'bud', 'debt', 'goal', 'plan'].forEach((a) => {
+          if (!Array.isArray(W[k][a])) W[k][a] = a == 'acc' ? blank().acc : [];
+        });
+      });
+      if (W.c != 'p' && W.c != 'b') W.c = 'p';
       S = W[W.c] || W.p;
       S = S || {
         acc: [{ id: 'a1', n: 'Tunai', b: 0, c: 'var(--pr)' }],
