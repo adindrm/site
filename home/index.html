@@ -214,7 +214,6 @@ button{background:none;border:0;cursor:pointer}
 .chg{height:14px;border-radius:7px;background:#2c2c2e;overflow:hidden}.chg i{display:block;height:100%;width:0;background:#30d158;transition:width 1.4s cubic-bezier(.32,.72,0,1)}
 @keyframes fade{from{opacity:0}}
 .ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
-.ico img{filter:grayscale(1) contrast(1.1)}
 #batt.charge{background:#fff;border-color:#fff;color:#000}.chg i{background:#fff}
 #island .netin>.bars,#island .netin>#net{opacity:0;transition:opacity .35s}
 #island.netshow .netin>.bars,#island.netshow .netin>#net{opacity:1}
@@ -288,15 +287,49 @@ button:active{scale:.95;opacity:.8}
 #pinPad button:last-child{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;display:grid;place-items:center}
 .pinRow{display:flex;justify-content:space-between;width:100%;font-weight:600}.pinRow button{padding:8px 14px}
 @media(prefers-reduced-motion:reduce){#pin,#pinDots,#pinDots i{animation:none!important}}
+#island .netin>#eyes{position:absolute;left:50%;translate:-50% 0;display:flex;gap:10px;opacity:0}
+#eyes i{width:9px;height:13px;border-radius:50%;background:#fff}
+#island.eyes .netin>#eyes{animation:peek 2.6s ease-in-out}
+#island.eyes #eyes i{animation:lid 2.6s ease-in-out}
+@keyframes peek{20%,78%{opacity:1}}
+@keyframes lid{0%,38%,62%,100%{scale:1 1}50%{scale:1 .12}}
+.sheet .opt{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 16px;background:#1c1c1e;font-size:15px;flex:none}
+.opt>span{flex:1}.sheet .opt input[type=range]{flex:1;min-width:0;width:auto;padding:0;border:0;background:none;accent-color:#fff}
+.sheet .opt input[type=number]{width:58px;flex:none;text-align:center;padding:7px 0;border:0;background:#3a3a3c}
+.sheet .opt input[type=color]{width:44px;height:34px;flex:none;padding:2px;border:0;background:#3a3a3c}
+#fBgAuto{font-size:13px;padding:7px 12px;border-radius:99px;background:#3a3a3c}
+#liveWall{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.phone.livewall{background:#0b0c1c}.livewall #liveWall{display:block}
+#liveWall i{position:absolute;border-radius:50%}
+#liveWall .au{width:150vmax;height:150vmax;left:-90vmax;top:-80vmax;background:radial-gradient(closest-side,#4c5fe0aa,transparent);animation:drift 16s ease-in-out infinite alternate}
+#liveWall .au.b{left:auto;top:auto;right:-90vmax;bottom:-80vmax;background:radial-gradient(closest-side,#c2417a99,transparent);animation-duration:21s}
+#liveWall .core{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;transition:opacity .3s}
+#liveWall img{position:relative;width:100%;height:100%;object-fit:contain;animation:hover 4s ease-in-out infinite alternate}
+#liveWall .wave{inset:0;border:1.5px solid #fff8;opacity:0;animation:wave 4.5s ease-out infinite}
+#liveWall .wave.w2{animation-delay:2.25s}
+#liveWall .orbit{inset:-26px;border:1px solid #ffffff1f;animation:spin 9s linear infinite}
+#liveWall .orbit::before{content:"";position:absolute;top:-4px;left:50%;width:7px;height:7px;border-radius:50%;background:#fff}
+@keyframes drift{to{translate:35vmax 25vmax;scale:1.15}}
+#liveWall .au.b{animation-name:driftB}@keyframes driftB{to{translate:-35vmax -25vmax;scale:1.15}}
+@keyframes hover{from{translate:0 -5px;scale:.97}to{translate:0 5px;scale:1.05}}
+@keyframes wave{from{scale:.8;opacity:.8}to{scale:2.8;opacity:0}}
+@keyframes spin{to{rotate:360deg}}
+.phone:has(.lock.pinning:not([hidden])) #liveWall .core{opacity:0}
+.phone.carded #liveWall *,.phone:has(#aod:not([hidden])) #liveWall *{animation-play-state:paused!important}
+.livewall .glass,.livewall #code{backdrop-filter:none;-webkit-backdrop-filter:none}
+.walls .liveSw{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle at 30% 20%,#4c5fe0,#0b0c1c 75%);color:#fff;font-size:12px}
+.liveSw img{width:32px;height:32px;object-fit:contain}
+@media(prefers-reduced-motion:reduce){#liveWall *{animation:none!important}}
 </style>
 </head>
 <body>
 <main class="phone">
+  <div id="liveWall" aria-hidden="true"><i class="au"></i><i class="au b"></i><div class="core"><i class="wave"></i><i class="wave w2"></i><i class="orbit"></i><img src="icons/ava.svg" alt="" onerror="this.onerror=null;this.src='icons/icon-192.png'"></div></div>
   <div id="intro" aria-hidden="true"><img class="logo" src="icons/ava.svg" alt="" onerror="this.remove()"><b>HOME</b></div>
   <div class="status"><span id="time"></span>
     <span class="sys"><span id="batt" hidden></span></span>
   </div>
-  <div id="island" tabindex="0" role="button" aria-label="Dynamic Island"><div class="netin"><span class="bars" id="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span id="net"></span></div><div class="inside"><span id="islandText"></span><button id="lockBtn" hidden>Kunci</button></div></div>
+  <div id="island" tabindex="0" role="button" aria-label="Dynamic Island"><div class="netin"><span class="bars" id="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span id="net"></span><span id="eyes" aria-hidden="true"><i></i><i></i></span></div><div class="inside"><span id="islandText"></span><button id="lockBtn" hidden>Kunci</button></div></div>
 
   <section class="screen lock" id="lock">
     <div id="date"></div><div id="bigTime"></div>
@@ -337,6 +370,9 @@ button:active{scale:.95;opacity:.8}
         <label>Link<input id="fUrl" inputmode="url" placeholder="https://"></label>
         <label>Huruf ikon<input id="fEmoji" maxlength="8" placeholder="Opsional"></label>
         <label>Gambar<input id="fFile" type="file" accept="image/*,.svg"></label>
+        <div class="opt">Latar ikon<span></span><button type="button" id="fBgAuto">Bawaan</button><input type="color" id="fBg" value="#ffffff" aria-label="Warna latar ikon"></div>
+        <div class="opt">Sudut %<input type="range" id="fRound" min="0" max="50" value="23" aria-label="Sudut %"><input type="number" id="fRoundN" min="0" max="50" value="23" inputmode="numeric" aria-label="Sudut % (angka)"></div>
+        <div class="opt">Tepi %<input type="range" id="fPad" min="0" max="30" value="0" aria-label="Tepi %"><input type="number" id="fPadN" min="0" max="30" value="0" inputmode="numeric" aria-label="Tepi % (angka)"></div>
         <label>Letak<select id="fLoc"></select></label>
         <label id="newWrap">Folder baru<input id="fNew" maxlength="24"></label>
       </div>
@@ -376,7 +412,11 @@ function icon(el,a){
   el.textContent='';
   if(a.img){const i=new Image();i.src=a.img;i.alt='';el.append(i)}
   else el.textContent=a.emoji||(a.name||'?').charAt(0).toUpperCase();
+  el.style.background=a.bg||'';el.style.color=a.bg?(lum(...rgb(a.bg))>.3?'#1c1c1e':'#fff'):'';
+  el.style.borderRadius=a.round==null?'':a.round+'%';
+  if(a.img&&a.pad)el.firstChild.style.scale=1-a.pad/50;
 }
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function hold(el,action){
   let t,x,y,held=false,down=false;
   const stop=()=>clearTimeout(t);
@@ -623,7 +663,9 @@ function sheet(title,isFolder,delText){
   $('msg').textContent='';$('del').textContent=delText;$('del').hidden=!delText;$('del').dataset.sure='';$('form').hidden=false;
 }
 function openForm(a){
-  current=a;folderEdit=null;img=a?.img||'';
+  current=a;folderEdit=null;img=a?.src||a?.img||'';
+  bgPick=a?.bg||'';shown=bgPick?a.img:'';shownKey=img+'|'+bgPick;$('fBg').value=bgPick||'#ffffff';
+  for(const[i,v]of[['fRound',a?.round??23],['fPad',a?.pad||0]])$(i).value=$(i+'N').value=v;
   $('fName').value=a?.name||'';$('fUrl').value=a?.url||'';$('fEmoji').value=a?.emoji||'';$('fFile').value='';$('fNew').value='';
   const opts=[['','Layar utama'],['dock','Dock'],...folders().map(f=>['f:'+f,'Folder '+f]),['new','Folder baru']];
   $('fLoc').replaceChildren(...opts.map(([v,t])=>new Option(t,v)));
@@ -723,7 +765,7 @@ $('save').onclick=()=>{
   if(!/^https?:\/\//i.test(url))url='https://'+url;
   if(loc==='new'){const n=$('fNew').value.trim();if(!n){$('msg').textContent='Isi nama folder baru.';return}loc='f:'+n}
   if(loc==='dock'&&apps.filter(a=>a!==current&&a.loc==='dock').length>=4){$('msg').textContent='Dock sudah penuh (maksimal 4).';return}
-  const data={name,url,loc,emoji:$('fEmoji').value.trim(),img};
+  const data={name,url,loc,emoji:$('fEmoji').value.trim(),img:bgPick&&shown||img,src:bgPick&&img?img:'',bg:bgPick,round:+$('fRound').value,pad:+$('fPad').value};
   if(current&&current.loc!==loc)delete current.pos;
   if(current)Object.assign(current,data);else{apps.push(data);current=data}
   done();
@@ -755,11 +797,14 @@ $('area').addEventListener('scroll',dots,{passive:true});
 [getComputedStyle(phone).background,'linear-gradient(160deg,#ff9a56,#ff5e7e 50%,#6a3093)','linear-gradient(160deg,#a8e6ff,#3a8dde 55%,#123a7a)','linear-gradient(160deg,#c6f08a,#2ea871 55%,#0b3d3a)','radial-gradient(circle at 70% 30%,#7b4dff,#14062e 60%)','#000'].forEach((p,n)=>{
   const b=make('button','');b.style.background=p;b.setAttribute('aria-label','Latar '+(n+1));b.onclick=()=>setWall(p);$('walls').append(b);
 });
+function applyWall(v){phone.classList.toggle('livewall',v==='live');phone.style.background=v==='live'?'':v}
 function setWall(v){
-  phone.style.background=v;cloud();
+  applyWall(v);cloud();
   try{localStorage.setItem(WALL,v);$('wallMsg').textContent=''}catch(e){$('wallMsg').textContent='Latar terpasang, tetapi tidak bisa disimpan.'}
 }
-try{const w=localStorage.getItem(WALL);if(w)phone.style.background=w}catch(e){}
+try{const w=localStorage.getItem(WALL);if(w)applyWall(w)}catch(e){}
+{const b=make('button','liveSw'),i=new Image();b.type='button';b.setAttribute('aria-label','Latar hidup');i.src='icons/ava.svg';i.alt='';i.onerror=()=>{i.onerror=null;i.src='icons/icon-192.png'};
+  b.append(i,make('span','','Hidup'));b.onclick=()=>setWall('live');$('walls').append(b)}
 hold($('area'),()=>{if(!editing)$('wall').hidden=false});
 $('area').addEventListener('click',e=>{if(!e.target.closest('.app,.widget'))setEdit(false)});
 const rpc=b=>fetch(API,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
@@ -962,13 +1007,19 @@ function netShow(){
   const e=$('island');e.classList.add('netshow');clearTimeout(netT);
   if(navigator.onLine)netT=setTimeout(()=>e.classList.remove('netshow'),5000);
 }
-function network(){
+let eyeAt=0;
+function blink(){
+  const e=$('island');
+  if(Date.now()-eyeAt<8000||['open','panel','live','flash','netshow'].some(c=>e.classList.contains(c)))return;
+  eyeAt=Date.now();e.classList.add('eyes');setTimeout(()=>e.classList.remove('eyes'),2600);
+}
+function network(ev){
   const c=navigator.connection,on=navigator.onLine,v=c?.downlink;
   const n=!on?0:v===undefined?4:v>=5?4:v>=2?3:v>=.5?2:1;
   [...$('bars').children].forEach((b,i)=>b.style.opacity=i<n?1:.3);
   $('net').textContent=!on?'Offline':c?.type==='wifi'?'Wi-Fi':c?.type==='cellular'?'Seluler':'Online';
-  const sig=[on,c?.type,n<=2].join();
-  if(sig!==netSig){netSig=sig;netShow()}
+  const sig=[on,n].join();
+  if(sig!==netSig){netSig=sig;netShow()}else if(ev)blink();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)netShow()});
 addEventListener('online',()=>{network();notify('Kembali online')});
@@ -1128,9 +1179,31 @@ isl.addEventListener('animationend',e=>{if(e.target===isl)isl.classList.remove('
 let was_='';
 new MutationObserver(()=>{const k=['flash','live','netshow'].filter(c=>isl.classList.contains(c)).join();if(k!==was_){was_=k;if(!panelMode&&!isl.classList.contains('open'))bump()}}).observe(isl,{attributes:true,attributeFilter:['class']});
 let enterT;
+var bgPick='',shown='',shownKey='';
+// ganti latar polos yang menempel pada gambar (hanya yang tersambung ke tepi)
+function regen(){
+  const src=img,bg=bgPick,key=shownKey=src+'|'+bg,i=new Image();
+  i.onload=()=>{try{
+    const S=180,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(i,0,0,S,S);
+    const m=g.getImageData(0,0,S,S),d=m.data,f=[d[0],d[1],d[2]];
+    if(d[3]>250){
+      const q=[];for(let k=0;k<S;k++)q.push(k,S*(S-1)+k,k*S,k*S+S-1);
+      while(q.length){const x=q.pop(),j=x*4;if(!d[j+3]||Math.abs(d[j]-f[0])+Math.abs(d[j+1]-f[1])+Math.abs(d[j+2]-f[2])>40)continue;
+        d[j+3]=0;if(x%S)q.push(x-1);if(x%S<S-1)q.push(x+1);if(x>=S)q.push(x-S);if(x<S*(S-1))q.push(x+S)}
+      g.putImageData(m,0,0);
+    }
+    g.globalCompositeOperation='destination-over';g.fillStyle=bg;g.fillRect(0,0,S,S);
+    if(key===shownKey){shown=c.toDataURL();preview()}
+  }catch(e){}};
+  i.src=src;
+}
+$('fBg').oninput=()=>{bgPick=$('fBg').value;preview()};
+$('fBgAuto').onclick=()=>{bgPick=shown='';preview()};
+['fRound','fPad'].forEach(id=>[[id,id+'N'],[id+'N',id]].forEach(([a,b])=>$(a).addEventListener('input',()=>{const v=Math.max(0,Math.min(+$(a).max,+$(a).value||0));$(b).value=v;if(a===id+'N')$(b).value=v;preview()})));
 function preview(){
   $('prev').hidden=folderEdit!==null;if(folderEdit!==null)return;
-  const n=$('fName').value.trim();icon($('pIco'),{img,emoji:$('fEmoji').value.trim(),name:n});$('pName').textContent=n||'Nama aplikasi';
+  const n=$('fName').value.trim();if(bgPick&&img&&shownKey!==img+'|'+bgPick)regen();
+  icon($('pIco'),{img:bgPick&&shown||img,emoji:$('fEmoji').value.trim(),name:n,bg:bgPick,round:+$('fRound').value,pad:+$('fPad').value});$('pName').textContent=n||'Nama aplikasi';
 }
 $('form').addEventListener('input',preview);
 $('form').addEventListener('change',()=>setTimeout(preview,700));
