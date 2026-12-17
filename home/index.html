@@ -198,6 +198,21 @@ button{background:none;border:0;cursor:pointer}
 #aodBox{display:flex;flex-direction:column;align-items:center;gap:6px;color:#ffffffa8;transition:translate 2s ease}
 #aodTime{font-size:96px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 #aodBatt{font-size:13px;margin-top:8px}
+#island.panel{width:min(calc(100% - 22px),420px);border-radius:34px;cursor:default;overflow-y:auto}
+#island.live,#island.flash{width:150px}
+#island.open{width:min(calc(100% - 22px),420px)}
+#island.panel{width:min(calc(100% - 22px),420px)}
+#island.live .netin>.bars,#island.live .netin>#net,#island.flash .netin>.bars,#island.flash .netin>#net{display:none}
+#island.panel .netin,#island.panel .inside{display:none}
+#live{font-variant-numeric:tabular-nums;white-space:nowrap}
+#islandAct,.ib{background:#2c2c2e;border-radius:99px;padding:7px 12px;font-size:13px;white-space:nowrap}
+#ipanel{display:none;flex:none;flex-direction:column;gap:8px;padding:14px 16px 16px;font-size:14px}
+.panel #ipanel{display:flex;animation:fade .35s .1s both}
+.ih{text-align:center;font-weight:600}
+.il{display:flex;align-items:center;gap:8px;min-height:32px}.it{flex:1;min-width:0}
+.iq{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iq .ib{padding:14px;font-size:15px}
+.chg{height:14px;border-radius:7px;background:#2c2c2e;overflow:hidden}.chg i{display:block;height:100%;width:0;background:#30d158;transition:width 1.4s cubic-bezier(.32,.72,0,1)}
+@keyframes fade{from{opacity:0}}
 </style>
 </head>
 <body>
@@ -669,9 +684,13 @@ $('area').addEventListener('click',e=>{if(!e.target.closest('.app,.widget'))setE
 const rpc=b=>fetch(API,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 let pass='',cloudT;
-const cloud=()=>{if(!API||!pass)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{
+const cloud=()=>{if(!API||!pass)return;clearTimeout(cloudT);cloudT=setTimeout(sync,1500)};
+function sync(){
+  if(!pass)return;
   let wall='';try{wall=localStorage.getItem(WALL)||''}catch(e){}
-  rpc({a:'save',code:pass,data:JSON.stringify({apps,widgets,wall})}).then(r=>{if(!r.ok)notify('Gagal sinkron: kode berubah?')}).catch(()=>notify('Offline, sinkron ditunda'))},1500)};
+  flash('Menyimpan…',15000);
+  const gagal=t=>{flash('Gagal ✕');notify(t,'Coba lagi',sync)};
+  rpc({a:'save',code:pass,data:JSON.stringify({apps,widgets,wall})}).then(r=>r.ok?flash('Tersimpan ✓'):gagal('Gagal sinkron: kode berubah?')).catch(()=>gagal('Belum tersinkron'))}
 const D=()=>new Date(),fmt=o=>D().toLocaleDateString('id-ID',o),day=()=>D().toDateString(),els={};
 const ZN={s:'Kecil',l:'Lebar',t:'Lebar & tinggi'};
 const WT={
@@ -773,7 +792,11 @@ $('wallDone').onclick=()=>$('wall').hidden=true;
 $('wallFile').onchange=()=>shrink($('wallFile'),1400,false,'image/jpeg',d=>setWall('url('+d+') center / cover'),$('wallMsg'));
 
 let timer;
-function notify(text){$('islandText').textContent=text;$('island').classList.add('open');clearTimeout(timer);timer=setTimeout(()=>$('island').classList.remove('open'),2200)}
+function notify(text,label,fn){
+  closePanel();const a=$('islandAct');
+  if(a){a.hidden=!label;a.textContent=label||'';a.onclick=e=>{e.stopPropagation();$('island').classList.remove('open');fn()}}
+  $('lockBtn').style.display=label?'none':'';
+  $('islandText').textContent=text;$('island').classList.add('open');clearTimeout(timer);timer=setTimeout(()=>$('island').classList.remove('open'),label?8000:2200)}
 $('island').onclick=()=>{clearTimeout(timer);$('islandText').textContent=$('date').textContent;$('island').classList.toggle('open')};
 document.addEventListener('pointerdown',e=>{
   if(!$('island').contains(e.target)){clearTimeout(timer);$('island').classList.remove('open')}
@@ -817,7 +840,7 @@ async function enter(){
     el.animate([{opacity:0,translate:'0 30px',scale:.7},{opacity:1,translate:'0 0',scale:1}],{duration:500,delay:Math.min(n,20)*30,easing:'cubic-bezier(.3,1.3,.5,1)',fill:'backwards'}));
 }
 function lock(msg){
-  inside=false;endSession();pass='';clearTimeout(cloudT);setEdit(false);$('lockBtn').hidden=true;$('island').classList.remove('open');
+  inside=false;closePanel();endSession();pass='';clearTimeout(cloudT);setEdit(false);$('lockBtn').hidden=true;$('island').classList.remove('open');
   ['home','search','folder','form','wall','intro'].forEach(id=>$(id).hidden=true);$('lock').hidden=false;$('err').textContent=msg||'';
 }
 async function unlock(auto){
@@ -862,7 +885,7 @@ addEventListener('offline',()=>{network();notify('Koneksi terputus')});
 navigator.connection?.addEventListener?.('change',network);
 navigator.getBattery?.().then(b=>{
   const show=()=>{$('batt').hidden=false;$('batt').textContent=Math.round(b.level*100);$('batt').classList.toggle('charge',b.charging)};
-  show();b.onlevelchange=show;b.onchargingchange=()=>{show();if(b.charging)notify('Mengisi daya '+Math.round(b.level*100)+'%')};
+  show();b.onlevelchange=show;b.onchargingchange=()=>{show();if(b.charging)chargeShow(b.level)};
 }).catch(()=>{});
 
 let drawn='';
@@ -897,6 +920,148 @@ $('aod').onclick=e=>{e.stopPropagation();$('aod').hidden=true;clearInterval(aodT
 ['pointerdown','pointermove','keydown','input','scroll','wheel','touchmove'].forEach(n=>addEventListener(n,rest,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rest()});
 rest();
+// ===== Dynamic Island: aktivitas langsung, info sekilas, tombol cepat =====
+const isl=$('island'),panel=make('div',''),live=make('span',''),act=make('button','');
+panel.id='ipanel';live.id='live';act.id='islandAct';act.hidden=true;
+isl.append(panel);isl.querySelector('.netin').append(live);$('islandText').after(act);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const two=n=>String(n).padStart(2,'0');
+const clock=ms=>{const t=Math.max(0,Math.round(ms/1000)),h=Math.floor(t/3600);return(h?h+':':'')+two(Math.floor(t/60)%60)+':'+two(t%60)};
+let panelMode='',flashT,cuaca=null,salat=null,place_=null,cuacaAt=0;
+
+function sizeIsland(){panel.style.width=Math.min(phone.clientWidth-22,420)+'px';isl.style.height=panelMode?Math.min(panel.scrollHeight,innerHeight*.8)+'px':''}
+function closePanel(){if(!panelMode)return;panelMode='';isl.classList.remove('panel');sizeIsland()}
+function flash(text,ms=1800){live.textContent=text;isl.classList.add('flash');clearTimeout(flashT);flashT=setTimeout(()=>{isl.classList.remove('flash');liveDraw()},ms)}
+
+// --- timer & stopwatch ---
+const T=()=>get('layar-timer',null);
+const elapsed=t=>t.acc+(t.run?Date.now()-t.run:0);
+function widgetSw(){return widgets.find(w=>w.type==='stopwatch'&&w.d.s)}
+function current_(){
+  const t=T();if(t)return{kind:t.type,run:!!t.run,ms:t.type==='t'?t.dur-elapsed(t):elapsed(t)};
+  const w=widgetSw();return w?{kind:'w',run:true,ms:w.d.e+Date.now()-w.d.s,w}:null;
+}
+const startT=(type,min)=>{put('layar-timer',{type,dur:(min||0)*60e3,run:Date.now(),acc:0});draw_()};
+function toggleT(){
+  const t=T();
+  if(t){if(t.run){t.acc=elapsed(t);t.run=0}else t.run=Date.now();put('layar-timer',t)}
+  else{const w=widgetSw();if(w){w.d.e+=Date.now()-w.d.s;w.d.s=0;store()}}
+  draw_();
+}
+function resetT(){const t=T();if(t)put('layar-timer',null);else{const w=widgetSw();if(w){w.d.e=0;w.d.s=0;store()}}draw_()}
+function liveDraw(){
+  if(isl.classList.contains('flash'))return;
+  const c=current_();isl.classList.toggle('live',!!c);
+  live.textContent=c?(c.kind==='t'?'⏳ ':'⏱ ')+clock(c.ms)+(c.run?'':' ⏸'):'';
+}
+function beep(){
+  navigator.vibrate?.([300,120,300]);
+  try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.2;o.start();o.stop(a.currentTime+.6);o.onended=()=>a.close()}catch(e){}
+}
+
+// --- minum air (berbagi data dengan widget Minum air bila ada) ---
+function water(add){
+  const w=widgets.find(x=>x.type==='water'),d=w?w.d:get('layar-air',{});
+  if(d.day!==day()){d.day=day();d.n=0}
+  if(add){d.n++;put('layar-airAt',Date.now());if(w){store();els[w.id]?._up?.()}else put('layar-air',d)}
+  return d.n;
+}
+
+// --- cuaca & waktu salat ---
+function where(){
+  if(place_)return place_;
+  return place_=new Promise(ok=>{const d={la:-5.15,lo:119.43,nm:'Makassar'};
+    navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok({la:p.coords.latitude,lo:p.coords.longitude,nm:'Lokasi Anda'}),()=>ok(d),{timeout:6000}):ok(d)});
+}
+async function refreshInfo(){
+  if(Date.now()-cuacaAt<15*60e3)return;cuacaAt=Date.now();
+  const p=await where();
+  try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.la+'&longitude='+p.lo+'&current=temperature_2m&hourly=precipitation_probability&forecast_hours=3&timezone=auto')).json();
+    const rain=Math.max(...j.hourly.precipitation_probability);
+    cuaca=Math.round(j.current.temperature_2m)+'° '+p.nm+(rain>=60?' · ☔ peluang hujan '+rain+'%':'')}catch(e){cuacaAt=0}
+  if(salat?.day!==day())try{
+    const d=D(),j=await(await fetch('https://api.aladhan.com/v1/timings/'+two(d.getDate())+'-'+two(d.getMonth()+1)+'-'+d.getFullYear()+'?latitude='+p.la+'&longitude='+p.lo+'&method=20')).json(),t=j.data.timings;
+    salat={day:day(),list:[['Subuh',t.Fajr],['Dzuhur',t.Dhuhr],['Ashar',t.Asr],['Maghrib',t.Maghrib],['Isya',t.Isha]].map(([n,v])=>{const x=D(),[h,m]=v.split(':').map(Number);x.setHours(h,m,0,0);return{n,at:x.getTime()}})}}catch(e){cuacaAt=0}
+  if(panelMode==='info')draw_();
+}
+const nextPrayer=()=>salat?.day===day()?salat.list.find(x=>x.at>Date.now()):null;
+const hm=ms=>{const m=Math.ceil(ms/60e3);return(m>=60?Math.floor(m/60)+' j ':'')+m%60+' mnt'};
+function tasks(){
+  const n=widgets.filter(w=>w.type==='todo').reduce((a,w)=>a+(w.d.i||[]).filter(x=>!x.k).length,0);
+  const soon=widgets.filter(w=>w.type==='countdown'&&w.d.t).map(w=>({n:w.d.n||'Acara',k:Math.round((new Date(w.d.t+'T00:00')-new Date(day()))/864e5)})).filter(x=>x.k>=0&&x.k<=7).sort((a,b)=>a.k-b.k)[0];
+  return(n?n+' tugas belum selesai':'Tidak ada tugas')+(soon?' · '+soon.n+(soon.k?' '+soon.k+' hari lagi':' hari ini'):'');
+}
+
+// --- isi panel ---
+const btn=(text,fn)=>{const b=make('button','ib',text);b.type='button';b.onclick=e=>{e.stopPropagation();fn()};return b};
+const line=(icon,text,...b)=>{const r=make('div','il');r.append(make('span','',icon),make('span','it',text),...b);return r};
+const openSearch=()=>{closePanel();$('wall').hidden=true;$('folder').hidden=true;$('searchBtn').click()};
+function draw_(){
+  liveDraw();if(!panelMode)return;
+  if(panelMode==='quick'){
+    const g=make('div','iq');
+    g.append(btn('🔒 Kunci',()=>lock()),btn('🔍 Cari',openSearch),btn('🌙 Redupkan',()=>{closePanel();sleep()}),btn('🖼 Latar',()=>{closePanel();$('search').hidden=true;$('wall').hidden=false}));
+    panel.replaceChildren(g);return sizeIsland();
+  }
+  const c=current_(),p=nextPrayer(),s=session();
+  const timer=c?line(c.kind==='t'?'⏳':'⏱',clock(c.ms),btn(c.run?'Jeda':'Lanjut',toggleT),btn('Reset',resetT))
+    :line('⏱','Timer',btn('1',()=>startT('t',1)),btn('5',()=>startT('t',5)),btn('10',()=>startT('t',10)),btn('▶ Stopwatch',()=>startT('s')));
+  panel.replaceChildren(
+    make('div','ih',fmt({weekday:'long',day:'numeric',month:'long'})),timer,
+    line('⛅',cuaca||'Memuat cuaca…'),
+    line('🕌',p?p.n+' '+new Date(p.at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' · '+hm(p.at-Date.now()):salat?'Jadwal hari ini selesai':'Memuat jadwal salat…'),
+    line('✅',tasks()),
+    line('💧',water()+'/8 gelas',btn('+1 gelas',()=>{water(true);draw_()})),
+    line('🔑',s?'Sesi tersisa '+hm(s.until-Date.now()):'Sesi tidak aktif',btn('Kunci',()=>lock())));
+  sizeIsland();
+}
+function openPanel(mode){
+  clearTimeout(timer);isl.classList.remove('open');panelMode=mode;isl.classList.add('panel');draw_();
+  if(mode==='info')refreshInfo();
+}
+let longT,longed=false;
+isl.addEventListener('pointerdown',e=>{longed=false;if(!inside||panelMode||e.target.closest('button'))return;longT=setTimeout(()=>{longed=true;openPanel('quick')},500)});
+['pointerup','pointercancel','pointerleave'].forEach(n=>isl.addEventListener(n,()=>clearTimeout(longT)));
+isl.addEventListener('contextmenu',e=>e.preventDefault());
+isl.onclick=e=>{
+  if(longed){longed=false;return}
+  if(e.target.closest('button,#ipanel'))return;
+  if(panelMode)return closePanel();
+  if(inside)return openPanel('info');
+  clearTimeout(timer);act.hidden=true;$('islandText').textContent=$('date').textContent;isl.classList.toggle('open');
+};
+document.addEventListener('pointerdown',e=>{if(!isl.contains(e.target))closePanel()},true);
+
+// --- animasi pengisian daya ---
+function chargeShow(level){
+  const n=Math.round(level*100),bar=make('div','chg'),f=make('i','');bar.append(f);
+  clearTimeout(timer);isl.classList.remove('open');panelMode='charge';isl.classList.add('panel');
+  panel.replaceChildren(line('⚡','Mengisi daya '+n+'%'),bar);sizeIsland();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>f.style.width=n+'%'));
+  setTimeout(()=>{if(panelMode==='charge')closePanel()},2800);
+}
+
+// --- pengingat (hanya selama HOME terbuka) ---
+const said=new Set();
+const once=(k,fn)=>{if(!said.has(k)){said.add(k);fn()}};
+function islandTick(){
+  const t=T();
+  if(t?.type==='t'&&t.run&&elapsed(t)>=t.dur){put('layar-timer',null);if(!$('aod').hidden)$('aod').click();beep();notify('⏳ Waktu habis')}
+  if(inside){
+    refreshInfo();
+    const s=session();if(s&&s.until-Date.now()<30*60e3)once('sesi'+s.until,()=>notify('Sesi habis '+hm(s.until-Date.now())+' lagi'));
+    const now=Date.now(),p=salat?.day===day()&&salat.list.find(x=>now>=x.at&&now-x.at<60e3);
+    if(p)once('salat'+p.at,()=>{beep();notify('🕌 Waktu '+p.n)});
+    const h=D().getHours();let last=get('layar-airAt',0);
+    if(!last){last=now;put('layar-airAt',now)}
+    if(h>=8&&h<21&&now-last>90*60e3&&water()<8){put('layar-airAt',now);notify('💧 Waktunya minum','+1 gelas',()=>water(true))}
+  }
+  liveDraw();
+  if(panelMode==='info'){const x=panel.querySelector('.il .it');const c=current_();if(c&&x)x.textContent=clock(c.ms)}
+}
+setInterval(islandTick,1000);liveDraw();
+
 if(session())unlock(true);else introDone().then(()=>$('intro').hidden=true);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('install').hidden=false});
