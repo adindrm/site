@@ -264,7 +264,7 @@ function hold(el,action){
 }
 function appEl(a){
   const el=make('a','app'),i=make('span','ico');
-  el.href=a.url;el.target='_blank';el.rel='noopener noreferrer';el.draggable=false;el.setAttribute('aria-label',a.name);
+  el.href=a.url;el.target=el.origin===location.origin?'_self':'_blank';el.rel='noopener noreferrer';el.draggable=false;el.setAttribute('aria-label',a.name);
   el._app=a;icon(i,a);el.append(i,make('span','name',a.name));
   el.onclick=e=>{if(editing){e.preventDefault();openForm(a)}};
   hold(el,()=>{$('search').hidden=true;setEdit(true)});return el;
