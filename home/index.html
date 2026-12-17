@@ -304,16 +304,11 @@ button:active{scale:.95;opacity:.8}
 #liveWall .au{width:150vmax;height:150vmax;left:-90vmax;top:-80vmax;background:radial-gradient(closest-side,#4c5fe0aa,transparent);animation:drift 16s ease-in-out infinite alternate}
 #liveWall .au.b{left:auto;top:auto;right:-90vmax;bottom:-80vmax;background:radial-gradient(closest-side,#c2417a99,transparent);animation-duration:21s}
 #liveWall .core{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;transition:opacity .3s}
-#liveWall img{position:relative;width:100%;height:100%;object-fit:contain;animation:hover 4s ease-in-out infinite alternate}
-#liveWall .wave{inset:0;border:1.5px solid #fff8;opacity:0;animation:wave 4.5s ease-out infinite}
-#liveWall .wave.w2{animation-delay:2.25s}
-#liveWall .orbit{inset:-26px;border:1px solid #ffffff1f;animation:spin 9s linear infinite}
-#liveWall .orbit::before{content:"";position:absolute;top:-4px;left:50%;width:7px;height:7px;border-radius:50%;background:#fff}
+#liveWall img{position:relative;width:100%;height:100%;object-fit:contain}
+#liveWall .halo{inset:-48px;background:radial-gradient(closest-side,#ffffffb3,#8fa0ff55 45%,transparent);animation:halo 8s ease-in-out infinite}
+@keyframes halo{0%,100%{opacity:.15}50%{opacity:1}}
 @keyframes drift{to{translate:35vmax 25vmax;scale:1.15}}
 #liveWall .au.b{animation-name:driftB}@keyframes driftB{to{translate:-35vmax -25vmax;scale:1.15}}
-@keyframes hover{from{translate:0 -5px;scale:.97}to{translate:0 5px;scale:1.05}}
-@keyframes wave{from{scale:.8;opacity:.8}to{scale:2.8;opacity:0}}
-@keyframes spin{to{rotate:360deg}}
 .phone:has(.lock.pinning:not([hidden])) #liveWall .core{opacity:0}
 .phone.carded #liveWall *,.phone:has(#aod:not([hidden])) #liveWall *{animation-play-state:paused!important}
 .livewall .glass,.livewall #code{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -324,7 +319,7 @@ button:active{scale:.95;opacity:.8}
 </head>
 <body>
 <main class="phone">
-  <div id="liveWall" aria-hidden="true"><i class="au"></i><i class="au b"></i><div class="core"><i class="wave"></i><i class="wave w2"></i><i class="orbit"></i><img src="icons/ava.svg" alt="" onerror="this.onerror=null;this.src='icons/icon-192.png'"></div></div>
+  <div id="liveWall" aria-hidden="true"><i class="au"></i><i class="au b"></i><div class="core"><i class="halo"></i><img src="icons/ava.svg" alt="" onerror="this.onerror=null;this.src='icons/icon-192.png'"></div></div>
   <div id="intro" aria-hidden="true"><img class="logo" src="icons/ava.svg" alt="" onerror="this.remove()"><b>HOME</b></div>
   <div class="status"><span id="time"></span>
     <span class="sys"><span id="batt" hidden></span></span>
@@ -1363,6 +1358,118 @@ document.addEventListener('keydown',e=>{
   if(/^\d$/.test(e.key))add(e.key);else if(e.key==='Backspace')del();else if(e.key==='Enter'){e.preventDefault();send()}
 });
 new MutationObserver(()=>{if(!box.hidden)open(mode==='pin')}).observe(box,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
+<style>
+.sheet label.sw{justify-content:space-between}.sheet label.sw input{flex:none;width:22px;height:22px;accent-color:#30d158}
+.phone.fokus :is(#grid,#dock,#results,#topRow) .app:not(.fk),.phone.fokus #widgets{visibility:hidden}
+.app.locked>.ico{outline:2px solid #fff9;outline-offset:2px}
+#search>#topRow{flex:none;display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:760px;align-self:center}#topRow:empty{display:none!important}
+#ipanel input{width:100%;min-width:0;padding:11px;border:0;border-radius:12px;background:#2c2c2e;font-size:16px}
+#gate{position:absolute;inset:0;z-index:25;display:grid;place-content:center;gap:10px;background:#000d;text-align:center}
+#gate input{width:220px;padding:12px;border:0;border-radius:14px;background:#2c2c2e;color:#fff;text-align:center;font-size:18px}
+#gate button{padding:10px;font-weight:600;color:#fff}
+</style>
+<script>
+(()=>{
+const use=()=>get('layar-pakai',{}),rem=()=>get('layar-ingat',[]),open_=new Set();
+const fLock=n=>apps.some(a=>a.loc==='f:'+n&&a.flock);
+const locked=a=>a.lock||((a.loc||'').startsWith('f:')&&fLock(a.loc.slice(2))&&!open_.has(a.loc));
+
+// kunci aplikasi / folder (penghalang tampilan)
+let bad=0,until=0;
+function gate(ok){
+  if(Date.now()<until)return notify('Coba lagi sebentar',0,0,'lock');
+  const g=make('div',''),i=make('input','');g.id='gate';i.type='password';i.dataset.native='1';i.placeholder='PIN atau kata sandi';
+  const go=async()=>{const v=i.value,h=await sha(v).catch(()=>'');
+    if(v&&(v===pass||(!API&&v===CODE)||(h&&['layar-h','layar-h-pin'].some(k=>localStorage.getItem(k)===h)))){bad=0;g.remove();return ok()}
+    i.value='';i.placeholder='Salah, coba lagi';if(++bad>=5){bad=0;until=Date.now()+60e3;g.remove()}};
+  i.onkeydown=e=>{if(e.key==='Enter')go()};
+  g.append(i,btn('Buka',go),btn('Batal',()=>g.remove()));phone.append(g);i.focus();
+}
+const form0=openForm,folderForm0=openFolderForm,show0=showFolder;
+openForm=a=>a&&locked(a)?gate(()=>form0(a)):form0(a);
+openFolderForm=n=>fLock(n)&&!open_.has('f:'+n)?gate(()=>{open_.add('f:'+n);folderForm0(n)}):folderForm0(n);
+showFolder=n=>fLock(n)&&!open_.has('f:'+n)?gate(()=>{open_.add('f:'+n);show0(n)}):show0(n);
+document.addEventListener('click',e=>{
+  const el=e.target.closest('a.app');if(!el?._app||editing||e.defaultPrevented)return;
+  const a=el._app,go=()=>{const u=use();u[a.url]=(u[a.url]||0)+1;put('layar-pakai',u)};
+  if(!locked(a))return go();
+  e.preventDefault();gate(()=>{go();window.open(a.url,el.target,'noopener')});
+});
+
+// pilihan di form
+const row=(id,t)=>{const l=make('label','sw',t),c=make('input','');c.type='checkbox';c.id=id;l.append(c);$('msg').before(l);return l};
+const rf=row('fFokus','Tampil saat Fokus');row('fLock','Kunci dengan PIN');
+new MutationObserver(()=>{if($('form').hidden)return;rf.hidden=folderEdit!==null;
+  $('fFokus').checked=!!current?.fokus;$('fLock').checked=folderEdit!==null?fLock(folderEdit):!!current?.lock}).observe($('form'),{attributes:true,attributeFilter:['hidden']});
+$('save').addEventListener('click',()=>{
+  if(!$('form').hidden)return;const on=$('fLock').checked;
+  if(folderEdit!==null)apps.forEach(a=>{if(a.loc==='f:'+folderEdit)a.flock=on});
+  else if(current){current.fokus=$('fFokus').checked;current.lock=on}
+  persist();render();mark();
+});
+
+// aplikasi tersering di menu Cari
+const top_=make('div','');top_.id='topRow';$('results').before(top_);
+function drawTop(){const u=use();top_.replaceChildren(...$('q').value?[]:apps.filter(a=>u[a.url]).sort((a,b)=>u[b.url]-u[a.url]).slice(0,4).map(appEl));mark()}
+new MutationObserver(()=>{if(!$('search').hidden)drawTop()}).observe($('search'),{attributes:true,attributeFilter:['hidden']});
+$('q').addEventListener('input',drawTop);
+
+function mark(){
+  phone.classList.toggle('fokus',!!T()?.focus);
+  document.querySelectorAll('.app').forEach(el=>{const a=el._app;el.classList.toggle('fk',!!a?.fokus);el.classList.toggle('locked',a?!!a.lock:!!el._folder&&fLock(el._folder))});
+}
+function fokus(){
+  if(!apps.some(a=>a.fokus))return notify('Tandai aplikasi "Tampil saat Fokus" dulu',0,0,'hourglass');
+  closePanel();put('layar-timer',{type:'t',dur:25*60e3,run:Date.now(),acc:0,focus:1});draw_();mark();
+}
+
+// catatan cepat & pengingat di island
+const input=(type,ph)=>{const i=make('input','');i.type=type;i.placeholder=ph;i.dataset.native='1';i.setAttribute('aria-label',ph);return i};
+function view(...n){clearTimeout(timer);isl.classList.remove('open');panelMode='note';isl.classList.add('panel');panel.replaceChildren(...n);sizeIsland()}
+function save(type,t){
+  let w=widgets.find(x=>x.type===type);
+  if(!w){w={id:type+Date.now().toString(36),type,size:WT[type].z[0],d:{}};widgets.push(w)}
+  if(type==='notes')w.d.t=(w.d.t?w.d.t+'\n':'')+t;else(w.d.i=w.d.i||[]).push({t});
+  store();buildAll();render();closePanel();notify('Tersimpan',0,0,'check');
+}
+function note(){
+  const i=input('text','Tulis satu baris'),add=k=>{const t=i.value.trim();if(t)save(k,t)};
+  i.onkeydown=e=>{if(e.key==='Enter')add('notes')};
+  view(i,btn('Simpan ke Catatan',()=>add('notes'),'notes'),btn('Simpan ke Tugas',()=>add('todo'),'check'));i.focus();
+}
+function reminders(){
+  const h=input('time','Jam'),n=input('text','Ingatkan apa?'),list=rem();
+  view(make('div','ih','Pengingat harian'),...list.map((r,k)=>line('clock',r.t+'  '+r.n,btn('Hapus',()=>{list.splice(k,1);put('layar-ingat',list);reminders()}))),h,n,
+    btn('Tambah',()=>{if(!h.value||!n.value.trim())return;list.push({t:h.value,n:n.value.trim()});put('layar-ingat',list);reminders()}));
+}
+const draw0=draw_;
+draw_=()=>{if(panelMode==='note')return liveDraw();draw0();
+  if(panelMode==='quick'){panel.querySelector('.iq').append(btn('Fokus',fokus,'hourglass'),btn('Catat',note,'notes'),btn('Pengingat',reminders,'clock'));sizeIsland()}};
+
+// latar otomatis sesuai waktu
+const wall0=applyWall,sky=()=>{const h=D().getHours();return'linear-gradient(165deg,'+(h<5?'#05071a,#1b1f4b':h<11?'#ffb37a,#5aa9e6':h<15?'#8fd3ff,#1f6fc4':h<19?'#ff8c5a,#5b2a86':'#0b1030,#2a1a52')+')'};
+let auto=false;
+applyWall=v=>{auto=v==='auto';wall0(auto?sky():v)};
+try{if(localStorage.getItem(WALL)==='auto')applyWall('auto')}catch(e){}
+const sw=make('button','','Otomatis');sw.type='button';sw.style.background=sky();sw.onclick=()=>setWall('auto');$('walls').append(sw);
+
+// gestur: geser bawah = Cari, ketuk dua kali area kosong = redupkan
+const area=$('area'),empty=e=>!e.target.closest('.app,.widget,button,input,textarea');
+let p0=null,tap=0;
+area.addEventListener('touchstart',e=>{p0=e.touches.length===1&&empty(e)&&area.scrollTop<=0?e.touches[0]:null},{passive:true});
+area.addEventListener('touchend',e=>{if(!p0||editing)return;const t=e.changedTouches[0];if(t.clientY-p0.clientY>70&&Math.abs(t.clientX-p0.clientX)<50)openSearch();p0=null});
+area.addEventListener('click',e=>{if(editing||!empty(e))return;const n=Date.now();if(n-tap<320)sleep();tap=n});
+
+new MutationObserver(()=>{if(!$('lock').hidden){open_.clear();$('gate')?.remove()}}).observe($('lock'),{attributes:true,attributeFilter:['hidden']});
+let m=-1;
+setInterval(()=>{
+  mark();const d=D(),min=d.getMinutes();if(min===m||!inside)return;m=min;
+  if(auto)wall0(sky());
+  const now=two(d.getHours())+':'+two(min),r=rem().filter(x=>x.t===now);
+  if(r.length){beep();notify(r.map(x=>x.n).join(', '),0,0,'clock')}
+},1000);
 })();
 </script>
 </body>
