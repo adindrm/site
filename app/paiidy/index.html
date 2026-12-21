@@ -2992,8 +2992,9 @@
         return d;
       }
       /* Terima cadangan lengkap {p,b} maupun berkas lama satu ruang. Periksa dulu, baru timpa. */
-      function pulihkan(data) {
-        const d = bersih(monokrom(data)),
+      function pulihkan(data, senyap) {
+        const av0 = { p: W.p && W.p.av, b: W.b && W.b.av },
+          d = bersih(monokrom(data)),
           lama = JSON.stringify(W),
           ruang = W.c;
         try {
@@ -3002,19 +3003,26 @@
             cekRuang(d.b);
             W = d;
             W.c = d.c == 'b' ? 'b' : 'p';
-            W.sh = W.sh || { pf: S.pf, fx: S.fx };
-            W.sh.pf = W.sh.pf || S.pf;
+            W.sh = W.sh || { fx: S.fx };
             W.sh.fx = W.sh.fx || S.fx;
+            ['p', 'b'].forEach((k) => {
+              if (!W[k].av && av0[k]) W[k].av = av0[k];
+            });
           } else {
             W[ruang] = cekRuang(d);
-            W.sh = { pf: d.pf || S.pf, av: d.av || S.av, fx: d.fx || S.fx };
+            W.sh = { fx: d.fx || S.fx };
           }
           S = W[W.c];
+          if (!tahan && (W.p.av !== av0.p || W.b.av !== av0.b)) gsSet({ avKotor: 1 });
+          profilPastikan();
           shared(S);
           syncCat();
           applyWs();
-          go('beranda');
-          sv();
+          if (senyap) {
+            go(cur, 1);
+            dr($('#dr').classList.contains('on'));
+          } else go('beranda');
+          sv(1);
         } catch (e) {
           W = JSON.parse(lama);
           S = W[W.c];
@@ -3053,8 +3061,23 @@
       }
       let gsSandi = '';
       try {
-        gsSandi = sessionStorage.getItem('mm_s') || '';
+        gsSandi = gsCfg().tok || localStorage.getItem('mm_s') || sessionStorage.getItem('mm_s') || '';
       } catch (e) {}
+      const simpanTok = (t) => {
+        gsSandi = t || '';
+        gsSet({ tok: gsSandi });
+        try {
+          if (t) localStorage.setItem('mm_s', t);
+          else {
+            localStorage.removeItem('mm_s');
+            sessionStorage.removeItem('mm_s');
+          }
+        } catch (e) {}
+      };
+      let tahan = 0;
+      const sk = { jalan: 0, ulang: 0, t: null, gagal: 0, mati: 0, info: '' };
+      const klon = (x) => JSON.parse(JSON.stringify(x));
+      const gsAktif = () => !!(gsCfg().owner && gsSandi);
       /* notifikasi non-blokir pengganti alert() */
       window.alert = function (m) {
         let t = document.getElementById('tst');
@@ -3092,15 +3115,14 @@
         try {
           j = await r.json();
         } catch (e) {
-          throw Error('Respons server tidak valid. Pastikan deployment Apps Script berakses "Anyone" dan sudah diperbarui.');
+          throw Error('Respons server tidak valid. Coba lagi sebentar lagi.');
         }
         if (!j.ok) {
           if (j.error == 'SESI') {
-            gsSandi = '';
-            try {
-              sessionStorage.removeItem('mm_s');
-            } catch (e) {}
-            throw Error('Sesi berakhir. Masuk lagi lewat tombol avatar.');
+            simpanTok('');
+            sk.mati = 1;
+            statusSink();
+            throw Error('Sesi berakhir. Data di perangkat tetap aman, masuk lagi lewat tombol avatar.');
           }
           throw Error(j.error);
         }
@@ -3117,7 +3139,7 @@
       }
       /* tanda perubahan belum disimpan (tampilan seperti sembunyikan saldo diabaikan) */
       function sidik() {
-        const t = JSON.stringify(W, (k, v) => (k == 'hid' || k == 'ord' ? undefined : v));
+        const t = JSON.stringify(W, (k, v) => (k == 'hid' || k == 'ord' || k == 'av' ? undefined : v));
         let h = 0;
         for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
         return h;
@@ -3126,17 +3148,17 @@
         let b = document.getElementById('blm');
         const c = gsCfg(),
           kotor = !!c.owner && c.sidik !== sidik();
-        if (!b && kotor && document.body) {
+        if (!b && kotor && sk.gagal && document.body) {
           b = document.createElement('button');
           b.id = 'blm';
           b.className = 'btn';
-          b.textContent = 'Belum disimpan · Simpan';
+          b.textContent = 'Belum tersimpan · Coba lagi';
           b.style.cssText =
             'position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;width:auto';
-          b.onclick = () => gsCadang();
+          b.onclick = () => (gsSandi ? sinkronkan(1) : gsLayar());
           document.body.appendChild(b);
         }
-        if (b) b.hidden = !kotor;
+        if (b) b.hidden = !(kotor && sk.gagal);
         return kotor;
       }
       function gsBersih() {
@@ -3145,41 +3167,39 @@
       }
       function gsCadang() {
         if (!gsSandi) return gsLayar();
-        ask(
-          'Simpan data ke sheet milik "' + esc(gsCfg().user || '') + '"?',
-          async () => {
-            try {
-              sv();
-              const s = sidik();
-              gsVersi((await gsKirim('save', W)).versi);
-              gsSet({ sidik: s });
-              tandai();
-              alert('Data tersimpan di Sheet');
-            } catch (e) {
-              alert('Gagal: ' + e.message);
-            }
-          },
-          'Simpan',
-        );
+        sinkronkan(1);
       }
-      function gsPasang(j) {
-        if (j.data) {
-          const av = W.sh.av;
-          if (av) j.data.sh = { ...j.data.sh, av };
-          pulihkan(j.data);
+      const sedotAv = (d) => {
+        if (d) {
+          if (d.p) delete d.p.av;
+          if (d.b) delete d.b.av;
         }
+        return d;
+      };
+      function gsPasang(j, senyap) {
+        sedotAv(j.data);
+        if (j.data) pulihkan(j.data, senyap);
         gsVersi(j.versi);
+        selaraskanProfil(j);
       }
       function gsPulih() {
         if (!gsSandi) return gsLayar();
         ask(
-          (tandai() ? 'Ada perubahan BELUM disimpan yang akan hilang. ' : '') + 'Ambil data dari Sheet?',
+          (tandai() ? 'Ada perubahan BELUM tersinkron yang akan hilang. ' : '') + 'Ambil data terbaru dari database?',
           async () => {
             try {
+              clearTimeout(sk.t);
               const j = await gsKirim('load');
-              if (!j.data) throw Error('Sheet masih kosong');
-              gsPasang(j);
+              if (!j.data) throw Error('Database masih kosong');
+              tahan = 1;
+              try {
+                gsPasang(j);
+              } finally {
+                tahan = 0;
+              }
+              basisSet(j.data);
               gsBersih();
+              statusSink();
               alert('Data berhasil diambil');
             } catch (e) {
               alert('Gagal: ' + e.message);
@@ -3191,20 +3211,408 @@
       }
       function gsKeluar() {
         ask(
-          (tandai() ? 'Ada perubahan BELUM disimpan yang akan hilang. ' : '') +
+          (tandai() ? 'Ada perubahan BELUM tersinkron yang akan hilang. ' : '') +
             'Keluar dan hapus data dari perangkat ini?',
           () => {
             keluar = 1;
             try {
-              localStorage.removeItem('mm');
-              sessionStorage.removeItem('mm_s');
+              gsFetch({ user: gsCfg().user, tok: gsSandi, action: 'logout' }).catch(() => {});
             } catch (e) {}
-            gsSet({ owner: '', ver: {}, sidik: null });
-            location.reload();
+            setTimeout(() => {
+              try {
+                ['mm', 'mm_s', 'mm_base'].forEach((k) => localStorage.removeItem(k));
+                sessionStorage.removeItem('mm_s');
+              } catch (e) {}
+              gsSet({ owner: '', ver: {}, sidik: null, tok: '', em: '', pulih: '', avv: undefined, avKotor: 0 });
+              location.reload();
+            }, 300);
           },
           'Keluar',
           1,
         );
+      }
+      /* ===== sinkron dua arah otomatis (gabung per data, bukan timpa semua) ===== */
+      const basisAmbil = () => {
+        try {
+          return JSON.parse(localStorage.getItem('mm_base'));
+        } catch (e) {
+          return null;
+        }
+      };
+      const basisSet = (d) => {
+        try {
+          localStorage.setItem('mm_base', JSON.stringify(d));
+        } catch (e) {}
+      };
+      const kosong = (v) =>
+        v === undefined || v === null || v === '' || v === false || v === 0 || (typeof v == 'object' && !Object.keys(v).length);
+      function kanon(v) {
+        if (Array.isArray(v)) return '[' + v.map(kanon).join(',') + ']';
+        if (v && typeof v == 'object')
+          return (
+            '{' +
+            Object.keys(v)
+              .sort()
+              .filter((k) => !kosong(v[k]))
+              .map((k) => JSON.stringify(k) + ':' + kanon(v[k]))
+              .join(',') +
+            '}'
+          );
+        return JSON.stringify(v === true ? 1 : v);
+      }
+      const LIST = ['acc', 'rec', 'bud', 'debt', 'goal', 'plan', 'todo'];
+      const pengaruh = (w, id) =>
+        (w.rec || []).reduce((n, r) => n + (r.acc === id ? (r.t === 'in' ? r.a : -r.a) : 0) + (r.t === 'tf' && r.to === id ? r.a : 0), 0);
+      function normRuang(w) {
+        const x = klon(w || {});
+        (x.acc || []).forEach((a) => (a.b = (Number(a.b) || 0) - pengaruh(w, a.id)));
+        return x;
+      }
+      const gb = { n: 0 };
+      function gabungList(bl, ll, rl) {
+        const mp = (a) => new Map((a || []).map((x) => [String(x.id), x])),
+          B = mp(bl),
+          L = mp(ll),
+          R = mp(rl),
+          ids = [...R.keys(), ...[...L.keys()].filter((i) => !R.has(i))],
+          out = [];
+        ids.forEach((id) => {
+          const b = B.get(id),
+            l = L.get(id),
+            r = R.get(id),
+            kb = b ? kanon(b) : '',
+            lc = (l ? kanon(l) : '') !== kb,
+            rc = (r ? kanon(r) : '') !== kb;
+          if (lc && rc && l && r && kanon(l) !== kanon(r)) gb.n++;
+          const x = !lc ? r : !rc ? l : l || r;
+          if (x) out.push(x);
+        });
+        return out;
+      }
+      function gabungRuang(bw, lw, rw) {
+        const B = normRuang(bw),
+          L = normRuang(lw),
+          R = normRuang(rw),
+          w = {};
+        new Set([...Object.keys(L), ...Object.keys(R)]).forEach((k) => {
+          if (LIST.includes(k) || k == 'g') return;
+          const v = kanon(L[k]) !== kanon(B[k]) ? L[k] : R[k];
+          if (v !== undefined) w[k] = klon(v);
+        });
+        LIST.forEach((k) => (w[k] = klon(gabungList(B[k], L[k], R[k]))));
+        w.g = {};
+        new Set([...Object.keys(L.g || {}), ...Object.keys(R.g || {})]).forEach(
+          (j) => (w.g[j] = klon(gabungList((B.g || {})[j], (L.g || {})[j], (R.g || {})[j]))),
+        );
+        w.rec.sort((x, y) => String(y.d).localeCompare(String(x.d)));
+        w.acc.forEach((a) => (a.b += pengaruh(w, a.id)));
+        return w;
+      }
+      function gabung(base, lokal, jauh) {
+        const bs = base || {},
+          fx = kanon((lokal.sh || {}).fx) !== kanon((bs.sh || {}).fx) ? (lokal.sh || {}).fx : (jauh.sh || {}).fx || (lokal.sh || {}).fx;
+        return { c: lokal.c, sh: { fx }, p: gabungRuang(bs.p, lokal.p, jauh.p), b: gabungRuang(bs.b, lokal.b, jauh.b) };
+      }
+      function statusSink(t) {
+        if (t) sk.info = t;
+        const e = document.getElementById('gsst');
+        if (e)
+          e.textContent = sk.mati
+            ? 'Sesi berakhir. Masuk lagi untuk melanjutkan sinkron.'
+            : sk.jalan
+              ? 'Menyinkronkan…'
+              : sk.gagal
+                ? 'Belum tersinkron. Akan dicoba lagi otomatis.'
+                : sk.info || 'Sinkron otomatis aktif';
+      }
+      function jadwalSinkron(ms) {
+        if (!gsAktif() || sk.mati || tahan || keluar) return;
+        clearTimeout(sk.t);
+        sk.t = setTimeout(() => sinkronkan(), ms == null ? 2500 : ms);
+      }
+      async function avKirim() {
+        if (!gsCfg().avKotor) return;
+        const baik = (v) => (typeof v == 'string' && v.length <= 45000 && /^data:image\/jpeg;base64,/.test(v) ? v : ''),
+          j = await gsKirim('simpanav', { p: baik(W.p.av), b: baik(W.b.av) });
+        gsSet({ avKotor: 0, avv: j.avv });
+      }
+      async function avTarik() {
+        const j = await gsKirim('ambilav');
+        ['p', 'b'].forEach((k) => {
+          if (j[k]) W[k].av = j[k];
+          else delete W[k].av;
+        });
+        S = W[W.c];
+        sv(1);
+        dr($('#dr').classList.contains('on'));
+        const e = $('#pav');
+        if (e) e.innerHTML = avHTML();
+        gsSet({ avv: j.avv, avKotor: 0 });
+      }
+      async function sinkronkan(manual) {
+        if (!gsAktif()) {
+          if (manual) gsLayar();
+          return;
+        }
+        if (sk.jalan) {
+          sk.ulang = 1;
+          return;
+        }
+        clearTimeout(sk.t);
+        sk.jalan = 1;
+        sk.mati = 0;
+        statusSink();
+        let digabung = 0;
+        try {
+          if (manual || gsCfg().sidik !== sidik()) {
+            for (let n = 0; n < 4; n++) {
+              sv(1);
+              const s = sidik(),
+                kirim = klon(W);
+              delete kirim.p.av;
+              delete kirim.b.av;
+              const j = await gsKirim('save', kirim);
+              if (j.bentrok) {
+                sedotAv(j.data);
+                gb.n = 0;
+                digabung = 1;
+                const gab = gabung(basisAmbil(), kirim, j.data);
+                gab.p.av = W.p.av;
+                gab.b.av = W.b.av;
+                tahan = 1;
+                try {
+                  pulihkan(gab, 1);
+                } finally {
+                  tahan = 0;
+                }
+                basisSet(j.data);
+                gsVersi(j.versi);
+                if (n == 3) throw Error('Data berubah terus di perangkat lain. Coba lagi sebentar lagi.');
+                continue;
+              }
+              gsVersi(j.versi);
+              gsSet({ sidik: s });
+              basisSet(kirim);
+              break;
+            }
+          }
+          await avKirim();
+          sk.gagal = 0;
+          statusSink('Tersinkron ' + new Date().toTimeString().slice(0, 5));
+          if (digabung)
+            alert(
+              'Data digabung dengan perubahan dari perangkat lain' +
+                (gb.n ? ' (' + gb.n + ' item yang sama-sama diubah memakai versi perangkat ini)' : '') +
+                '.',
+            );
+          else if (manual) alert('Data tersimpan di database');
+        } catch (e) {
+          const habis = /Sesi berakhir/.test(e.message);
+          if (!habis) sk.gagal = 1;
+          if (manual || habis) alert('Gagal: ' + e.message);
+          if (!habis) setTimeout(() => jadwalSinkron(20000), 0);
+        } finally {
+          sk.jalan = 0;
+          tandai();
+          statusSink();
+          if ((sk.ulang || gsCfg().sidik !== sidik() || gsCfg().avKotor) && !sk.gagal && !sk.mati) {
+            sk.ulang = 0;
+            jadwalSinkron(800);
+          }
+        }
+      }
+      async function cekJauh() {
+        if (!gsAktif() || sk.jalan || sk.mati || tahan) return;
+        try {
+          const c = gsCfg(),
+            j = await gsKirim('cek');
+          if (c.avv === undefined) {
+            if (j.avv === '') {
+              if (W.p.av || W.b.av) gsSet({ avKotor: 1 });
+              gsSet({ avv: '' });
+              jadwalSinkron(300);
+            } else await avTarik();
+          } else if (j.avv !== c.avv && !c.avKotor) await avTarik();
+          if (j.versi === (c.ver || {})[c.user] || sk.jalan) return;
+          if (gsCfg().sidik !== sidik()) return sinkronkan();
+          if ($('#md').classList.contains('on') || $('#pv').classList.contains('on')) return;
+          const d = await gsKirim('load');
+          if (!d.data || sk.jalan || gsCfg().sidik !== sidik()) return;
+          tahan = 1;
+          try {
+            gsPasang(d, 1);
+          } finally {
+            tahan = 0;
+          }
+          basisSet(d.data);
+          gsSet({ sidik: sidik() });
+          statusSink('Diperbarui dari perangkat lain');
+        } catch (e) {}
+      }
+      setInterval(() => !document.hidden && cekJauh(), 45000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (gsAktif() && gsCfg().sidik !== sidik()) sinkronkan();
+        } else cekJauh();
+      });
+      addEventListener('online', () => {
+        sk.gagal = 0;
+        jadwalSinkron(500);
+        cekJauh();
+      });
+      setTimeout(() => {
+        if (gsAktif()) {
+          jadwalSinkron(300);
+          cekJauh();
+        }
+      }, 1200);
+      /* ===== dialog kecil untuk verifikasi & pengaturan akun ===== */
+      function dialog(o) {
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px';
+        ov.innerHTML = `<div style="background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:20px;padding:18px;width:360px;max-width:100%"><b style="font-size:17px">${esc(o.judul)}</b><p class="mt" style="margin:6px 0 4px;font-size:13px">${o.teks || ''}</p>${(o.fields || [])
+          .map(
+            (f) =>
+              `<label>${esc(f.label)}</label><input data-raw="1" name="${f.n}" type="${f.type || 'text'}"${f.mode ? ` inputmode="${f.mode}"` : ''} maxlength="${f.mx || 100}" autocapitalize="none" autocomplete="off">`,
+          )
+          .join('')}<div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" data-x>Batal</button><button type="button" class="btn" style="flex:1${o.dg ? ';background:var(--ex);border-color:var(--ex);color:#fff' : ''}" data-y>${esc(o.ok || 'OK')}</button></div></div>`;
+        document.body.appendChild(ov);
+        const y = ov.querySelector('[data-y]');
+        ov.querySelector('[data-x]').onclick = () => ov.remove();
+        y.onclick = async () => {
+          y.disabled = true;
+          try {
+            const v = Object.fromEntries([...ov.querySelectorAll('input')].map((i) => [i.name, i.value.trim()]));
+            if ((await o.fn(v)) !== false) ov.remove();
+          } catch (e) {
+            alert('Gagal: ' + e.message);
+          } finally {
+            y.disabled = false;
+          }
+        };
+        const f = ov.querySelector('input');
+        if (f) f.focus();
+      }
+      const emailOk = (v) => v.length <= 100 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+      function kodeDialog(judul, em, fn) {
+        dialog({
+          judul,
+          teks: `Kode 6 digit dikirim ke <b>${esc(em)}</b>. Berlaku 10 menit. Cek juga folder Spam.`,
+          fields: [{ n: 'k', label: 'Kode verifikasi', mode: 'numeric', mx: 6 }],
+          ok: 'Verifikasi',
+          fn: async (v) => {
+            if (!/^\d{6}$/.test(v.k)) throw Error('Masukkan 6 digit kode');
+            await fn(v.k);
+          },
+        });
+      }
+      async function gsSimpanPulih(btn) {
+        const v = $('#gpm').value.trim().toLowerCase();
+        if (v && !emailOk(v)) return alert('Format email tidak valid.');
+        btn.disabled = true;
+        try {
+          if (!v) {
+            await gsKirim('setpulih', '');
+            gsSet({ pulih: '' });
+            alert('Email pemulihan dihapus');
+          } else {
+            await gsKirim('reqpulih', v);
+            kodeDialog('Verifikasi Email Pemulihan', v, async (k) => {
+              const j = await gsKirim('verpulih', k);
+              gsSet({ pulih: j.pulih || v });
+              alert('Email pemulihan terverifikasi');
+              akun();
+            });
+          }
+        } catch (e) {
+          alert('Gagal: ' + e.message);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+      function gsGantiEmail() {
+        dialog({
+          judul: 'Ganti Email Login',
+          teks: 'Kode verifikasi dikirim ke email baru. Email lama tidak lagi bisa dipakai untuk masuk.',
+          fields: [{ n: 'e', label: 'Email baru', mode: 'email' }],
+          ok: 'Kirim Kode',
+          fn: async (v) => {
+            const em = v.e.toLowerCase();
+            if (!emailOk(em)) throw Error('Format email tidak valid');
+            await gsKirim('reqemail', em);
+            kodeDialog('Verifikasi Email Baru', em, async (k) => {
+              const j = await gsKirim('verifemail', k);
+              gsSet({ em: j.email || em, pulih: j.pulih === undefined ? gsCfg().pulih : j.pulih });
+              alert('Email login diganti');
+              akun();
+            });
+          },
+        });
+      }
+      function gsGantiSandi() {
+        dialog({
+          judul: 'Ganti Sandi',
+          teks: 'Perangkat lain akan diminta masuk lagi.',
+          fields: [
+            { n: 'a', label: 'Sandi saat ini', type: 'password' },
+            { n: 'b', label: 'Sandi baru (minimal 8 karakter)', type: 'password' },
+          ],
+          ok: 'Simpan',
+          fn: async (v) => {
+            if (v.b.length < 8) throw Error('Sandi baru minimal 8 karakter');
+            const j = await gsKirim('ubahsandi', { lama: v.a, baru: v.b });
+            simpanTok(j.tok);
+            alert('Sandi berhasil diganti');
+          },
+        });
+      }
+      function gsHapusAkun() {
+        dialog({
+          judul: 'Hapus Akun',
+          teks: 'Akun dan seluruh data di database dihapus permanen. Data di perangkat ini tetap ada sebagai data lokal. Masukkan sandi untuk melanjutkan.',
+          fields: [{ n: 's', label: 'Sandi', type: 'password' }],
+          ok: 'Hapus Akun',
+          dg: 1,
+          fn: async (v) => {
+            await gsKirim('hapusakun', v.s);
+            sk.mati = 1;
+            clearTimeout(sk.t);
+            simpanTok('');
+            try {
+              ['mm_base', 'mm_s'].forEach((k) => localStorage.removeItem(k));
+            } catch (e) {}
+            gsSet({ owner: '', ver: {}, sidik: null, tok: '', em: '', pulih: '', avv: undefined, avKotor: 0 });
+            alert('Akun dihapus');
+            setTimeout(() => location.reload(), 900);
+          },
+        });
+      }
+      /* pengingat ekspor cadangan ke berkas setiap 7 hari */
+      setTimeout(() => {
+        try {
+          const now = Date.now(),
+            t = Number(localStorage.getItem('mm_exp') || 0),
+            tunda = Number(localStorage.getItem('mm_exp_t') || 0);
+          if (!t) return localStorage.setItem('mm_exp', String(now));
+          if (now - t < 7 * 864e5 || now - tunda < 2 * 864e5 || !(W.p.rec.length || W.b.rec.length)) return;
+          localStorage.setItem('mm_exp_t', String(now));
+          ask('Sudah lebih dari 7 hari sejak cadangan terakhir. Ekspor cadangan ke berkas sekarang?', () => exp(1), 'Ekspor');
+        } catch (e) {}
+      }, 6000);
+      function selaraskanProfil(j) {
+        const em = j.email || '',
+          un = j.user || '';
+        if (em || un) gsSet({ em, pulih: j.pulih || '' });
+        const n = emailNama(em || un);
+        ['p', 'b'].forEach((k) => {
+          const p = W[k].pf;
+          if (!p || (p.fn == 'PAIIDY' && !p.ln && (!p.un || p.un == 'aiidentity')))
+            W[k].pf = { fn: n.fn, ln: n.ln, un: (un || (p && p.un) || 'aiidentity').slice(0, 24), em };
+          else if (!p.em) p.em = em;
+        });
+        S = W[W.c];
+        sv(1);
+        dr($('#dr').classList.contains('on'));
       }
       async function gsMasuk(btn) {
         const f = document.getElementById('lg'),
@@ -3221,26 +3629,32 @@
         try {
           const j = await gsPost({ action: 'load', user, pass: pw }),
             nm = j.user || user;
-          gsSandi = j.tok;
+          simpanTok(j.tok);
+          sk.mati = 0;
+          sk.gagal = 0;
           gsSet({ user: nm });
           if (!c.owner) {
             if (
               j.data &&
               (W.p.rec.length || W.b.rec.length) &&
-              !confirm('Data di perangkat ini akan diganti data dari Sheet. Sudah diekspor? Lanjutkan?')
+              !confirm('Data di perangkat ini akan diganti data dari database. Sudah diekspor? Lanjutkan?')
             )
               return;
-            gsPasang(j);
+            tahan = 1;
+            try {
+              gsPasang(j);
+            } finally {
+              tahan = 0;
+            }
             gsSet({ owner: nm, alt: user, sidik: j.data ? sidik() : null });
-          }
-          try {
-            sessionStorage.setItem('mm_s', gsSandi);
-          } catch (e) {}
+            if (j.data) basisSet(j.data);
+          } else selaraskanProfil(j);
           tandai();
           go(cur, 1);
           akun();
+          jadwalSinkron(300);
+          cekJauh();
         } catch (e) {
-          gsSandi = '';
           alert('Gagal masuk: ' + e.message);
         } finally {
           btn.disabled = false;
@@ -3250,13 +3664,13 @@
         prof();
         if (gsCfg().owner && gsSandi) $('#pc').insertAdjacentHTML('beforeend', gsKartu());
         else
-          $('#pun').insertAdjacentHTML(
+          $('#pem').insertAdjacentHTML(
             'afterend',
-            '<button type="button" class="btn" style="width:100%;margin-top:12px" onclick="gsLayar()">Login</button>',
+            '<button type="button" class="btn" style="width:100%;margin-top:12px" onclick="gsLayar()">' + (gsCfg().owner ? 'Masuk lagi (sesi berakhir)' : 'Login') + '</button>',
           );
       }
       /* isi panel profil berganti menjadi form login dengan animasi */
-      const lgMasukHTML = (v) => `<div id="lg"><h3 style="margin-top:0">Masuk PAIIDY</h3><label>Username atau Email</label><input name="u" data-raw="1" autocapitalize="none" value="${esc(v)}"><label>Sandi</label><input name="s" data-raw="1" type="password"><div style="text-align:right;margin-top:8px"><a href="#" onclick="gsLupaLayar();return false" style="font-size:13px;color:var(--mt)">Lupa sandi?</a></div><button type="button" class="btn o" style="width:100%;margin-top:12px" onclick="gsDaftarLayar()">Buat Akun</button><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="akun()">Kembali</button><button type="button" class="btn" style="flex:1" id="gsbm" onclick="gsMasuk(this)">Masuk</button></div></div>`;
+      const lgMasukHTML = (v) => `<div id="lg"><h3 style="margin-top:0">Masuk PAIIDY</h3><label>Username atau Email</label><input name="u" data-raw="1" autocapitalize="none" value="${esc(v)}"><label>Sandi</label><input name="s" data-raw="1" type="password"><div style="text-align:right;margin-top:8px"><a href="#" onclick="gsLupaLayar();return false" style="font-size:13px;color:var(--mt)">Lupa sandi?</a></div><button type="button" class="btn o" style="width:100%;margin-top:12px" id="gsbm" onclick="gsMasuk(this)">Masuk</button><div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn o" style="flex:1" onclick="akun()">Kembali</button><button type="button" class="btn" style="flex:1" onclick="gsDaftarLayar()">Buat Akun</button></div></div>`;
       let dfSandi = '',
         dfUser = '',
         dfEmail = '';
@@ -3287,9 +3701,9 @@
       }
       function setProfEmail(em, un) {
         const n = emailNama(em);
-        S.pf = { fn: n.fn, ln: n.ln, un: String(un).slice(0, 24) };
-        W.sh = { pf: S.pf, av: S.av, fx: S.fx };
-        sv();
+        ['p', 'b'].forEach((k) => (W[k].pf = { fn: n.fn, ln: n.ln, un: String(un).slice(0, 24), em }));
+        S = W[W.c];
+        sv(1);
         dr(1);
       }
       /* popup sukses buat akun */
@@ -3422,9 +3836,9 @@
       function gsKartu() {
         const c = gsCfg();
         return (
-          `<div class="card"><h3>Google Sheets</h3>` +
+          `<div class="card"><h3>Akun &amp; Database</h3>` +
           (c.owner && gsSandi
-            ? `<p class="mt">Masuk sebagai ${esc(c.owner)}</p><button class="btn" onclick="gsCadang()">Simpan ke Sheet</button> <button class="btn o" onclick="gsPulih()">Ambil dari Sheet</button> <button class="btn o" onclick="gsKeluar()">Keluar</button>`
+            ? `<p class="mt">Masuk sebagai <b>@${esc(c.owner)}</b><br>Email login: ${esc(c.em || '-')}</p><p class="mt" id="gsst" style="margin:4px 0 10px">Sinkron otomatis aktif</p><label>Email pemulihan (opsional)</label><input id="gpm" data-raw="1" inputmode="email" autocapitalize="none" placeholder="email cadangan" value="${esc(c.pulih || '')}"><button class="btn o" style="margin:8px 0 12px" onclick="gsSimpanPulih(this)">Verifikasi &amp; Simpan Email Pemulihan</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="gsCadang()">Simpan ke Database</button> <button class="btn o" onclick="gsPulih()">Ambil dari Database</button> <button class="btn o" onclick="gsKeluar()">Keluar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn o" onclick="gsGantiEmail()">Ganti Email</button> <button class="btn o" onclick="gsGantiSandi()">Ganti Sandi</button> <button class="btn o" style="color:var(--ex)" onclick="gsHapusAkun()">Hapus Akun</button></div>`
             : `<button class="btn" onclick="gsLayar()">Masuk</button>`) +
           `</div>`
         );
@@ -3444,6 +3858,14 @@
         if (x && typeof x == 'object') for (const k in x) x[k] = monokrom(x[k]);
         return x;
       };
+      try {
+        if (gsCfg().owner && !localStorage.getItem('mm')) {
+          gsSet({ owner: '', ver: {}, sidik: null, tok: '', em: '', pulih: '' });
+          localStorage.removeItem('mm_base');
+          localStorage.removeItem('mm_s');
+          gsSandi = '';
+        }
+      } catch (e) {}
       try {
         o = monokrom(JSON.parse(localStorage.getItem('mm')));
       } catch (e) {}
@@ -3467,16 +3889,23 @@
         plan: [],
       };
       S.g = S.g || {};
-      S.pf = S.pf || { fn: 'PAIIDY', ln: '', un: 'aiidentity' };
       S.fx = S.fx || { USD: 16300, EUR: 17600, SGD: 12200, MYR: 3700 };
-      W.sh = W.sh || { pf: S.pf, av: S.av, fx: S.fx };
-      [S.pf, W.sh.pf].forEach((q) => {
-        if (q && q.fn == 'My' && q.ln == 'Money' && q.un == 'dompetsaya') {
-          q.fn = 'PAIIDY';
-          q.ln = '';
-          q.un = 'aiidentity';
-        }
-      });
+      W.sh = W.sh || { fx: S.fx };
+      /* profil (nama, username, email, foto) kini terpisah untuk Pribadi dan Bisnis */
+      function profilPastikan() {
+        W.sh = W.sh || { fx: S.fx };
+        const lama = W.sh.pf || { fn: 'PAIIDY', ln: '', un: 'aiidentity' };
+        ['p', 'b'].forEach((k) => {
+          const w = W[k];
+          if (!w.pf) w.pf = { ...lama };
+          if (w.av === undefined && W.sh.av) w.av = W.sh.av;
+          const q = w.pf;
+          if (q.fn == 'My' && q.ln == 'Money' && q.un == 'dompetsaya') Object.assign(q, { fn: 'PAIIDY', ln: '', un: 'aiidentity' });
+        });
+        delete W.sh.pf;
+        delete W.sh.av;
+      }
+      profilPastikan();
       shared(S);
       function shared(d) {
         d.g = d.g || {};
@@ -3503,19 +3932,17 @@
           d.lk = false;
           delete d.hid.lk;
         }
-        d.pf = W.sh.pf;
         d.fx = W.sh.fx;
-        if (W.sh.av) d.av = W.sh.av;
-        else delete d.av;
       }
-      const sv = () => {
+      const sv = (senyap) => {
         if (keluar) return;
         try {
-          W.sh = { pf: S.pf, av: S.av, fx: S.fx };
+          W.sh = { fx: S.fx };
           W[W.c] = S;
           localStorage.setItem('mm', JSON.stringify(W));
           gagalSimpan = 0;
           tandai();
+          if (!senyap && !tahan) jadwalSinkron();
         } catch (e) {
           if (!gagalSimpan) {
             gagalSimpan = 1;
@@ -3754,25 +4181,152 @@
         f.onsubmit = (e) => e.preventDefault();
         $('#md').classList.add('side', 'on');
       }
-      function setAv(f) {
-        if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          const i = new Image();
+      /* terima semua jenis gambar (JPG, PNG, WebP, GIF, BMP, SVG, AVIF, ICO, TIFF, HEIC/HEIF, dll.) */
+      const muatGambar = (blob) =>
+        new Promise((ok, gagal) => {
+          const u = URL.createObjectURL(blob),
+            i = new Image();
           i.onload = () => {
-            const c = document.createElement('canvas');
-            c.width = c.height = 128;
-            const m = Math.min(i.width, i.height);
-            c.getContext('2d').drawImage(i, (i.width - m) / 2, (i.height - m) / 2, m, m, 0, 0, 128, 128);
-            S.av = c.toDataURL('image/jpeg', 0.8);
+            URL.revokeObjectURL(u);
+            ok(i);
+          };
+          i.onerror = () => {
+            URL.revokeObjectURL(u);
+            gagal(Error('x'));
+          };
+          i.src = u;
+        });
+      function muatHeic() {
+        return window.heic2any
+          ? Promise.resolve()
+          : new Promise((ok, gagal) => {
+              const sc = document.createElement('script');
+              sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js';
+              sc.onload = ok;
+              sc.onerror = () => gagal(Error('x'));
+              document.head.appendChild(sc);
+            });
+      }
+      async function setAv(f) {
+        const inp = $('#pfile');
+        if (!f) return;
+        if (f.size > 30 * 1048576) {
+          if (inp) inp.value = '';
+          return alert('Ukuran gambar terlalu besar (maksimal 30 MB).');
+        }
+        let img;
+        try {
+          try {
+            img = await muatGambar(f);
+          } catch (e) {
+            // format yang tidak dikenali browser (misalnya HEIC/HEIF): coba konversi
+            await muatHeic();
+            const h = await window.heic2any({ blob: f, toType: 'image/jpeg', quality: 0.92 });
+            img = await muatGambar(Array.isArray(h) ? h[0] : h);
+          }
+          /* ratakan ke JPEG (latar putih untuk gambar transparan), ukuran maksimal 1024 px */
+          let w = img.naturalWidth || img.width || 512,
+            h2 = img.naturalHeight || img.height || 512;
+          const k = Math.min(1024 / Math.max(w, h2), Math.max(1, 512 / Math.max(w, h2)));
+          w = Math.max(1, Math.round(w * k));
+          h2 = Math.max(1, Math.round(h2 * k));
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h2;
+          const cx = c.getContext('2d');
+          cx.fillStyle = '#fff';
+          cx.fillRect(0, 0, w, h2);
+          cx.drawImage(img, 0, 0, w, h2);
+          potongAv(c.toDataURL('image/jpeg', 0.92));
+        } catch (e) {
+          alert('Gagal: format gambar ini tidak bisa dibaca di perangkat ini. Coba JPG atau PNG.');
+        }
+        if (inp) inp.value = '';
+      }
+      /* atur posisi & zoom foto dalam bingkai bulat 1:1 sebelum diterapkan */
+      function potongAv(src0) {
+        const img = new Image();
+        img.onerror = () => alert('Gagal membaca gambar.');
+        img.onload = () => {
+          const V = Math.min(300, innerWidth - 64),
+            ov = document.createElement('div');
+          ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px';
+          ov.innerHTML = `<div style="background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:20px;padding:18px;width:${V + 36}px;max-width:100%"><b style="font-size:17px">Atur Foto Profil</b><p class="mt" style="margin:4px 0 12px;font-size:13px">Geser dan perbesar agar pas di dalam lingkaran.</p><div id="crw" style="position:relative;width:${V}px;height:${V}px;margin:0 auto;touch-action:none;overflow:hidden;border-radius:12px;background:#000;cursor:grab"><canvas id="crc" width="${V}" height="${V}" style="width:100%;height:100%;display:block"></canvas><div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #0009;border:2px solid #fff;pointer-events:none"></div></div><input id="crz" type="range" min="1" max="4" step="0.01" value="1" style="width:100%;margin:14px 0 4px"><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn o" style="flex:1" id="crb">Batal</button><button type="button" class="btn" style="flex:1" id="cry">Terapkan</button></div></div>`;
+          document.body.appendChild(ov);
+          const cv = ov.querySelector('#crc'),
+            cx = cv.getContext('2d'),
+            s0 = V / Math.min(img.width, img.height),
+            st = { z: 1, x: 0, y: 0 },
+            ptr = new Map();
+          const lim = () => {
+            const mx = Math.max(0, (img.width * s0 * st.z - V) / 2),
+              my = Math.max(0, (img.height * s0 * st.z - V) / 2);
+            st.x = Math.max(-mx, Math.min(mx, st.x));
+            st.y = Math.max(-my, Math.min(my, st.y));
+          };
+          const gambar = (c, k) => {
+            const sc = s0 * st.z * k;
+            c.fillStyle = '#fff';
+            c.fillRect(0, 0, V * k, V * k);
+            c.drawImage(img, (V / 2 + st.x) * k - (img.width * sc) / 2, (V / 2 + st.y) * k - (img.height * sc) / 2, img.width * sc, img.height * sc);
+          };
+          const gb = () => {
+            lim();
+            gambar(cx, 1);
+          };
+          const zoom = (z) => {
+            st.z = Math.max(1, Math.min(4, z));
+            ov.querySelector('#crz').value = st.z;
+            gb();
+          };
+          const w = ov.querySelector('#crw');
+          let jarak = 0;
+          w.onpointerdown = (e) => {
+            w.setPointerCapture(e.pointerId);
+            ptr.set(e.pointerId, [e.clientX, e.clientY]);
+            jarak = 0;
+          };
+          w.onpointermove = (e) => {
+            if (!ptr.has(e.pointerId)) return;
+            const p = ptr.get(e.pointerId);
+            if (ptr.size == 1) {
+              st.x += e.clientX - p[0];
+              st.y += e.clientY - p[1];
+              ptr.set(e.pointerId, [e.clientX, e.clientY]);
+              gb();
+            } else {
+              ptr.set(e.pointerId, [e.clientX, e.clientY]);
+              const [a1, b1] = [...ptr.values()],
+                d = Math.hypot(a1[0] - b1[0], a1[1] - b1[1]);
+              if (jarak) zoom(st.z * (d / jarak));
+              jarak = d;
+            }
+          };
+          w.onpointerup = w.onpointercancel = (e) => {
+            ptr.delete(e.pointerId);
+            jarak = 0;
+          };
+          w.onwheel = (e) => {
+            e.preventDefault();
+            zoom(st.z * (e.deltaY < 0 ? 1.08 : 0.92));
+          };
+          ov.querySelector('#crz').oninput = (e) => zoom(+e.target.value);
+          ov.querySelector('#crb').onclick = () => ov.remove();
+          ov.querySelector('#cry').onclick = () => {
+            const o = document.createElement('canvas');
+            o.width = o.height = 200;
+            gambar(o.getContext('2d'), 200 / V);
+            S.av = o.toDataURL('image/jpeg', 0.8);
+            gsSet({ avKotor: 1 });
             sv();
             dr(1);
             const e = $('#pav');
             if (e) e.innerHTML = avHTML();
+            ov.remove();
           };
-          i.src = r.result;
+          gb();
         };
-        r.readAsDataURL(f);
+        img.src = src0;
       }
       let po = {};
       function sync() {
@@ -3800,7 +4354,7 @@
       function prof() {
         const p = S.pf;
         $('#pc').innerHTML =
-          `<div class="top"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*" hidden onchange="setAv(this.files[0])"><div class="f"><label>Nama Depan</label><input id="pfn" value="${esc(p.fn)}" maxlength="30"><label>Nama Belakang</label><input id="pln" value="${esc(p.ln)}" maxlength="30"></div></div><label>Username</label><input id="pun" value="${esc(p.un)}" maxlength="24" autocapitalize="none" autocomplete="off"${gsCfg().owner ? ' readonly' : ''}><button class="bt pri" onclick="saveProf()">Simpan</button>${S.av ? '<button class="bt gr" onclick="delAv(this)">Hapus Foto</button>' : ''}<button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus Semua Data</button>`;
+          `<div class="top"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif,.avif,.webp,.svg,.bmp,.gif,.tif,.tiff,.ico,.jfif,.jpe" hidden onchange="setAv(this.files[0])"><div class="f"><label>Nama Depan</label><input id="pfn" value="${esc(p.fn)}" maxlength="30"><label>Nama Belakang</label><input id="pln" value="${esc(p.ln)}" maxlength="30"></div></div><label>Username</label><input id="pun" value="${esc(p.un)}" maxlength="24" autocapitalize="none" autocomplete="off"><label>Email</label><input id="pem" data-raw="1" inputmode="email" autocapitalize="none" autocomplete="off" maxlength="100" value="${esc(p.em || '')}"><button class="bt pri" onclick="saveProf()">Simpan</button>${S.av ? '<button class="bt gr" onclick="delAv(this)">Hapus Foto</button>' : ''}<button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus Semua Data</button>`;
         const v = $('#pv');
         v.classList.add('on');
         requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('show')));
@@ -3816,13 +4370,16 @@
             .value.trim()
             .replace(/[^a-z0-9_.]/gi, '')
             .toLowerCase() || 'aiidentity';
-        S.pf = { fn: $('#pfn').value.trim() || 'PAIIDY', ln: $('#pln').value.trim(), un: u };
+        const em = $('#pem').value.trim().toLowerCase();
+        if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return alert('Format email tidak valid.');
+        S.pf = { fn: $('#pfn').value.trim() || 'PAIIDY', ln: $('#pln').value.trim(), un: u, em };
         sv();
         closeProf();
         dr(1);
       }
       function delAv(b) {
         delete S.av;
+        gsSet({ avKotor: 1 });
         sv();
         dr(1);
         const e = $('#pav');
@@ -3837,7 +4394,7 @@
           row = (c, n, i) =>
             `<button class="wsr${c == W.c ? ' on' : ''}" onclick="setWs('${c}')">${I(i)}<div style="flex:1;text-align:left"><b>${n}</b><div class="mt">Saldo ${rp(t(c))}</div></div>${c == W.c ? I('check') : ''}</button>`;
         $('#pc').innerHTML =
-          `<h3 style="margin:0 0 4px">Ganti Akun</h3><p class="mt" style="margin:0">Satu username <b>@${esc(S.pf.un)}</b>. Data Pribadi dan Bisnis terpisah.</p>${row('p', 'Pribadi', 'user')}${row('b', 'Bisnis', 'brief')}<div class="row" style="margin-top:10px"><span class="mt">Total gabungan</span><b>${rp(t('p') + t('b'))}</b></div><button class="bt gr" onclick="closeProf()">Tutup</button>`;
+          `<h3 style="margin:0 0 4px">Ganti Akun</h3><p class="mt" style="margin:0">Data Pribadi dan Bisnis terpisah, profil masing-masing bisa berbeda. Saat ini: <b>@${esc(S.pf.un)}</b>.</p>${row('p', 'Pribadi', 'user')}${row('b', 'Bisnis', 'brief')}<div class="row" style="margin-top:10px"><span class="mt">Total gabungan</span><b>${rp(t('p') + t('b'))}</b></div><button class="bt gr" onclick="closeProf()">Tutup</button>`;
         const v = $('#pv');
         v.classList.add('on');
         requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('show')));
@@ -4103,6 +4660,9 @@
           .forEach((e) => e.classList.toggle('on', e.dataset.c ? e.dataset.c == lc : !PALC.includes(lc)));
       }
       function exp() {
+        try {
+          localStorage.setItem('mm_exp', String(Date.now()));
+        } catch (e) {}
         sv();
         const u = URL.createObjectURL(new Blob([JSON.stringify(W, null, 1)], { type: 'application/json' })),
           a = document.createElement('a');
@@ -6954,7 +7514,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
         G('pickFc', 'Tambahkan widget ini ke Beranda?', 'Tambahkan');
         G('saveProf', 'Simpan perubahan profil?', 'Simpan');
         G('imp', 'Impor data dari berkas ini? Data saat ini akan diganti.', 'Impor', 1, (f) => !f);
-        G('exp', 'Ekspor data ke berkas JSON?', 'Ekspor');
+        G('exp', 'Ekspor data ke berkas JSON?', 'Ekspor', 0, (x) => x === 1);
       })();
 
       (function () {
