@@ -1,6 +1,6 @@
 // Service worker HOME: ambil dari jaringan dulu, pakai cache saat offline.
 // Naikkan versi setiap kali ada file yang diubah.
-const VERSION = 'home-v14';
+const VERSION = 'home-v15';
 const FILES = [
   './',
   'index.html',
@@ -15,7 +15,10 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.addAll(FILES))
+      .then((cache) =>
+        // ava.svg bersifat pilihan: bila tidak ada, pemasangan tetap berhasil.
+        cache.addAll(FILES).then(() => cache.add('icons/ava.svg').catch(() => {})),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -40,10 +43,24 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(VERSION).then((cache) => cache.put(request, copy));
+        // hanya simpan jawaban yang berhasil, agar halaman error tidak menimpa cache
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(VERSION).then((cache) => cache.put(request, copy)));
+        }
         return response;
       })
       .catch(() => caches.match(request).then((cached) => cached || caches.match('index.html'))),
+  );
+});
+
+// Notifikasi diketuk: fokuskan HOME yang sudah terbuka, atau buka baru.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((client) => client.url.startsWith(self.registration.scope));
+      return open ? open.focus() : self.clients.openWindow(self.registration.scope);
+    }),
   );
 });
