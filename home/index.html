@@ -1266,15 +1266,12 @@
       }
       #island {
         transition:
-          width 0.6s var(--spring),
-          height 0.6s var(--spring),
-          border-radius 0.45s var(--ease),
-          scale 0.35s var(--spring),
+          width 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+          height 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+          border-radius 0.7s cubic-bezier(0.22, 1, 0.36, 1),
           box-shadow 0.4s;
       }
-      #island:active:not(.panel) {
-        scale: 0.94;
-      }
+
       #island.open,
       #island.panel {
         box-shadow: 0 14px 34px #0008;
@@ -1302,7 +1299,7 @@
         filter: none;
         transition:
           opacity 0.35s 0.08s,
-          scale 0.6s var(--spring) 0.05s,
+          scale 0.45s var(--ease) 0.05s,
           filter 0.35s 0.08s;
       }
       .netshow .bars i {
@@ -1323,9 +1320,7 @@
           opacity: 0;
         }
       }
-      #islandText .ic {
-        animation: wiggle 0.7s 0.25s ease-in-out;
-      }
+
       @keyframes wiggle {
         20% {
           rotate: -18deg;
@@ -1337,9 +1332,7 @@
           rotate: -8deg;
         }
       }
-      #live .ic:first-child {
-        animation: breathe 1.6s ease-in-out infinite alternate;
-      }
+
       @keyframes breathe {
         to {
           opacity: 0.35;
@@ -1593,19 +1586,6 @@
         border-radius: 50%;
         background: #fff;
         animation: pop 0.3s var(--spring);
-      }
-      #pinDots.no {
-        animation: no 0.45s;
-      }
-      @keyframes no {
-        20%,
-        60% {
-          translate: -14px;
-        }
-        40%,
-        80% {
-          translate: 14px;
-        }
       }
       #pinPad {
         display: grid;
@@ -1891,15 +1871,18 @@
         <img class="logo" src="icons/ava.svg" alt="" onerror="this.remove()" /><b>HOME</b>
       </div>
       <div class="status">
-        <span id="time"></span>
-        <span class="sys"><span id="batt" hidden></span></span>
+        <span class="tm"><span id="time"></span><span id="locIco"></span></span>
+        <span class="sys"
+          ><span id="plane" hidden></span
+          ><span class="bars" id="bars"
+            ><i style="height: 4px"></i><i style="height: 6px"></i><i style="height: 8px"></i
+            ><i style="height: 11px"></i></span
+          ><span id="wifiIco"></span><span id="batt" hidden></span
+        ></span>
       </div>
       <div id="island" tabindex="0" role="button" aria-label="Dynamic Island">
         <div class="netin">
-          <span class="bars" id="bars"
-            ><i style="height: 4px"></i><i style="height: 6px"></i><i style="height: 8px"></i
-            ><i style="height: 11px"></i></span
-          ><span id="net"></span><span id="eyes" aria-hidden="true"><i></i><i></i></span>
+          <span id="lki"></span><span id="nico"></span><span id="net"></span>
         </div>
         <div class="inside"><span id="islandText"></span><button id="lockBtn" hidden>Kunci</button></div>
       </div>
@@ -1934,9 +1917,11 @@
         </div>
         <div id="dots"></div>
         <button class="pill glass" id="searchBtn">Cari</button>
-        <button class="pill glass" id="doneBtn" hidden>Selesai</button>
         <div class="dock glass" id="dock"></div>
       </section>
+
+      <button class="ebtn" id="editBtn" type="button" aria-label="Atur layar utama" hidden></button>
+      <button class="ebtn" id="doneBtn" type="button" aria-label="Selesai" hidden></button>
 
       <div class="overlay" id="search" hidden>
         <div class="row">
@@ -2056,6 +2041,16 @@
         shift: 'M12 4l8 8h-4v8H8v-8H4z',
         back: 'M9 5h12v14H9l-7-7zM12 9l6 6M18 9l-6 6',
         down: 'M6 9l6 6 6-6',
+        loc: 'M21 3L3 10.5l7.5 3L13.5 21z',
+        plane: 'M12 2.5c.9 0 1.4.9 1.4 2V9l7.600 4.500v2l-7.600-2.300v4.600l2.400 1.800v1.600L12 20.200l-3.800 1v-1.600l2.400-1.800v-4.600L3 15.500v-2L10.600 9V4.500c0-1.100.5-2 1.400-2z',
+        torch: 'M7 3h10v3l-3 4v11h-4V10L7 6zM7 6h10M12 13v2',
+        camera: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7',
+        unlock: 'M6 11h12v10H6zM8 11V7a4 4 0 017.500-2',
+        bell: 'M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4',
+        vol: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6',
+        sliders: 'M4 7h10M18 7h2M14 5v4h4V5zM4 17h2M10 17h10M6 15v4h4v-4z',
+        plus: 'M12 5v14M5 12h14',
+        flip: 'M4 8h13l-3-3M20 16H7l3 3',
         enter: 'M20 5v7H5M9 8l-4 4 4 4',
       };
       const ic = (n) => {
@@ -2133,7 +2128,7 @@
         };
         el.addEventListener('pointerdown', (e) => {
           held = false;
-          if (e.button || (e.target.closest('.app,.widget') && el === $('area'))) return;
+          if (e.button || (e.target.closest('.app,.widget') && (el === $('area') || el === $('home')))) return;
           down = true;
           x = e.clientX;
           y = e.clientY;
@@ -2150,7 +2145,7 @@
           }),
         );
         el.addEventListener('contextmenu', (e) => {
-          if (e.target.closest('.app,.widget') && el === $('area')) return;
+          if (e.target.closest('.app,.widget') && (el === $('area') || el === $('home'))) return;
           e.preventDefault();
           stop();
           if (!held) fire();
@@ -2212,6 +2207,8 @@
         editing = v;
         phone.classList.toggle('editing', v);
         $('doneBtn').hidden = !v;
+        $('editBtn').hidden = !v;
+        if (!v) $('editMenu')?.setAttribute('hidden', '');
         $('searchBtn').hidden = v;
       }
       let drag = null,
@@ -2641,6 +2638,7 @@
         const seen = new Set(),
           cells = [];
         apps.forEach((a) => {
+          if (a.hp && a.loc !== 'dock') return;
           if (!a.loc) cells.push(appEl(a));
           else if (a.loc.startsWith('f:') && !seen.has(a.loc)) {
             seen.add(a.loc);
@@ -2891,7 +2889,10 @@
           round: +$('fRound').value,
           pad: +$('fPad').value,
         };
-        if (current && current.loc !== loc) delete current.pos;
+        if (current && current.loc !== loc) {
+          delete current.pos;
+          delete current.hp;
+        }
         if (current) Object.assign(current, data);
         else {
           apps.push(data);
@@ -3018,9 +3019,7 @@
         $('walls').after(box);
         new MutationObserver(sync).observe($('wall'), { attributes: true, attributeFilter: ['hidden'] });
       }
-      hold($('area'), () => {
-        if (!editing) $('wall').hidden = false;
-      });
+      hold($('home'), () => setEdit(true));
       $('area').addEventListener('click', (e) => {
         if (!e.target.closest('.app,.widget')) setEdit(false);
       });
@@ -3042,13 +3041,13 @@
         try {
           wall = localStorage.getItem(WALL) || '';
         } catch (e) {}
-        flash('Menyimpan…', 15000);
+        flash('Menyimpan…', 15000, 'cloud');
         const gagal = (t) => {
-          flash('Gagal');
+          flash('Gagal', 1800, 'cloud');
           notify(t, 'Coba lagi', sync);
         };
         rpc({ a: 'save', code: pass, data: JSON.stringify({ apps, widgets, wall }) })
-          .then((r) => (r.ok ? flash('Tersimpan') : gagal('Gagal sinkron: kode berubah?')))
+          .then((r) => (r.ok ? flash('Tersimpan', 1800, 'cloud') : gagal('Gagal sinkron: kode berubah?')))
           .catch(() => gagal('Belum tersinkron'));
       }
       const D = () => new Date(),
@@ -3470,9 +3469,6 @@
         els[w.id] = el;
         el._up = WT[w.type].b(el, w);
         hold(el, () => setEdit(true));
-        el.addEventListener('click', () => {
-          if (editing) $('wall').hidden = false;
-        });
         return el;
       }
       function applyWidgets() {
@@ -3587,6 +3583,25 @@
           (d) => setWall('url(' + d + ') center / cover'),
           $('wallMsg'),
         );
+
+      // notifikasi sistem (status bar HP), lewat service worker bila ada
+      async function push(body, tag) {
+        window.homeSound?.('notif');
+        if (window.Notification?.permission !== 'granted') return;
+        const o = {
+          body,
+          tag,
+          renotify: true,
+          icon: 'icons/icon-192.png',
+          badge: 'icons/icon-192.png',
+          vibrate: [200, 100, 200],
+        };
+        try {
+          const r = await navigator.serviceWorker?.getRegistration();
+          if (r) return await r.showNotification('HOME', o);
+          new Notification('HOME', o);
+        } catch (e) {}
+      }
 
       let timer;
       function notify(text, label, fn, icon) {
@@ -3721,21 +3736,39 @@
         $('code').value = '';
         $('err').textContent = '';
         $('intro').hidden = true;
-        if (!still.matches)
-          [...document.querySelectorAll('#widgets .widget,#grid .app,#dock .app')].forEach((el, n) =>
-            el.animate(
-              [
-                { opacity: 0, translate: '0 30px', scale: 0.7 },
-                { opacity: 1, translate: '0 0', scale: 1 },
-              ],
-              {
-                duration: 500,
-                delay: Math.min(n, 20) * 30,
-                easing: 'cubic-bezier(.3,1.3,.5,1)',
-                fill: 'backwards',
-              },
-            ),
+        if (!still.matches) unlockAnim();
+      }
+      // ikon "terbang" masuk dari luar menuju tempatnya, seperti iPhone
+      function unlockAnim() {
+        const W = innerWidth,
+          H = innerHeight,
+          area = $('area');
+        area.classList.add('flying');
+        const all = [...document.querySelectorAll('#widgets .widget,#grid .app')];
+        const runs = all.map((el) => {
+          const r = el.getBoundingClientRect(),
+            dx = r.left + r.width / 2 - W / 2,
+            dy = r.top + r.height / 2 - H / 2,
+            far = Math.hypot(dx / W, dy / H);
+          return el.animate(
+            [
+              { opacity: 0, translate: dx * 0.9 + 'px ' + dy * 0.9 + 'px', scale: 1.7 },
+              { opacity: 1, offset: 0.35 },
+              { opacity: 1, translate: '0 0', scale: 1 },
+            ],
+            { duration: 780, delay: 60 + far * 110, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
           );
+        });
+        [$('dock'), $('searchBtn')].forEach((el) =>
+          el.animate(
+            [
+              { opacity: 0, translate: '0 110px' },
+              { opacity: 1, translate: '0 0' },
+            ],
+            { duration: 700, delay: 120, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
+          ),
+        );
+        Promise.allSettled(runs.map((a) => a.finished)).then(() => area.classList.remove('flying'));
       }
       function lock(msg) {
         inside = false;
@@ -3763,6 +3796,7 @@
         const v = saved ? saved.code : $('code').value,
           err = $('err');
         const fail = async (t) => {
+          if (!saved) navigator.vibrate?.([70, 60, 70]);
           await introDone();
           $('intro').hidden = true;
           err.textContent = t;
@@ -3840,21 +3874,14 @@
       function netShow() {
         const e = $('island');
         e.classList.add('netshow');
+        const t = $('net').textContent;
+        delete $('net').dataset.t;
+        typeIn($('net'), t);
         clearTimeout(netT);
-        if (navigator.onLine) netT = setTimeout(() => e.classList.remove('netshow'), 5000);
+        keep_('netshow');
+        if (navigator.onLine) netT = setTimeout(() => shrink_('netshow'), 5000);
       }
-      let eyeAt = 0;
-      function blink() {
-        const e = $('island');
-        if (
-          Date.now() - eyeAt < 8000 ||
-          ['open', 'panel', 'live', 'flash', 'netshow'].some((c) => e.classList.contains(c))
-        )
-          return;
-        eyeAt = Date.now();
-        e.classList.add('eyes');
-        setTimeout(() => e.classList.remove('eyes'), 2600);
-      }
+
       function network(ev) {
         const c = navigator.connection,
           on = navigator.onLine,
@@ -3868,22 +3895,36 @@
             : c?.type === 'cellular'
               ? 'Seluler'
               : 'Online';
-        const sig = [on, n].join();
+        const air = !!get_air();
+        $('net').textContent = air ? 'Mode Pesawat' : $('net').textContent;
+        const icon = air || !on ? 'plane' : 'wifi';
+        $('nico').replaceChildren(ic(icon));
+        $('plane').hidden = icon !== 'plane';
+        $('plane').replaceChildren(ic('plane'));
+        $('bars').hidden = icon === 'plane';
+        $('wifiIco').hidden = icon === 'plane' || c?.type === 'cellular';
+        $('wifiIco').replaceChildren(ic('wifi'));
+        const sig = [on, n, air].join();
         if (sig !== netSig) {
           netSig = sig;
           netShow();
-        } else if (ev) blink();
+        }
+      }
+      function get_air() {
+        try {
+          return localStorage.getItem('layar-pesawat') === '1';
+        } catch (e) {
+          return false;
+        }
       }
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) netShow();
       });
       addEventListener('online', () => {
         network();
-        notify('Kembali online');
       });
       addEventListener('offline', () => {
         network();
-        notify('Koneksi terputus');
       });
       navigator.connection?.addEventListener?.('change', network);
       navigator
@@ -3922,8 +3963,11 @@
       layout();
       render();
       // Layar redup ala Always-On Display setelah tidak disentuh.
-      const IDLE = 30e3,
-        AWAKE = 10 * 60e3; // diam 30 detik; layar dijaga menyala maksimal 10 menit
+      // detik diam sebelum always-on, dan menit layar dijaga menyala (0 = tidak pernah / selalu)
+      let aodSet = { idle: 30, awake: 10 };
+      try {
+        Object.assign(aodSet, JSON.parse(localStorage.getItem('layar-aod')));
+      } catch (e) {}
       let idleT,
         aodT,
         offT,
@@ -3941,7 +3985,7 @@
         wake = null;
       };
       function sleep() {
-        if (drag) {
+        if (drag || $('cam')) {
           rest();
           return;
         }
@@ -3956,11 +4000,11 @@
             else wake = w;
           })
           .catch(() => {});
-        offT = setTimeout(release_, AWAKE);
+        if (aodSet.awake) offT = setTimeout(release_, aodSet.awake * 60e3);
       }
       function rest() {
         clearTimeout(idleT);
-        if ($('aod').hidden) idleT = setTimeout(sleep, IDLE);
+        if ($('aod').hidden && aodSet.idle) idleT = setTimeout(sleep, aodSet.idle * 1000);
       }
       $('aod').onclick = (e) => {
         e.stopPropagation();
@@ -4003,10 +4047,42 @@
       };
       const two = (n) => String(n).padStart(2, '0');
       const clock = (ms) => {
-        const t = Math.max(0, Math.round(ms / 1000)),
+        const c = Math.max(0, Math.floor(ms / 10)),
+          t = Math.floor(c / 100),
           h = Math.floor(t / 3600);
-        return (h ? h + ':' : '') + two(Math.floor(t / 60) % 60) + ':' + two(t % 60);
+        return (h ? h + ':' : '') + two(Math.floor(t / 60) % 60) + ':' + two(t % 60) + '.' + two(c % 100);
       };
+      // teks muncul huruf demi huruf
+      function typeIn(el, text) {
+        if (el.dataset.t === text) return;
+        el.dataset.t = text;
+        el.setAttribute('aria-label', text);
+        el.replaceChildren(
+          ...[...text].map((ch, i) => {
+            const s = make('span', 'ch', ch === ' ' ? '\u00a0' : ch);
+            s.style.animationDelay = 0.14 + i * 0.028 + 's';
+            return s;
+          }),
+        );
+      }
+      // angka bergulir saat berubah (dua digit terakhir terlalu cepat, tidak dianimasikan)
+      function setNum(el, str) {
+        const fresh = el.children.length !== str.length;
+        if (fresh) el.replaceChildren(...[...str].map(() => make('span', 'dg')));
+        [...str].forEach((ch, i) => {
+          const d = el.children[i];
+          if (d.textContent === ch) return;
+          d.textContent = ch;
+          if (!fresh && i < str.length - 3 && !matchMedia('(prefers-reduced-motion:reduce)').matches)
+            d.animate(
+              [
+                { opacity: 0, translate: '0 70%', filter: 'blur(3px)' },
+                { opacity: 1, translate: '0 0', filter: 'blur(0)' },
+              ],
+              { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' },
+            );
+        });
+      }
       let panelMode = '',
         flashT,
         cuaca = null,
@@ -4024,14 +4100,15 @@
         isl.classList.remove('panel');
         sizeIsland();
       }
-      function flash(text, ms = 1800) {
-        live.textContent = text;
+      function flash(text, ms = 1800, icon = 'check') {
+        const msg = make('span', 'tx');
+        typeIn(msg, text);
+        live.dataset.k = '';
+        keep_('flash');
+        setLive(icon, msg);
         isl.classList.add('flash');
         clearTimeout(flashT);
-        flashT = setTimeout(() => {
-          isl.classList.remove('flash');
-          liveDraw();
-        }, ms);
+        flashT = setTimeout(endFlash, ms);
       }
 
       // --- timer & stopwatch ---
@@ -4089,16 +4166,100 @@
         }
         draw_();
       }
+      var shr = {};
+      // batalkan penyusutan yang masih menunggu, supaya tampilan baru tidak ikut hilang
+      function keep_(cls) {
+        clearTimeout(shr?.[cls]);
+        $('island').classList.remove('out');
+      }
+      function shrink_(cls, after) {
+        const c = $('island').classList,
+          order = ['charging', 'flash', 'live', 'lk', 'netshow'],
+          end = () => {
+            c.remove(cls, 'out');
+            after?.();
+          };
+        clearTimeout(shr[cls]);
+        // bila tertutup tampilan lain, lepas diam-diam tanpa memudarkan yang sedang terlihat
+        if (['open', 'panel', ...order.slice(0, order.indexOf(cls))].some((x) => c.contains(x))) return end();
+        c.add('out');
+        shr[cls] = setTimeout(end, 220);
+      }
+      // ikon yang sama tetap di tempat, hanya teksnya yang berganti
+      function setLive(name, box) {
+        const old = live.querySelector(':scope>.ic');
+        if (old && old.dataset.n === name) {
+          live.querySelector(':scope>.tx')?.remove();
+          live.append(box);
+          box.animate(
+            [
+              { opacity: 0, translate: '0 7px', filter: 'blur(4px)' },
+              { opacity: 1, translate: '0 0', filter: 'blur(0)' },
+            ],
+            { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' },
+          );
+        } else {
+          const icon = ic(name);
+          icon.dataset.n = name;
+          live.replaceChildren(icon, box);
+        }
+      }
+      const liveIcon = () => {
+        if (torchAt) return 'torch';
+        const c = current_();
+        return c ? (c.kind === 't' ? 'hourglass' : 'stopwatch') : '';
+      };
+      function endFlash() {
+        const old = live.querySelector(':scope>.ic'),
+          tx = live.querySelector(':scope>.tx'),
+          done = () => {
+            isl.classList.remove('flash');
+            liveDraw();
+          };
+        if (!old || !tx || old.dataset.n !== liveIcon()) return shrink_('flash', liveDraw);
+        const out = tx.animate(
+          [
+            { opacity: 1, translate: '0 0', filter: 'blur(0)' },
+            { opacity: 0, translate: '0 -7px', filter: 'blur(4px)' },
+          ],
+          { duration: 200, easing: 'ease-in', fill: 'forwards' },
+        );
+        shr.flash = setTimeout(() => {
+          out.cancel();
+          done();
+        }, 200);
+      }
+      let torchAt = 0; // waktu senter dinyalakan
       function liveDraw() {
         if (isl.classList.contains('flash')) return;
-        const c = current_();
+        const c = torchAt ? { kind: 'torch', run: true, ms: Date.now() - torchAt } : current_();
         isl.classList.toggle('live', !!c);
-        live.replaceChildren(
-          ...(c
-            ? [ic(c.kind === 't' ? 'hourglass' : 'stopwatch'), clock(c.ms), ...(c.run ? [] : [ic('pause')])]
-            : []),
-        );
+        if (!c) {
+          live.dataset.k = '';
+          return live.replaceChildren();
+        }
+        const name = c.kind === 'torch' ? 'torch' : c.kind === 't' ? 'hourglass' : 'stopwatch',
+          key = name + c.run;
+        if (live.dataset.k !== key) {
+          live.dataset.k = key;
+          const box = make('span', 'tx');
+          if (!c.run) box.append(make('i', 'pz', '❚❚'));
+          box.append(make('span', 'num'));
+          setLive(name, box);
+        }
+        setNum(live.querySelector('.num'), clock(c.ms));
       }
+      // angka berjalan halus ±20x per detik
+      setInterval(() => {
+        const cl = isl.classList;
+        if (cl.contains('live') && !cl.contains('panel') && !cl.contains('flash')) return liveDraw();
+        if (panelMode !== 'info') return;
+        const c = current_(),
+          x = panel.querySelector('.il .it'),
+          t = panel.querySelector('.torchT');
+        if (c && x) x.textContent = clock(c.ms);
+        if (torchAt && t) t.textContent = clock(Date.now() - torchAt);
+      }, 47);
       function beep() {
         navigator.vibrate?.([300, 120, 300]);
         try {
@@ -4278,7 +4439,11 @@
         batt = b;
         const low = () => {
           if (!b.charging && b.level <= 0.2)
-            once('lowbat', () => notify('Baterai ' + Math.round(b.level * 100) + '%', 0, 0, 'battery'));
+            once('lowbat', () => {
+              const t = 'Baterai ' + Math.round(b.level * 100) + '%';
+              notify(t, 0, 0, 'battery');
+              push(t, 'baterai');
+            });
           if (b.charging) said.delete('lowbat');
         };
         b.addEventListener('levelchange', low);
@@ -4405,22 +4570,6 @@
         bar.append(f);
         return [bar];
       }
-      function bump() {
-        isl.classList.remove('bump');
-        void isl.offsetWidth;
-        isl.classList.add('bump');
-      }
-      isl.addEventListener('animationend', (e) => {
-        if (e.target === isl) isl.classList.remove('bump');
-      });
-      let was_ = '';
-      new MutationObserver(() => {
-        const k = ['flash', 'live', 'netshow'].filter((c) => isl.classList.contains(c)).join();
-        if (k !== was_) {
-          was_ = k;
-          if (!panelMode && !isl.classList.contains('open')) bump();
-        }
-      }).observe(isl, { attributes: true, attributeFilter: ['class'] });
       let enterT;
       var bgPick = '',
         shown = '',
@@ -4574,22 +4723,57 @@
       );
 
       // --- animasi pengisian daya ---
+      let chargeT;
       function chargeShow(level) {
-        const n = Math.round(level * 100),
-          bar = make('div', 'chg'),
-          f = make('i', '');
-        bar.append(f);
-        if (panelMode && panelMode !== 'charge') return;
+        const n = Math.round(level * 100);
+        let box = $('chgi');
+        if (!box) {
+          box = make('span', '');
+          box.id = 'chgi';
+          isl.querySelector('.netin').append(box);
+        }
+        const bat = make('span', 'cbat'),
+          fill = make('i', '');
+        bat.append(fill);
+        const right = make('span', 'cpct'),
+          num = make('span', '', '0%'),
+          label = make('span', 'tx');
+        typeIn(label, 'Mengisi daya');
+        right.append(num, bat);
+        const t0 = performance.now();
+        (function up(now) {
+          const k = Math.max(0, Math.min(1, (now - t0 - 250) / 1300));
+          num.textContent = Math.round(n * (1 - (1 - k) ** 3)) + '%';
+          if (k < 1) requestAnimationFrame(up);
+        })(t0);
+        box.replaceChildren(label, right);
+        closePanel();
         clearTimeout(timer);
+        clearTimeout(chargeT);
+        keep_('charging');
         isl.classList.remove('open');
-        panelMode = 'charge';
-        isl.classList.add('panel');
-        panel.replaceChildren(line('bolt', 'Mengisi daya ' + n + '%'), bar);
-        sizeIsland();
-        requestAnimationFrame(() => requestAnimationFrame(() => (f.style.width = n + '%')));
-        setTimeout(() => {
-          if (panelMode === 'charge') closePanel();
-        }, 2800);
+        isl.classList.add('charging');
+        requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.width = n + '%')));
+        chargeFx(n);
+        window.homeSound?.('charge');
+        navigator.vibrate?.(60);
+        chargeT = setTimeout(() => shrink_('charging'), 3400);
+      }
+      // cahaya hijau di tepi layar; di layar kunci & always-on ditambah cincin persentase
+      function chargeFx(n) {
+        $('chgFx')?.remove();
+        if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+        const fx = make('div', '');
+        fx.id = 'chgFx';
+        if (!inside || !$('aod').hidden) {
+          fx.innerHTML =
+            '<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><b>' +
+            n +
+            '%</b><small>Mengisi daya</small></div>';
+          fx.style.setProperty('--to', 100 - n);
+        }
+        phone.append(fx);
+        setTimeout(() => fx.remove(), 3400);
       }
 
       // --- pengingat (hanya selama HOME terbuka) ---
@@ -4607,6 +4791,7 @@
           if (!$('aod').hidden) $('aod').click();
           beep();
           notify('Waktu habis', 0, 0, 'hourglass');
+          push('Waktu habis', 'timer');
         }
         if (inside) {
           refreshInfo();
@@ -4619,6 +4804,7 @@
             once('salat' + p.at, () => {
               beep();
               notify('Waktu ' + p.n, 0, 0, 'mosque');
+              push('Waktu ' + p.n, 'salat');
             });
           const h = D().getHours();
           let last = get('layar-airAt', 0);
@@ -4629,6 +4815,7 @@
           if (h >= 8 && h < 21 && now - last > 90 * 60e3 && water() < 8) {
             put('layar-airAt', now);
             notify('Waktunya minum', '+1 gelas', () => water(true), 'drop');
+            push('Waktunya minum', 'air');
           }
         }
         liveDraw();
@@ -4853,10 +5040,13 @@
         };
         open(mode === 'pin');
         function add(n) {
-          if (v.length < 12) {
+          const len = CFG.pinLength || 6;
+          if (v.length < len && !busy) {
             v += n;
             $('err').textContent = '';
             draw();
+            // otomatis masuk begitu digit terakhir diketik
+            if (v.length === len) setTimeout(send, 150);
           }
         }
         function del() {
@@ -4876,10 +5066,6 @@
           }
           v = '';
           draw();
-          navigator.vibrate?.(200);
-          dots.classList.remove('no');
-          void dots.offsetWidth;
-          dots.classList.add('no');
         }
         for (const n of '1234567890') {
           const b = make('button', '', n);
@@ -5298,8 +5484,955 @@
           if (r.length) {
             beep();
             notify(r.map((x) => x.n).join(', '), 0, 0, 'clock');
+            push(r.map((x) => x.n).join(', '), 'ingat');
           }
         }, 1000);
+      })();
+    </script>
+
+    <style>
+      /* status bar */
+      .status { padding-left: 18px; padding-right: 18px; transition: opacity 0.25s; }
+      .tm, .sys { display: flex; align-items: center; gap: 4px; }
+      .sys .ic { width: 15px; height: 15px; stroke-width: 2.2; }
+      #plane .ic { fill: currentColor; stroke: none; }
+      #locIco { display: flex; }
+      #locIco .ic { fill: currentColor; stroke: none; }
+      .editing .status { opacity: 0; }
+
+      /* dynamic island: melebar ke kiri-kanan saja, tinggi tetap */
+      #island .netin { justify-content: space-between; padding: 0 13px; }
+      #island .netin > * { display: none; }
+      #island .netin .ic { width: 17px; height: 17px; }
+      #island.netshow:not(.open, .panel, .live, .flash, .lk),
+      #island.lk:not(.open, .panel, .live, .flash),
+      #island.live:not(.open, .panel),
+      #island.flash:not(.open, .panel) { width: min(190px, 52vw); }
+      #island.netshow .netin > #nico, #island.netshow .netin > #net { display: flex; opacity: 1; }
+      #island.lk .netin > #lki { display: flex; }
+      #island.lk .netin > #nico, #island.lk .netin > #net { display: none; }
+      #island.live .netin > #live, #island.flash .netin > #live { display: flex; }
+      #island.live .netin > :not(#live), #island.flash .netin > :not(#live) { display: none; }
+      #live { flex: 1; justify-content: space-between; align-items: center; gap: 8px; }
+      #live .ic { margin: 0; }
+      #live > .tx { flex: 1; text-align: right; overflow: hidden; white-space: nowrap; }
+      #lkt, #net { text-align: right; white-space: nowrap; }
+      #island.lk .netin > #lkt { display: block; }
+      #island:not(.lk) .netin > #lkt,
+      #island:is(.live, .flash, .charging) .netin > :is(#lki, #lkt) { display: none !important; }
+      .ch, .dg { display: inline-block; }
+      .ch { animation: chIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+      @keyframes chIn { from { opacity: 0; translate: 6px 6px; filter: blur(4px); } }
+      /* senter layar di layar terkunci: teks dan tombol tetap terlihat, warnanya gelap */
+      .phone:has(#screenLight) > .lock { z-index: 3; color: #1c1c1e; }
+      .phone:has(#screenLight) > .lock .lk-btn { background: #00000018; color: #1c1c1e; }
+      .phone:has(#screenLight) > .lock .lk-btn.on { background: #1c1c1e; color: #fff; }
+      .phone:has(#screenLight) > .lock :is(.glass, #code, #pinPad button:not(:last-child)) { background-color: #00000014; }
+      .phone:has(#screenLight) > .lock #code::placeholder { color: #555; }
+      .phone:has(#screenLight) > .lock #pinDots i { background: #1c1c1e; }
+
+      .torchT { font-variant-numeric: tabular-nums; text-align: right; }
+      .pz { font-style: normal; font-size: 9px; margin-right: 5px; opacity: 0.7; }
+      #island .netin > * { animation: islIn 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; transition: opacity 0.22s, filter 0.22s, scale 0.22s; }
+      @keyframes islIn { from { opacity: 0; filter: blur(6px); scale: 0.7; } }
+      #island.out .netin > * { opacity: 0 !important; filter: blur(5px); scale: 0.8; }
+
+      /* menu cepat: ikon dan teks rata kiri */
+      .iq .ib { justify-content: flex-start; text-align: left; gap: 12px; padding: 14px 16px; }
+
+      /* pengisian daya */
+      #island.charging:not(.open, .panel) { width: min(260px, 70vw); }
+      #island.charging .netin > * { display: none !important; }
+      #island.charging .netin > #chgi { display: flex !important; flex: 1; justify-content: space-between; align-items: center; }
+      #island:not(.charging) .netin > #chgi { display: none; }
+      .cpct { display: flex; align-items: center; gap: 7px; color: #30d158; font-variant-numeric: tabular-nums; }
+      .cbat { position: relative; width: 27px; height: 13px; border-radius: 4px; background: #30d15840; }
+      .cbat::after { content: ''; position: absolute; right: -3px; top: 4px; width: 2px; height: 5px; border-radius: 0 2px 2px 0; background: #30d15880; }
+      .cbat i { display: block; height: 100%; width: 0; border-radius: 4px; background: #30d158; transition: width 1.3s 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+      #chgFx { position: absolute; inset: 0; z-index: 17; pointer-events: none; display: grid; place-items: center;
+        box-shadow: inset 0 0 46px 6px #30d15899; animation: chgGlow 3.4s ease-in-out both; }
+      @keyframes chgGlow { 0%, 100% { opacity: 0; } 18%, 75% { opacity: 1; } }
+      #chgFx .ring { position: relative; width: 190px; height: 190px; border-radius: 50%; background: #000c; display: flex;
+        flex-direction: column; align-items: center; justify-content: center; animation: ringIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+      @keyframes ringIn { from { scale: 0.6; opacity: 0; filter: blur(10px); } }
+      #chgFx svg { position: absolute; inset: 8px; width: 174px; height: 174px; rotate: -90deg; fill: none; stroke-width: 7; stroke-linecap: round; }
+      #chgFx circle { stroke: #30d15833; }
+      #chgFx .arc { stroke: #30d158; stroke-dasharray: 100; stroke-dashoffset: var(--to); animation: arc 1.5s 0.25s cubic-bezier(0.22, 1, 0.36, 1) backwards; filter: drop-shadow(0 0 6px #30d158aa); }
+      @keyframes arc { from { stroke-dashoffset: 100; } }
+      #chgFx b { font-size: 42px; }
+      #chgFx small { font-size: 13px; opacity: 0.7; }
+
+      /* ikon tersentuh island */
+      #locIco, #time, #plane, #bars, #wifiIco, #batt { transition: opacity 0.18s; }
+      .status .under { opacity: 0 !important; }
+      .ebtn.under { opacity: 0; pointer-events: none; }
+
+      /* island tetap tampil di Always-On Display */
+      .phone:has(#aod:not([hidden])) #island { z-index: 16; pointer-events: none; box-shadow: none; }
+
+      /* tombol mode edit di kiri & kanan island */
+      .ebtn { position: absolute; top: calc(11px + var(--sat)); z-index: 4; width: 58px; height: 34px;
+        border-radius: 99px; background: #ffffff55; display: grid; place-items: center;
+        backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8);
+        box-shadow: inset 0 0 0 1px #fff5; color: #fff; }
+      #editBtn { left: 16px; }
+      #doneBtn { right: 16px; }
+      .ebtn .ic { width: 20px; height: 20px; stroke-width: 2.4; }
+      #doneBtn { animation: fade 0.3s both; }
+
+      /* lencana minus */
+      .editing .app::after, .editing .widget::after {
+        content: ''; width: 22px; height: 22px; top: -7px; left: calc(50% - 38px);
+        background: #d9d9dee8 linear-gradient(#333, #333) center / 11px 2.5px no-repeat; }
+      .editing .widget::after { left: -7px; }
+
+      /* menu edit */
+      #editMenu { position: absolute; top: calc(52px + var(--sat)); left: 14px; z-index: 9; width: 230px;
+        padding: 6px; border-radius: 24px; background: #3a3a3ccc; transform-origin: 30px 0;
+        backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8);
+        box-shadow: 0 16px 40px #0007, inset 0 0 0 1px #fff2; animation: menuIn 0.3s var(--ease); }
+      #editMenu button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px;
+        border-radius: 18px; text-align: left; font-size: 15px; }
+      #editMenu button:active { background: #fff2; }
+      #editMenu .ic { width: 20px; height: 20px; }
+      @keyframes menuIn { from { opacity: 0; scale: 0.4; filter: blur(8px); } }
+
+      /* lembar bawah: galeri, sesuaikan, halaman, konfirmasi */
+      .bs { position: absolute; inset: 0; z-index: 11; display: flex; flex-direction: column;
+        justify-content: flex-end; background: #0006; animation: fade 0.3s both; }
+      .bs-card { width: 100%; max-width: 520px; max-height: 86%; align-self: center; display: flex;
+        flex-direction: column; gap: 14px; overflow-y: auto; border-radius: 34px 34px 0 0;
+        padding: 8px 18px calc(20px + var(--sab)); background: #1c1c1eee;
+        backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+        animation: sheetUp 0.45s var(--ease); }
+      @keyframes sheetUp { from { translate: 0 100%; } }
+      .bs-grab { width: 38px; height: 5px; border-radius: 3px; background: #636366; margin: 0 auto; flex: none; }
+      .bs-head { display: flex; justify-content: space-between; align-items: center; flex: none; }
+      .bs-head b { font-size: 17px; }
+      .bs-x { width: 30px; height: 30px; border-radius: 50%; background: #3a3a3c; }
+      #gSearch { width: 100%; padding: 11px 16px; border: 0; border-radius: 99px; background: #3a3a3c; font-size: 16px; flex: none; }
+      .g-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .g-item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+      .g-prev { width: 100%; max-width: 160px; aspect-ratio: 1; border-radius: 24px; background: #2c2c2e;
+        padding: 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+      .g-prev small { font-size: 12px; font-weight: 700; color: #ff453a; text-transform: uppercase; }
+      .g-prev b { font-size: 30px; line-height: 1.1; }
+      .g-prev span { font-size: 12px; color: #aeaeb2; }
+      .g-pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; flex: none; }
+      .g-page { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .g-page.l .g-prev, .g-page.t .g-prev { max-width: 100%; aspect-ratio: 2.1; }
+      .g-page.t .g-prev { aspect-ratio: 1; max-width: 300px; }
+      .g-dots { display: flex; justify-content: center; gap: 8px; }
+      .g-dots i { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: 0.3; }
+      .g-dots i.on { opacity: 1; }
+      .g-add { flex: none; padding: 15px; border-radius: 99px; background: #0a84ff; font-weight: 600; }
+      .g-add:disabled { background: #3a3a3c; color: #8e8e93; }
+      .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 99px; background: #2c2c2e; flex: none; }
+      .seg button { padding: 9px 2px; white-space: nowrap; border-radius: 99px; font-size: 13px; font-weight: 600; }
+      .seg button[aria-pressed='true'] { background: #fff; color: #000; }
+      .bs input[type='range'] { width: 100%; accent-color: #fff; flex: none; }
+      .pg-list { display: flex; gap: 14px; overflow-x: auto; padding: 4px; flex: none; }
+      .pg { flex: 0 0 110px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      .pg-box { width: 110px; height: 190px; border-radius: 16px; background: #ffffff22; padding: 8px;
+        display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 20px; gap: 4px; overflow: hidden; }
+      .pg-box .ico { width: 100%; height: 20px; border-radius: 5px; font-size: 10px; }
+      .pg.off .pg-box { opacity: 0.35; }
+      .pg input { width: 24px; height: 24px; accent-color: #0a84ff; }
+
+      /* gaya ikon */
+      .phone.ico-dark .app .ico:not(.dir) { filter: brightness(0.68) saturate(1.1); }
+      .phone.ico-tint .app .ico:not(.dir) { filter: grayscale(1) brightness(0.8) sepia(1) saturate(3) hue-rotate(var(--hue, 180deg)); }
+      .phone.ico-lg #area .app > .ico, .phone.ico-lg #dock .app > .ico { width: 70px; height: 70px; border-radius: 18px; }
+      .phone.ico-lg #area .app > .name { display: none; }
+
+      /* animasi buka kunci & buka aplikasi */
+      #area.flying { overflow: hidden; }
+      #home { transition: opacity 0.25s, visibility 0s; }
+      #home[hidden] { transform: none; transition: opacity 0.25s, visibility 0s 0.25s; }
+      #lock { transition: transform 0.6s var(--ease), opacity 0.45s, visibility 0s; }
+      #lock[hidden] { transition: transform 0.6s var(--ease), opacity 0.45s, visibility 0s 0.6s; }
+      #launch { position: absolute; z-index: 24; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+      #launch .ico { width: 84px; height: 84px; background: transparent; font-size: 44px; }
+
+      /* layar kunci: isian baru muncul setelah diketuk */
+      .lock.idle > #mode, .lock.idle > #code, .lock.idle > #unlock, .lock.idle > #pin { display: none !important; }
+      .lock:not(.idle) > .lk-btn, .lock:not(.idle) > #lkHint { display: none; }
+      .lock:not(.idle) > #code, .lock:not(.idle) > #mode, .lock:not(.idle) > #unlock { animation: rowIn 0.45s var(--ease) backwards; }
+      .lk-btn { position: absolute; bottom: calc(40px + var(--sab)); width: 54px; height: 54px; border-radius: 50%;
+        display: grid; place-items: center; background: #0006; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+      .lk-btn .ic { width: 24px; height: 24px; }
+      .lk-btn.on { background: #fff; color: #000; }
+      #lkTorch { left: 36px; }
+      #lkCam { right: 36px; }
+      #lkHint { position: absolute; bottom: calc(14px + var(--sab)); font-size: 13px; opacity: 0.8; }
+      #pinOk { visibility: hidden; }
+
+      /* senter layar (cadangan) & kamera */
+      #screenLight { position: absolute; inset: 0; z-index: 3; background: #fff; }
+      #screenLight ~ .status { color: #000; }
+      #cam { position: absolute; inset: 0; z-index: 14; background: #000; display: flex; flex-direction: column;
+        padding: calc(56px + var(--sat)) 0 calc(20px + var(--sab)); animation: fade 0.3s; }
+      #cam video { flex: 1; min-height: 0; width: 100%; object-fit: cover; }
+      #cam video.front { scale: -1 1; }
+      .cam-bar { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px 0; }
+      #shot { width: 68px; height: 68px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #000, 0 0 0 7px #fff; }
+      .cam-side { width: 52px; height: 52px; border-radius: 12px; background: #2c2c2e center / cover; display: grid; place-items: center; }
+      #camClose { position: absolute; top: calc(60px + var(--sat)); left: 14px; z-index: 1; padding: 8px 16px; border-radius: 99px; background: #0009; }
+      #camMsg { position: absolute; top: 45%; left: 20px; right: 20px; text-align: center; }
+      @media (prefers-reduced-motion: reduce) { .bs, .bs-card, #editMenu { animation: none; } }
+    </style>
+    <script>
+      (() => {
+        // ===== Suara ala iPhone (dibuat sendiri dengan WebAudio, tanpa file) =====
+        let ac = null;
+        let soundOn = get('layar-suara', true);
+        const wake_ = () => {
+          try {
+            ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+            if (ac.state === 'suspended') ac.resume();
+          } catch (e) {}
+        };
+        addEventListener('pointerdown', wake_, true);
+        addEventListener('keydown', wake_, true);
+        function tone(f, dur, vol, at = 0, to = f) {
+          const t = ac.currentTime + at,
+            o = ac.createOscillator(),
+            g = ac.createGain();
+          o.frequency.setValueAtTime(f, t);
+          o.frequency.exponentialRampToValueAtTime(to, t + dur);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g).connect(ac.destination);
+          o.start(t);
+          o.stop(t + dur);
+        }
+        function noise(dur, freq, vol, at = 0) {
+          const n = Math.ceil(ac.sampleRate * dur),
+            buf = ac.createBuffer(1, n, ac.sampleRate),
+            d = buf.getChannelData(0);
+          for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+          const s = ac.createBufferSource(),
+            f = ac.createBiquadFilter(),
+            g = ac.createGain();
+          s.buffer = buf;
+          f.type = 'bandpass';
+          f.frequency.value = freq;
+          g.gain.value = vol;
+          s.connect(f).connect(g).connect(ac.destination);
+          s.start(ac.currentTime + at);
+        }
+        const SND = {
+          tap: () => (noise(0.015, 3200, 0.35), tone(1250, 0.03, 0.04)),
+          key: () => noise(0.022, 1900, 0.5),
+          lock: () => (noise(0.03, 1500, 0.7), noise(0.04, 900, 0.8, 0.07)),
+          unlock: () => (noise(0.025, 2400, 0.5), tone(880, 0.09, 0.05, 0.02, 1320)),
+          shot: () => (noise(0.05, 2600, 0.9), noise(0.07, 1700, 0.8, 0.09)),
+          del: () => tone(520, 0.16, 0.08, 0, 180),
+          charge: () => (tone(660, 0.18, 0.08), tone(990, 0.32, 0.08, 0.13)),
+          notif: () => [1047, 1319, 1568].forEach((f, i) => tone(f, 0.28, 0.09, i * 0.09)),
+        };
+        const play = (n) => {
+          if (soundOn && ac?.state === 'running') SND[n]();
+        };
+        const setSound = (v) => {
+          soundOn = v;
+          put('layar-suara', v);
+          if (v) play('tap');
+        };
+        document.addEventListener(
+          'click',
+          (e) => {
+            if (!e.isTrusted || e.target.closest('#kb,#pinPad,#shot')) return;
+            if (e.target.closest('button,a,label,select,input[type=checkbox],[role=button],.widget')) play('tap');
+          },
+          true,
+        );
+        addEventListener(
+          'pointerdown',
+          (e) => {
+            if (e.target.closest('#kb button,#pinPad button')) setTimeout(() => play('key'), 0);
+          },
+          true,
+        );
+
+        // ===== Notifikasi =====
+        async function askNotif() {
+          if (!('Notification' in window)) return notify('Notifikasi tidak didukung', 0, 0, 'bell');
+          const p = await Notification.requestPermission();
+          notify(p === 'granted' ? 'Notifikasi aktif' : 'Notifikasi belum diizinkan', 0, 0, 'bell');
+          if (p === 'granted') push('Notifikasi HOME aktif', 'tes');
+        }
+        window.homeSound = play;
+        let asked = false;
+        new MutationObserver(() => {
+          if ($('home').hidden) return;
+          peek('unlock');
+          play('unlock');
+          if (!asked && window.Notification?.permission === 'default') {
+            asked = true;
+            setTimeout(() => inside && notify('Aktifkan notifikasi?', 'Izinkan', askNotif, 'bell'), 2500);
+          }
+        }).observe($('home'), { attributes: true, attributeFilter: ['hidden'] });
+
+        // ===== Ikon lokasi di status bar =====
+        $('locIco').append(ic('loc'));
+
+        // ===== Ikon yang tersentuh island disembunyikan, muncul lagi bila sudah lega =====
+        const near = [$('locIco'), $('time'), $('plane'), $('bars'), $('wifiIco'), $('batt'), $('editBtn'), $('doneBtn')];
+        function dodge() {
+          const a = isl.getBoundingClientRect();
+          near.forEach((el) => {
+            const r = el.getBoundingClientRect(),
+              hit =
+                r.width > 0 &&
+                r.right > a.left - 2 &&
+                r.left < a.right + 2 &&
+                r.bottom > a.top &&
+                r.top < a.bottom;
+            el.classList.toggle('under', hit);
+          });
+        }
+        // ResizeObserver terpanggil di setiap frame selama island melebar / menyempit
+        const ro = new ResizeObserver(dodge);
+        [isl, phone, ...near].forEach((el) => ro.observe(el, { box: 'border-box' }));
+
+        // ===== Always-On Display =====
+        function wakeAnim() {
+          if (still.matches) return;
+          if (inside) return unlockAnim();
+          [...lk.children]
+            .filter((el) => el.offsetParent && el.id !== 'err')
+            .forEach((el, n) =>
+              el.animate(
+                [
+                  { opacity: 0, translate: '0 40px', scale: 1.25 },
+                  { opacity: 1, translate: '0 0', scale: 1 },
+                ],
+                { duration: 700, delay: 60 + n * 45, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
+              ),
+            );
+        }
+        new MutationObserver(() => {
+          if ($('aod').hidden) {
+            peek(inside ? 'unlock' : 'lock');
+            wakeAnim();
+          } else {
+            closePanel();
+            isl.classList.remove('open');
+            peek('moon');
+          }
+        }).observe($('aod'), { attributes: true, attributeFilter: ['hidden'] });
+
+        // ===== Ikon kunci di Dynamic Island =====
+        let peekT;
+        const lkt = make('span', 'tx');
+        lkt.id = 'lkt';
+        isl.querySelector('.netin').append(lkt);
+        function peek(name) {
+          $('lki').replaceChildren(ic(name));
+          if (!isl.classList.contains('lk')) delete lkt.dataset.t;
+          typeIn(lkt, { lock: 'Terkunci', unlock: 'Terbuka', moon: 'Always On' }[name]);
+          keep_('lk');
+          isl.classList.add('lk');
+          clearTimeout(peekT);
+          peekT = setTimeout(() => shrink_('lk'), 2200);
+        }
+
+        // ===== Layar kunci =====
+        const lk = $('lock');
+        const lkTorch = make('button', 'lk-btn'),
+          lkCam = make('button', 'lk-btn'),
+          hint_ = make('div', '', 'Ketuk untuk membuka');
+        lkTorch.id = 'lkTorch';
+        lkCam.id = 'lkCam';
+        hint_.id = 'lkHint';
+        lkTorch.type = lkCam.type = 'button';
+        lkTorch.setAttribute('aria-label', 'Senter');
+        lkCam.setAttribute('aria-label', 'Kamera');
+        lkTorch.append(ic('torch'));
+        lkCam.append(ic('camera'));
+        lk.append(lkTorch, lkCam, hint_);
+        lk.classList.add('idle');
+        const reveal = () => {
+          if (!lk.classList.contains('idle')) return;
+          lk.classList.remove('idle');
+          peek('lock');
+        };
+        lk.addEventListener('click', (e) => {
+          if (e.target.closest('.lk-btn')) return;
+          if (lk.classList.contains('idle')) return reveal();
+          // ketuk area kosong di atas untuk menutup isian lagi
+          if ([lk, $('bigTime'), $('date')].includes(e.target)) lk.classList.add('idle');
+        });
+        let sy = null;
+        lk.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.lk-btn')) return;
+          sy = e.clientY;
+          peek('lock');
+        });
+        lk.addEventListener('pointerup', (e) => {
+          if (sy !== null && sy - e.clientY > 60) reveal();
+          sy = null;
+        });
+        addEventListener(
+          'keydown',
+          (e) => {
+            if (!lk.hidden && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') reveal();
+          },
+          true,
+        );
+        new MutationObserver(() => {
+          if (lk.hidden) return;
+          lk.classList.add('idle');
+          closeCam();
+          closeBs();
+          play('lock');
+          peek('lock');
+        }).observe(lk, { attributes: true, attributeFilter: ['hidden'] });
+        if (!session()) introDone().then(() => peek('lock'));
+
+        // ===== Senter =====
+        let torchStream = null,
+          torchBusy = false;
+        const marks = () => lkTorch.classList.toggle('on', !!torchAt);
+        function torchOff() {
+          torchStream?.getTracks().forEach((t) => t.stop());
+          torchStream = null;
+          $('screenLight')?.remove();
+          const was = torchAt;
+          torchAt = 0;
+          marks();
+          if (was) flash('Senter mati', 1200, 'torch');
+          draw_();
+        }
+        async function torch() {
+          if (torchBusy) return;
+          if (torchAt) return torchOff();
+          torchBusy = true;
+          try {
+            torchStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+            const t = torchStream.getVideoTracks()[0];
+            await new Promise((r) => setTimeout(r, 300));
+            if (!t.getCapabilities?.().torch) throw 0;
+            await t.applyConstraints({ advanced: [{ torch: true }] });
+          } catch (e) {
+            // cadangan: layar putih sebagai senter
+            torchStream?.getTracks().forEach((t) => t.stop());
+            torchStream = null;
+            const s = make('div', '');
+            s.id = 'screenLight';
+            s.onclick = torchOff;
+            phone.insertBefore(s, phone.querySelector('.status'));
+          }
+          torchBusy = false;
+          torchAt = Date.now();
+          play('key');
+          marks();
+          closePanel();
+          clearTimeout(timer);
+          isl.classList.remove('open');
+          flash($('screenLight') ? 'Senter layar' : 'Senter nyala', 1600, 'torch');
+          draw_();
+        }
+        lkTorch.onclick = torch;
+
+        // ===== Kamera =====
+        let camStream = null,
+          camFace = 'environment',
+          camRun = 0,
+          photo = null;
+        function stopCam() {
+          camRun++;
+          camStream?.getTracks().forEach((t) => t.stop());
+          camStream = null;
+        }
+        function closeCam() {
+          stopCam();
+          $('cam')?.remove();
+        }
+        async function startCam() {
+          stopCam();
+          const run = camRun,
+            v = $('cam').querySelector('video');
+          try {
+            const s = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: camFace, width: { ideal: 1920 } },
+            });
+            if (run !== camRun) return s.getTracks().forEach((t) => t.stop());
+            camStream = v.srcObject = s;
+            v.classList.toggle('front', camFace === 'user');
+            $('camMsg').textContent = '';
+          } catch (e) {
+            if ($('camMsg')) $('camMsg').textContent = 'Kamera tidak bisa dibuka. Periksa izin kamera.';
+          }
+        }
+        function openCam() {
+          if (torchAt) torchOff();
+          closePanel();
+          closeCam();
+          const c = make('div', '');
+          c.id = 'cam';
+          c.innerHTML =
+            '<button id="camClose" type="button">Tutup</button><video autoplay playsinline muted></video><div id="camMsg"></div><div class="cam-bar"><button class="cam-side" id="thumb" type="button" aria-label="Simpan foto terakhir"></button><button id="shot" type="button" aria-label="Ambil foto"></button><button class="cam-side" id="flip" type="button" aria-label="Ganti kamera"></button></div>';
+          phone.append(c);
+          $('flip').append(ic('flip'));
+          $('camClose').onclick = closeCam;
+          $('flip').onclick = () => {
+            camFace = camFace === 'user' ? 'environment' : 'user';
+            startCam();
+          };
+          $('shot').onclick = () => {
+            const v = c.querySelector('video');
+            if (!v.videoWidth) return;
+            play('shot');
+            const k = document.createElement('canvas');
+            k.width = v.videoWidth;
+            k.height = v.videoHeight;
+            const g = k.getContext('2d');
+            if (camFace === 'user') {
+              g.translate(k.width, 0);
+              g.scale(-1, 1);
+            }
+            g.drawImage(v, 0, 0);
+            v.animate([{ opacity: 0 }, { opacity: 1 }], 220);
+            k.toBlob(
+              (b) => {
+                photo = b;
+                $('thumb').style.backgroundImage = 'url(' + URL.createObjectURL(b) + ')';
+              },
+              'image/jpeg',
+              0.92,
+            );
+          };
+          $('thumb').onclick = () => {
+            if (!photo) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(photo);
+            a.download = 'HOME-' + Date.now() + '.jpg';
+            a.click();
+          };
+          startCam();
+        }
+        lkCam.onclick = openCam;
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) return;
+          if (torchAt) torchOff();
+          closeCam();
+        });
+
+        // ===== Lembar bawah =====
+        function closeBs() {
+          document.querySelectorAll('.bs').forEach((x) => x.remove());
+        }
+        function bsheet(title, ...body) {
+          closeBs();
+          const o = make('div', 'bs'),
+            c = make('div', 'bs-card'),
+            h = make('div', 'bs-head'),
+            x = make('button', 'bs-x', '×');
+          x.type = 'button';
+          x.setAttribute('aria-label', 'Tutup');
+          x.onclick = closeBs;
+          h.append(make('b', '', title), x);
+          c.append(make('div', 'bs-grab'), h, ...body);
+          o.append(c);
+          o.onclick = (e) => {
+            if (e.target === o) closeBs();
+          };
+          phone.append(o);
+          return o;
+        }
+
+        // ===== Galeri widget =====
+        const INFO = {
+          date: ['Hari dan tanggal sekilas.', () => [fmt({ weekday: 'long' }), D().getDate(), fmt({ month: 'long' })]],
+          cal: ['Kalender bulan berjalan.', () => [fmt({ weekday: 'long' }), D().getDate(), 'Tidak ada acara']],
+          clock: ['Jam lengkap dengan detik.', () => ['Jam', $('time').textContent, 'Waktu lokal']],
+          world: ['Jam di beberapa kota.', () => ['Jam dunia', 'Tokyo', 'Jakarta · London']],
+          battery: ['Sisa baterai perangkat.', () => ['Baterai', '80%', 'Tidak mengisi']],
+          weather: ['Cuaca di lokasi Anda.', () => ['Makassar', '28°', 'Cerah berawan']],
+          notes: ['Catatan singkat di layar utama.', () => ['Catatan', 'Aa', 'Tulis catatan…']],
+          todo: ['Daftar tugas yang bisa dicentang.', () => ['Tugas', '3', 'belum selesai']],
+          countdown: ['Hitung hari menuju acara.', () => ['Acara', '12', 'hari lagi']],
+          stopwatch: ['Stopwatch langsung dari layar.', () => ['Stopwatch', '00:00', 'Mulai']],
+          water: ['Pantau minum air harian.', () => ['Gelas', '3/8', 'hari ini']],
+          quote: ['Satu kutipan setiap hari.', () => ['Kutipan', '“ ”', 'Mulai saja dulu.']],
+        };
+        const preview_ = (t) => {
+          const p = make('div', 'g-prev'),
+            [a, b, c] = INFO[t][1]();
+          p.append(make('small', '', String(a)), make('b', '', String(b)), make('span', '', String(c)));
+          return p;
+        };
+        const used = (t) => !WT[t].m && widgets.some((w) => w.type === t);
+        function addWidget(t, size) {
+          const w = { id: t + Date.now().toString(36), type: t, size, d: {} };
+          widgets.push(w);
+          flip(() => {
+            $('widgets').append(mk(w));
+            applyWidgets();
+          });
+          store();
+          tick();
+          closeBs();
+          notify('Widget ditambahkan', 0, 0, 'check');
+        }
+        function detail(t) {
+          const x = WT[t],
+            pager = make('div', 'g-pager'),
+            dots_ = make('div', 'g-dots'),
+            add = make('button', 'g-add', used(t) ? 'Sudah ada di layar' : '+ Tambah Widget'),
+            desc = make('div', '', INFO[t][0]),
+            back = make('button', '', '‹ Semua widget');
+          [...x.z].forEach((z, i) => {
+            const g = make('div', 'g-page ' + z);
+            g.append(preview_(t), make('span', '', ZN[z]));
+            pager.append(g);
+            dots_.append(make('i', i ? '' : 'on'));
+          });
+          let n = 0;
+          pager.onscroll = () => {
+            n = Math.round(pager.scrollLeft / pager.clientWidth);
+            [...dots_.children].forEach((d, i) => d.classList.toggle('on', i === n));
+          };
+          add.type = back.type = 'button';
+          add.disabled = used(t);
+          add.onclick = () => addWidget(t, x.z[n]);
+          back.onclick = gallery;
+          desc.style.cssText = 'text-align:center;color:#aeaeb2;font-size:14px';
+          back.style.cssText = 'align-self:flex-start;color:#4ba3ff';
+          bsheet(x.n, back, desc, pager, dots_, add);
+        }
+        function gallery() {
+          const q = make('input', ''),
+            g = make('div', 'g-grid');
+          q.id = 'gSearch';
+          q.type = 'search';
+          q.placeholder = 'Cari widget';
+          const draw = () =>
+            g.replaceChildren(
+              ...Object.keys(WT)
+                .filter((t) => WT[t].n.toLowerCase().includes(q.value.toLowerCase()))
+                .map((t) => {
+                  const b = make('button', 'g-item');
+                  b.type = 'button';
+                  b.append(preview_(t), make('span', '', WT[t].n));
+                  b.onclick = () => detail(t);
+                  return b;
+                }),
+            );
+          q.oninput = draw;
+          draw();
+          bsheet('Tambah Widget', q, g);
+        }
+
+        // ===== Sesuaikan ikon =====
+        const style_ = get('layar-gaya', { mode: '', hue: 180, big: false });
+        function applyStyle() {
+          phone.classList.toggle('ico-dark', style_.mode === 'dark');
+          phone.classList.toggle('ico-tint', style_.mode === 'tint');
+          phone.classList.toggle('ico-lg', style_.big);
+          phone.style.setProperty('--hue', style_.hue + 'deg');
+          put('layar-gaya', style_);
+        }
+        applyStyle();
+        function seg(opts, now, pick) {
+          const s = make('div', 'seg');
+          opts.forEach(([v, t]) => {
+            const b = make('button', '', t);
+            b.type = 'button';
+            b.setAttribute('aria-pressed', v === now);
+            b.onclick = () => {
+              pick(v);
+              [...s.children].forEach((c) => c.setAttribute('aria-pressed', c === b));
+            };
+            s.append(b);
+          });
+          return s;
+        }
+        function aodControls() {
+          const pick = (key) => (v) => {
+            aodSet[key] = v;
+            put('layar-aod', aodSet);
+            rest();
+          };
+          return [
+            make('b', '', 'Always-On muncul setelah diam'),
+            seg(
+              [[15, '15 dtk'], [30, '30 dtk'], [60, '1 mnt'], [120, '2 mnt'], [300, '5 mnt'], [0, 'Mati']],
+              aodSet.idle,
+              pick('idle'),
+            ),
+            make('b', '', 'Layar tetap menyala selama'),
+            seg([[1, '1 mnt'], [5, '5 mnt'], [10, '10 mnt'], [30, '30 mnt'], [0, 'Selalu']], aodSet.awake, pick('awake')),
+          ];
+        }
+        function customize() {
+          const hue = make('input', '');
+          hue.type = 'range';
+          hue.max = 360;
+          hue.value = style_.hue;
+          hue.setAttribute('aria-label', 'Warna ikon');
+          hue.hidden = style_.mode !== 'tint';
+          hue.oninput = () => {
+            style_.hue = +hue.value;
+            applyStyle();
+          };
+          const o = bsheet(
+            'Sesuaikan',
+            seg([[false, 'Kecil'], [true, 'Besar']], style_.big, (v) => {
+              style_.big = v;
+              applyStyle();
+            }),
+            seg([['', 'Terang'], ['dark', 'Gelap'], ['tint', 'Berwarna']], style_.mode, (v) => {
+              style_.mode = v;
+              hue.hidden = v !== 'tint';
+              applyStyle();
+            }),
+            hue,
+            ...aodControls(),
+            make('b', '', 'Suara ketukan'),
+            seg([[true, 'Nyala'], [false, 'Mati']], soundOn, setSound),
+            btn('Izinkan notifikasi', askNotif, 'bell'),
+          );
+          o.style.background = 'transparent'; // supaya perubahan ikon langsung terlihat
+        }
+
+        // ===== Edit halaman =====
+        function pageEditor() {
+          measure();
+          const list = make('div', 'pg-list'),
+            cells = cellsNow();
+          const card = (label, items, on, locked_, toggle) => {
+            const p = make('label', 'pg' + (on ? '' : ' off')),
+              box = make('div', 'pg-box'),
+              c = make('input', '');
+            items.forEach((a) => {
+              const s = make('span', 'ico');
+              icon(s, a);
+              box.append(s);
+            });
+            c.type = 'checkbox';
+            c.checked = on;
+            c.disabled = locked_;
+            c.onchange = toggle;
+            p.append(box, c, make('small', '', label));
+            return p;
+          };
+          const face = (c) => c._app || { name: c._folder };
+          for (let i = 0; i < PAGES; i++)
+            list.append(
+              card(
+                i ? 'Halaman ' + (i + 1) : 'Utama',
+                cells.filter((c) => spot(c._pos).page === i).map(face),
+                true,
+                !i,
+                () => hidePage(i),
+              ),
+            );
+          [...new Set(apps.filter((a) => a.hp).map((a) => a.hp))].forEach((id) =>
+            list.append(card('Tersembunyi', apps.filter((a) => a.hp === id), false, false, () => showPage(id))),
+          );
+          bsheet('Edit Halaman', list, make('small', '', 'Hilangkan centang untuk menyembunyikan halaman.'));
+        }
+        function savePages() {
+          render();
+          if (!persist()) notify('Tidak bisa disimpan');
+          setTimeout(pageEditor, 50);
+        }
+        function hidePage(page) {
+          const id = Date.now(),
+            per = ROWS * COLS;
+          cellsNow().forEach((c) => {
+            const p = spot(c._pos).page;
+            members(c).forEach((a) => {
+              if (p === page) {
+                a.hp = id;
+                delete a.pos;
+              } else if (p > page) a.pos -= per;
+            });
+          });
+          savePages();
+        }
+        function showPage(id) {
+          const start = first() + (PAGES - 1) * ROWS * COLS,
+            slot = new Map();
+          apps
+            .filter((a) => a.hp === id)
+            .forEach((a) => {
+              const k = a.loc ? a.loc : a;
+              if (!slot.has(k)) slot.set(k, start + slot.size);
+              a.pos = slot.get(k);
+              delete a.hp;
+            });
+          savePages();
+        }
+
+        // ===== Tombol & menu mode edit =====
+        $('editBtn').append(ic('sliders'));
+        $('doneBtn').append(ic('check'));
+        const menu = make('div', '');
+        menu.id = 'editMenu';
+        menu.hidden = true;
+        [
+          ['plus', 'Tambah Widget', gallery],
+          ['sliders', 'Sesuaikan', customize],
+          ['image', 'Ganti Wallpaper', () => ($('wall').hidden = false)],
+          ['date', 'Edit Halaman', pageEditor],
+          ['search', 'Tambah Aplikasi', () => openForm(null)],
+        ].forEach(([i, t, fn]) => {
+          const b = make('button', '', t);
+          b.type = 'button';
+          b.prepend(ic(i));
+          b.onclick = () => {
+            menu.hidden = true;
+            fn();
+          };
+          menu.append(b);
+        });
+        phone.append(menu);
+        $('editBtn').onclick = () => (menu.hidden = !menu.hidden);
+        document.addEventListener(
+          'pointerdown',
+          (e) => {
+            if (!e.target.closest('#editMenu,#editBtn')) menu.hidden = true;
+          },
+          true,
+        );
+
+        // ===== Tombol minus =====
+        function confirm_(title, yes) {
+          const b = btn('Hapus', () => {
+              closeBs();
+              play('del');
+              yes();
+            }),
+            n = btn('Batal', closeBs);
+          b.style.cssText = 'padding:15px;color:#ff453a';
+          n.style.cssText = 'padding:15px';
+          bsheet(title, b, n);
+        }
+        let wasEditing = false;
+        document.addEventListener('pointerdown', () => (wasEditing = editing), true);
+        document.addEventListener(
+          'click',
+          (e) => {
+            if (!editing || !wasEditing || !e.isTrusted) return;
+            const el = e.target.closest('.app,.widget');
+            if (!el) return;
+            const r = (el.querySelector(':scope>.ico') || el).getBoundingClientRect(),
+              x = e.clientX - r.left,
+              y = e.clientY - r.top;
+            if (x < -14 || x > 18 || y < -14 || y > 18) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (el.dataset.w) {
+              const w = widgets.find((v) => v.id === el.dataset.w);
+              confirm_('Hapus widget ' + WT[w.type].n + '?', () => removeW(w.id));
+            } else if (el._folder) {
+              const name = el._folder;
+              if (apps.some((a) => a.loc === 'f:' + name && a.flock)) return openFolderForm(name);
+              confirm_('Bubarkan folder ' + name + '?', () => {
+                apps.forEach((a) => {
+                  if (a.loc === 'f:' + name) a.loc = '';
+                });
+                render();
+                persist();
+              });
+            } else if (el._app) {
+              const a = el._app;
+              if (a.lock) return openForm(a);
+              confirm_('Hapus ' + a.name + '?', () => {
+                apps.splice(apps.indexOf(a), 1);
+                render();
+                persist();
+              });
+            }
+          },
+          true,
+        );
+
+        // ===== Animasi membuka aplikasi =====
+        const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
+        document.addEventListener('click', (e) => {
+          const el = e.target.closest('a.app');
+          if (!el?._app || editing || e.defaultPrevented || still.matches || ios || $('launch')) return;
+          e.preventDefault();
+          const src = el.querySelector('.ico'),
+            r = src.getBoundingClientRect(),
+            p = phone.getBoundingClientRect(),
+            z = make('div', ''),
+            i = make('span', 'ico');
+          z.id = 'launch';
+          icon(i, el._app);
+          z.append(i);
+          z.style.background = el._app.bg || '#f2f2f7';
+          phone.append(z);
+          z.animate(
+            [
+              {
+                left: r.left - p.left + 'px',
+                top: r.top - p.top + 'px',
+                width: r.width + 'px',
+                height: r.height + 'px',
+                borderRadius: '14px',
+              },
+              { left: 0, top: 0, width: p.width + 'px', height: p.height + 'px', borderRadius: '44px' },
+            ],
+            { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' },
+          );
+          setTimeout(() => {
+            if (el.target === '_self') location.href = el.href;
+            else window.open(el.href, '_blank', 'noopener');
+            setTimeout(() => z.remove(), 600);
+          }, 340);
+        });
+        addEventListener('pageshow', () => $('launch')?.remove());
+
+        // ===== Tambahan di panel cepat & info =====
+        const draw1 = draw_;
+        draw_ = () => {
+          draw1();
+          if (panelMode === 'quick') {
+            const air = get_air();
+            const t = btn('Senter', torch, 'torch'),
+              a = btn(
+                'Pesawat',
+                () => {
+                  try {
+                    localStorage.setItem('layar-pesawat', air ? '0' : '1');
+                  } catch (e) {}
+                  network();
+                  draw_();
+                },
+                'plane',
+              ),
+              s = btn(
+                soundOn ? 'Suara: nyala' : 'Suara: mati',
+                () => {
+                  setSound(!soundOn);
+                  draw_();
+                },
+                'vol',
+              );
+            t.classList.toggle('on', !!torchAt);
+            a.classList.toggle('on', air);
+            const d = btn(
+              'Always-On',
+              () => {
+                closePanel();
+                bsheet('Always-On', ...aodControls());
+              },
+              'clock',
+            );
+            panel.querySelector('.iq')?.append(t, btn('Kamera', openCam, 'camera'), a, s, btn('Notifikasi', askNotif, 'bell'), d);
+            sizeIsland();
+          } else if (panelMode === 'info' && torchAt) {
+            const l = line('torch', 'Senter', make('span', 'torchT', clock(Date.now() - torchAt)), btn('Matikan', torchOff));
+            panel.children[1].after(l);
+            sizeIsland();
+          }
+        };
       })();
     </script>
   </body>
