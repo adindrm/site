@@ -2816,7 +2816,7 @@
       const isBr = (ic) => !!(ic && ic[0] == 'b' && BRM[ic.slice(2)]),
         tb = (a) => a.c,
         lfOf = (c) => c == 'var(--pr)' ? 'var(--lfp)' : (tcol(c) == '#fff' ? 'brightness(0) invert(1)' : 'brightness(0)');
-      const icoIn = (ic) => {
+      let icoIn = (ic) => {
         ic = ic || 'p:coins';
         if (ic[0] == 'b') {
           const b = BRM[ic.slice(2)];
@@ -5113,7 +5113,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
           ],
           (d) => S.bud.push({ id: uid(), c: d.c, l: +d.l }),
         );
-      const addDebt = () =>
+      let addDebt = () =>
         form(
           'Tambah Utang',
           [
@@ -7769,5 +7769,220 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
         );
       })();
     </script>
-  </body>
+  <style>
+.empty .sv{animation:none!important}.pz-ghost{border:2px dashed #8886}.pz-ghost>:not(.pz-t){opacity:.6}.pz-msg{margin:0 0 10px}.pz-add{width:100%}.pz-img{width:72px;height:72px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid #8886}.pz{margin-bottom:12px;overflow-wrap:anywhere}.pz .bar{margin:8px 0}
+.pz-h{display:flex;gap:12px}.pz-h>div{min-width:0}.pz-h img{width:72px;height:72px;object-fit:cover;border-radius:10px;flex:none}
+.pz-t,.pz-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.pz-t button,.pz-c button,.pz-n button{font:inherit;color:inherit;background:none;border:1px solid #8886;border-radius:8px;min-height:36px;padding:4px 10px}
+.pz-t .btn{background:var(--pr);color:#fff}.pz-p{margin-right:auto;font-weight:700}.p1{color:var(--ex)}.p3{opacity:.6}
+.pz-tab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.pz-tab button{font:inherit;color:inherit;background:none;border:1px solid #8886;border-radius:12px;padding:10px;min-width:0}.pz-tab b{display:block;overflow-wrap:anywhere}.pz-tab .on{border:2px solid var(--pr)}
+.pz-flow{margin:12px 0}.pz-n{display:flex;justify-content:space-between;gap:8px;align-items:center;border:2px solid #8886;border-radius:12px;padding:8px 10px}.pz-n.ok{border-color:var(--inc)}.pz-n+.pz-n{margin-top:18px;position:relative}.pz-n+.pz-n:before{content:"";position:absolute;left:24px;top:-20px;height:18px;border-left:2px solid #8886}
+.pz-prof{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}.pz-prof .av,.pz-prof .mt{margin:0 auto}.pz-prof .av{flex-basis:88px;height:88px;margin:0 35%}.pz-prof .mt{flex-basis:100%;text-align:center}
+.pz-form label{display:block;margin-bottom:12px}.pz-form input,.pz-form .bt{display:block;width:100%;box-sizing:border-box;margin-top:6px}
+.card,.row>*{min-width:0}.row{flex-wrap:wrap;gap:6px}#fm input:not([type=checkbox]),#fm select{max-width:100%;box-sizing:border-box}img{max-width:100%}
+</style>
+<script>
+(() => {
+const GEN=['belanja','garansi','loyalitas','dokumen'], PR={1:'Tinggi',2:'Sedang',3:'Rendah'};
+const NM={belanja:'Barang',garansi:'Barang',loyalitas:'Nama kartu',dokumen:'Nama dokumen'};
+T.dokumen='Dokumen'; G.dokumen={f:[['n','Nama']],i:'card',d:'Simpan dokumen dan masa berlakunya.'}; ADD.dokumen='addG';
+MENU.forEach(m=>{const a=m&&m[3];if(Array.isArray(a)){const i=a.findIndex(x=>x[0]=='loyalitas');if(i>=0)a.splice(i+1,0,['dokumen','card','Dokumen'])}});
+const meta=(k,x)=>GEN.includes(k)?x:((S.x=S.x||{})[x.id]=S.x[x.id]||{});
+const list=k=>GEN.includes(k)?(S.g[k]=S.g[k]||[]):S[k];
+const sorted=(k,l)=>[...l].sort((a,b)=>(meta(k,a).pr||2)-(meta(k,b).pr||2)||(meta(k,a).o||0)-(meta(k,b).o||0));
+const done=()=>{sv();go(cur,1)};
+window.pzMove=(k,id,d)=>{const x=list(k).find(y=>y.id==id),p=meta(k,x).pr||2,l=sorted(k,list(k)).filter(y=>(meta(k,y).pr||2)==p),i=l.indexOf(x),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];l.forEach((y,n)=>meta(k,y).o=n);done()};
+const tools=(k,x,n)=>`<div class="pz-t"><span class="pz-p p${meta(k,x).pr||2}">${PR[meta(k,x).pr||2]}</span>${n>1?`<button onclick="pzMove('${k}','${x.id}',-1)" aria-label="Naikkan">▲</button><button onclick="pzMove('${k}','${x.id}',1)" aria-label="Turunkan">▼</button>`:''}<button onclick="pzEdit('${k}','${x.id}')">Atur</button><button onclick="${GEN.includes(k)?'delG':'del'}('${k}','${x.id}')">Hapus</button></div>`;
+const bar=p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%;background:var(--inc)"></i></div>`;
+const masa=m=>{if(m.perm)return'<div class="mt">Permanen</div>';if(!m.to)return'';const e=new Date(m.to+'T23:59'),a=m.from?new Date(m.from):null,h=Math.ceil((e-Date.now())/864e5);return`<div class="mt">${m.from||'?'} s.d. ${m.to}: ${h>0?h+' hari lagi':'sudah berakhir'}</div>${a?bar((Date.now()-a)/(e-a)*100):''}`};
+const cards=(k,l,body,msg)=>l.length?sorted(k,l).map(x=>`<div class="card pz">${body(x,meta(k,x))}${tools(k,x,l.length)}</div>`).join(''):kosong(k,msg);
+const nol=()=>bar(0), KOSONG={
+debt:['addDebt()',()=>`<b>Nama orang</b><div>Sisa ${rp(0)} <span class="mt">dari ${rp(0)}</span></div>${nol()}<div class="mt">Riwayat angsuran tampil di sini</div>`],
+plan:['addPlan()',()=>`<b>Nama pembayaran</b><div>${rp(0)}</div><div class="mt">Jatuh tempo belum diisi</div>`],
+goal:['addGoal()',()=>`<b>Nama tujuan</b><div>${rp(0)} / ${rp(0)} (0%)</div>${nol()}<div class="pz-flow">${['Tahap 1','Tahap 2','Tercapai'].map(t=>`<div class="pz-n">${t}</div>`).join('')}</div>`],
+belanja:["addG('belanja')",()=>`<div class="pz-h"><i class="pz-img">${I('cart')}</i><div><b>Nama barang</b><div>${rp(0)}</div></div></div>`],
+garansi:["addG('garansi')",()=>`<b>Nama barang</b><div class="mt">Mulai dan berakhir belum diisi</div>${nol()}`],
+loyalitas:["addG('loyalitas')",()=>`<b>Nama kartu</b><div class="mt">No. belum diisi</div>${nol()}`],
+dokumen:["addG('dokumen')",()=>`<b>Nama dokumen</b><div class="mt">Nomor dan masa berlaku belum diisi</div>${nol()}`]};
+const kosong=(k,msg)=>`<div class="mt pz-msg">${msg}. Contoh tampilannya:</div><div class="card pz pz-ghost">${KOSONG[k][1]()}<div class="pz-t"><span class="pz-p">Prioritas</span></div></div><button class="btn pz-add" onclick="${KOSONG[k][0]}">+ Tambah</button>`;
+const ang=R.anggaran; R.anggaran=()=>S.bud.length?ang():`<div class="mt pz-msg">Belum ada anggaran. Contoh tampilannya:</div><div class="card pz pz-ghost"><b>Kategori</b><div>${rp(0)} / ${rp(0)}</div>${nol()}</div><button class="btn pz-add" onclick="addBud()">+ Tambah</button>`;
+const gen=k=>cards(k,list(k),(x,m)=>`<div class="pz-h">${x.img?`<img src="${x.img}" alt="">`:''}<div><b>${esc(x.n)}</b>${x.no?`<div class="mt">No. ${esc(x.no)}</div>`:''}${k=='belanja'&&x.v?`<div>${rp(+x.v)}</div>`:''}</div></div>${k=='belanja'?'':masa(x)}`,'Belum ada '+T[k]);
+const base=R.gen; R.gen=v=>GEN.includes(v)?gen(v):base(v); GEN.forEach(k=>R[k]=()=>gen(k));
+let tab='pm';
+window.pzTab=t=>{tab=t;go(cur,1)};
+R.utang=()=>`<div class="pz-tab">${[['pm','Saya meminjam'],['pj','Dipinjamkan']].map(([t,l])=>`<button class="${tab==t?'on':''}" onclick="pzTab('${t}')">${l}<b>${rp(S.debt.filter(d=>d.t==t&&!d.ok).reduce((s,d)=>s+d.a,0))}</b></button>`).join('')}</div>`+cards('debt',S.debt.filter(d=>d.t==tab),(d,m)=>{const paid=(m.pay||[]).reduce((s,p)=>s+p.a,0),tot=m.tot||d.a;return`<b>${esc(d.w)}</b><div>${d.ok?'Lunas':'Sisa '+rp(d.a)} <span class="mt">dari ${rp(tot)}</span></div>${bar(d.ok?100:paid/tot*100)}${(m.pay||[]).map(p=>`<div class="mt">${p.d}: ${rp(p.a)}</div>`).join('')}${masa(m)}${d.ok?'':`<button class="btn o" onclick="pzPay('${d.id}')">Bayar / angsur</button>`}`},'Belum ada catatan');
+R.rencana=()=>cards('plan',S.plan,(p,m)=>`<b>${esc(p.n)}</b><div style="color:var(${p.t=='in'?'--inc':'--ex'})">${p.t=='in'?'+':'−'} ${rp(p.a)}</div><div class="mt">Jatuh tempo ${p.d}</div>`,'Belum ada rencana');
+R.tujuan=()=>cards('goal',S.goal,(g,m)=>{const s=m.steps||[];return`<b>${esc(g.n)}</b><div>${rp(g.s)} / ${rp(g.t)} (${Math.round(g.s/g.t*100)||0}%)</div>${bar(g.s/g.t*100)}${masa(m)}<div class="pz-flow">${s.map((t,i)=>`<div class="pz-n ${t.ok?'ok':''}"><span onclick="pzStep('${g.id}',${i},'t')">${t.ok?'✓ ':''}${esc(t.n)}</span><span><button onclick="pzStep('${g.id}',${i},'u')" aria-label="Naikkan">▲</button><button onclick="pzStep('${g.id}',${i},'d')" aria-label="Hapus">✕</button></span></div>`).join('')}</div><button class="btn o" onclick="pzStep('${g.id}',0,'a')">+ Tahap</button> <button class="btn o" onclick="addGoal('${g.id}')">+ Tabungan</button>`},'Belum ada tujuan');
+const modal=(title,f,ok)=>{const fm=$('#fm');fm.innerHTML=`<h3>${title}</h3>`+f.map(([k,l,y,v])=>`<label>${l}</label>`+(y=='pr'?`<select name="${k}">${[1,2,3].map(n=>`<option value="${n}" ${n==(v||2)?'selected':''}>${PR[n]}</option>`).join('')}</select>`:`<input name="${k}" type="${y}" ${y=='checkbox'?(v?'checked':''):y=='file'?'accept="image/*"':`value="${esc(String(v??''))}"`} ${k=='n'?'required':''}>`)).join('')+`<div class="pz-t"><button type="button" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;fm.onsubmit=async e=>{e.preventDefault();const d=new FormData(fm);await ok(Object.fromEntries(d),d);cl();done()};$('#md').classList.add('on')};
+const shrink=async f=>{const b=await createImageBitmap(f),s=Math.min(1,240/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)};
+const fields=(k,m)=>[['pr','Prioritas','pr',m.pr],...(k=='belanja'?[['v','Nilai (Rp)','number',m.v],['file','Gambar','file']]:[['from','Mulai','date',m.from],['to','Sampai','date',m.to],['perm','Permanen','checkbox',m.perm]])];
+window.pzEdit=(k,id,isNew)=>{const x=isNew?{id:uid()}:list(k).find(y=>y.id==id),m=isNew?x:meta(k,x);
+modal(isNew?'Tambah '+T[k]:'Atur',[...(GEN.includes(k)?[['n',NM[k],'text',x.n],...(k=='dokumen'||k=='loyalitas'?[['no','Nomor','text',x.no]]:[])]:[]),...fields(k,m)],async d=>{const f=d.file;delete d.file;d.pr=+d.pr;if(k!='belanja')d.perm=!!d.perm;Object.assign(m,d);if(f&&f.size)m.img=await shrink(f);if(isNew)list(k).push(x)})};
+window.addG=k=>pzEdit(k,null,true);
+window.pzPay=id=>{const d=S.debt.find(y=>y.id==id),m=meta('debt',d);modal('Bayar '+esc(d.w),[['a','Jumlah (sisa '+rp(d.a)+')','number',''],['d','Tanggal','date',lokal(new Date()).slice(0,10)]],f=>{const a=Math.min(+f.a||0,d.a);if(a<=0)return;m.tot=m.tot||d.a;(m.pay=m.pay||[]).push({a,d:f.d});d.a-=a;d.ok=d.a<=0?1:0})};
+window.pzStep=(id,i,act)=>{const m=meta('goal',{id}),s=(m.steps=m.steps||[]);if(act=='a')return modal('Tahap baru',[['n','Nama tahap','text','']],f=>s.push({n:f.n}));if(act=='t')s[i].ok=!s[i].ok;if(act=='d')s.splice(i,1);if(act=='u'&&i)[s[i-1],s[i]]=[s[i],s[i-1]];done()};
+/* sugesti nominal dan teks */
+const chips=()=>{$('#fm').querySelectorAll('input[type=number]:not([data-pz])').forEach(i=>{i.dataset.pz=1;const c=document.createElement('div');c.className='pz-c';[2,5,10,20,25,50,100,200,500,1000].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n<1000?n+'k':'1jt';b.onclick=()=>{i.value=n*1000;i.dispatchEvent(new Event('input',{bubbles:true}))};c.append(b)});(i.closest('.amt')||i).after(c)});
+$('#fm').querySelectorAll('input[type=text]:not([list]),input:not([type]):not([list])').forEach(i=>{const all=[...S.rec.flatMap(r=>[r.n,r.c]),...S.debt.map(d=>d.w),...S.goal.map(g=>g.n),...S.plan.map(p=>p.n),...Object.values(S.g).flat().map(x=>x.n)],l=document.createElement('datalist');l.id='pz-'+(i.name||'x');[...new Set(all.filter(Boolean))].slice(0,40).forEach(v=>l.append(new Option(v)));i.setAttribute('list',l.id);i.after(l)})};
+new MutationObserver(chips).observe($('#fm'),{childList:true,subtree:true});
+/* profil: nama dari email hanya sekali, perubahan langsung disimpan */
+const sel=selaraskanProfil;
+selaraskanProfil=j=>{const keep=['p','b'].map(k=>W[k].pf&&W[k].pf.set?{...W[k].pf}:null);sel(j);['p','b'].forEach((k,i)=>keep[i]&&(W[k].pf=keep[i]));S=W[W.c];sv(1)};
+const sp=saveProf; saveProf=()=>{sp();S.pf.set=1;sv();sinkronkan()};
+const out=gsKeluar; gsKeluar=async()=>{if(gsAktif()){await sinkronkan();if(gsCfg().avKotor||gsCfg().sidik!==sidik())return alert('Perubahan belum tersimpan ke database. Coba lagi sebentar.')}out()};
+prof=()=>{const p=S.pf,f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v||'')}" ${a}></label>`;
+$('#pc').innerHTML=`<div class="pz-prof"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif" hidden onchange="setAv(this.files[0])"><button class="btn o" onclick="$('#pfile').click()">Ganti foto</button>${S.av?'<button class="btn o" onclick="delAv(this)">Hapus foto</button>':''}<div class="mt">Profil ${W.c=='b'?'bisnis':'pribadi'}</div></div><div class="pz-form">${f('pfn','Nama depan',p.fn,'maxlength="30"')}${f('pln','Nama belakang',p.ln,'maxlength="30"')}${f('pun','Username',p.un,'maxlength="24" autocapitalize="none"')}${f('pem','Email',p.em,'data-raw="1" inputmode="email" maxlength="100"')}<button class="bt pri" onclick="saveProf()">Simpan</button><button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus semua data</button></div>`;
+const v=$('#pv');v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')))};
+go(cur,1);
+})();
+</script>
+<script>
+/* semua SVG di folder icons/ (atau icon/) masuk kategori "Lainnya" */
+(() => {
+let extra = [];
+const nama = (u) => decodeURIComponent(u.split('/').pop()).replace(/\.svg$/i, '');
+const dasar = icoIn;
+icoIn = (ic) => ic && ic.startsWith('f:') ? `<img class="lg" src="${ic.slice(2).replace(/["'<>]/g, '')}" alt="" loading="lazy">` : dasar(ic);
+async function baca(dir) {
+  for (const src of ['daftar.php', 'daftar.json', '']) {
+    try {
+      const r = await fetch(dir + src, { cache: 'no-store' });
+      if (!r.ok) continue;
+      const t = await r.text();
+      let l;
+      try { l = JSON.parse(t); }
+      catch (e) { l = [...t.matchAll(/href="([^"?]+\.svg)"/gi)].map((m) => nama(m[1]) + '.svg'); }
+      if (Array.isArray(l) && l.length)
+        return l.filter((f) => /\.svg$/i.test(f) && !BRM[f.slice(0, -4)])
+          .map((f) => ({ n: f.slice(0, -4), u: dir + encodeURIComponent(f).replace(/'/g, '%27') }));
+    } catch (e) {}
+  }
+  return [];
+}
+const pasang = () => {
+  const f = $('#fm'), semua = f.querySelectorAll('.sc');
+  if (!extra.length || !semua.length || f.querySelector('.pz-lain')) return;
+  semua[semua.length - 1].insertAdjacentHTML('afterend',
+    `<div class="sc pz-lain"><h4>Lainnya</h4><div class="g">${extra.map((x) => `<button type="button" class="it" data-k="f:${x.u}" data-n="${esc(x.n.toLowerCase())} lainnya" onclick="pickIc(this)" aria-label="${esc(x.n)}"><span class="tl" style="background:#fff;color:#111">${icoIn('f:' + x.u)}</span><span class="cp">${esc(x.n)}</span></button>`).join('')}</div></div>`);
+};
+const picker = iconPicker;
+iconPicker = (inv) => { picker(inv); pasang(); };
+Promise.all(['icons/', 'icon/'].map(baca)).then((a) => { extra = a.flat(); pasang(); if (extra.length) go(cur, 1); });
+})();
+</script>
+<style>
+.chip[aria-label="Tambah kartu"],.dv .fcb{display:none!important}
+body.em .chip[aria-label="Tambah kartu"]{display:grid!important;animation:pzin .4s ease both,pzp 1.6s .4s ease-in-out infinite}
+body.em .dv .fcb{display:inline-block!important;animation:pzin .35s ease both}
+.dv{min-height:24px;-webkit-user-select:none;user-select:none}
+@keyframes pzin{from{opacity:0;transform:scale(.5)}}@keyframes pzp{50%{transform:scale(1.07)}}
+#pv.show .pc .av{animation:pzin .4s ease both!important}
+#pz-jam{position:absolute;left:50%;transform:translateX(-50%);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+.pz-s{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;overflow-wrap:anywhere}.pz-s input{width:22px;height:22px;flex:none}
+</style>
+<script>
+(() => {
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
+hide=LS('pz_hide')=='1';
+/* jam di tengah header beranda */
+const h=$('header'),jam=document.createElement('div');jam.id='pz-jam';if(getComputedStyle(h).position=='static')h.style.position='relative';h.append(jam);
+const tik=()=>{jam.textContent=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});jam.style.display=cur=='beranda'?'':'none'};
+/* tahan lama untuk masuk mode edit */
+let t;const batal=()=>clearTimeout(t);
+document.addEventListener('pointerdown',e=>{if(cur=='beranda'&&e.target.closest('.dv,.acc'))t=setTimeout(()=>setEM(1),600)});
+['pointerup','pointercancel','pointermove'].forEach(n=>document.addEventListener(n,e=>{if(n!='pointermove'||Math.abs(e.movementX)+Math.abs(e.movementY)>6)batal()}));
+/* kurs otomatis */
+window.pzKurs=async manual=>{try{const j=await(await fetch('https://open.er-api.com/v6/latest/IDR')).json();if(j.result!='success')throw 0;Object.keys(S.fx).forEach(c=>{if(j.rates[c])S.fx[c]=Math.round(100/j.rates[c])/100});LS('pz_kurs_t',new Date().toLocaleString('id-ID'));sv();if(cur=='kurs')go(cur,1)}catch(e){if(manual)alert('Kurs gagal diambil. Periksa koneksi internet.')}};
+window.pzAuto=on=>{LS('pz_auto',on?'1':'0');if(on)pzKurs(1)};
+const kurs=R.kurs;R.kurs=()=>`<div class="card"><label class="pz-s">Sinkron otomatis<input type="checkbox" ${LS('pz_auto')=='1'?'checked':''} onchange="pzAuto(this.checked)"></label><button class="btn o" onclick="pzKurs(1)">Sinkron sekarang</button><div class="mt">Terakhir: ${LS('pz_kurs_t')||'belum pernah'}. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></div></div>`+kurs();
+const auto=()=>LS('pz_auto')=='1'&&pzKurs();setInterval(auto,36e5);auto();
+/* sembunyikan jumlah rinci */
+window.pzHide=(id,on)=>{if(id=='*'){hide=on;LS('pz_hide',on?'1':'0')}else{(S.hid[id]=S.hid[id]||{}).v=on;sv()}go(cur,1)};
+const sw=(id,l,on)=>`<label class="pz-s">${l}<input type="checkbox" ${on?'checked':''} onchange="pzHide('${id}',this.checked)"></label>`;
+/* izin */
+window.pzIzin=async k=>{try{if(k=='n'){if(await Notification.requestPermission()=='granted'){const r=await navigator.serviceWorker.getRegistration();r?r.showNotification('PAIIDY',{body:'Notifikasi aktif'}):new Notification('PAIIDY',{body:'Notifikasi aktif'})}else alert('Notifikasi belum diizinkan.')}else if(k=='l')navigator.geolocation.getCurrentPosition(()=>alert('Lokasi diizinkan.'),()=>alert('Lokasi belum diizinkan.'));else alert(await navigator.storage.persist()?'Data akan disimpan permanen.':'Browser belum mengizinkan penyimpanan permanen.')}catch(e){alert('Fitur ini tidak didukung di perangkat ini.')}};
+const set=R.pengaturan;R.pengaturan=()=>set()+`<div class="card"><h3>Sembunyikan jumlah</h3>${sw('*','Semua jumlah',hide)}${sw('tot','Total saldo',hv('tot'))}${S.acc.map(a=>sw(a.id,esc(a.n),hv(a.id))).join('')}${S.cards.map(c=>sw(c.id,esc(T[c.k]),hv(c.id))).join('')}</div><div class="card"><h3>Izin aplikasi</h3>${[['n','Notifikasi'],['l','Lokasi'],['s','Penyimpanan permanen']].map(([k,l])=>`<div class="pz-s">${l}<button class="btn o" onclick="pzIzin('${k}')">Izinkan</button></div>`).join('')}<div class="mt">Jam memakai waktu perangkat, tanpa izin.</div></div>`;
+const g=go;go=(v,k)=>{g(v,k);tik()};
+setInterval(tik,1000);go(cur,1);
+})();
+</script>
+<style>
+#pz-load{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0006;opacity:0;visibility:hidden;transition:.2s}
+#pz-load.on{opacity:1;visibility:visible}
+#pz-load i{width:48px;height:48px;border-radius:50%;border:5px solid #fff5;border-top-color:#fff;animation:pzspin .8s linear infinite}
+@keyframes pzspin{to{transform:rotate(360deg)}}
+#fm .pz-add{display:block;margin-top:10px}
+#mn>*{animation:pzup .32s cubic-bezier(.2,.8,.2,1) both}#mn>:nth-child(2){animation-delay:.04s}#mn>:nth-child(3){animation-delay:.08s}#mn>:nth-child(n+4){animation-delay:.12s}
+@keyframes pzup{from{opacity:0;translate:0 10px}}
+button{transition:scale .12s}button:active{scale:.95}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}#pz-load i{animation:pzspin 1.5s linear infinite!important}}
+</style>
+<script>
+(() => {
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+/* suara */
+let ac;
+const bunyi=(...nada)=>{if(get('pz_snd')=='0')return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();nada.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.07;o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.1)})}catch(e){}};
+document.addEventListener('click',e=>{if(e.target.closest('button,.nv,.row[onclick],.ac,.fc,input[type=checkbox]'))bunyi(520)},true);
+/* overlay loading */
+const ov=document.createElement('div');ov.id='pz-load';ov.setAttribute('role','status');ov.setAttribute('aria-label','Memuat');ov.innerHTML='<i></i>';document.body.append(ov);
+let n=0;
+const muat=async p=>{n++;ov.classList.add('on');try{return await p}finally{if(!--n)ov.classList.remove('on')}};
+const jeda=ms=>new Promise(r=>setTimeout(r,ms));
+const post=gsPost;gsPost=o=>muat(post(o));
+const kirim=gsKirim;gsKirim=(a,d)=>['cek','load','save','ambilav','simpanav','logout'].includes(a)?kirim(a,d):muat(kirim(a,d));
+const sink=sinkronkan;sinkronkan=m=>m?muat(sink(m)):sink(m);
+const kurs=pzKurs;pzKurs=m=>m?muat(kurs(m)):kurs(m);
+const tanya=ask;ask=(msg,fn,lb,dg)=>tanya(msg,lb=='Simpan'?()=>{muat(jeda(450)).then(()=>bunyi(660,880));return fn()}:fn,lb,dg);
+const prof0=saveProf;saveProf=()=>{prof0();muat((async()=>{do await jeda(400);while(sk.jalan)})())};
+/* cadangan: lokal atau email */
+const lokalExp=exp;
+window.pzLokal=()=>{cl();lokalExp();bunyi(660,880)};
+window.pzEmail=async()=>{cl();try{if(!gsAktif())throw Error('Masuk dulu lewat tombol avatar.');sv();const j=await gsKirim('kirimcadangan',W);bunyi(660,880);alert('Cadangan dikirim ke '+j.email)}catch(e){alert('Gagal: '+e.message)}};
+exp=()=>{const fm=$('#fm');fm.onsubmit=e=>e.preventDefault();fm.innerHTML='<h3>Cadangkan data</h3><button type="button" class="btn pz-add" onclick="pzEmail()">Kirim ke email saya</button><button type="button" class="btn o pz-add" onclick="pzLokal()">Simpan di perangkat</button><button type="button" class="btn o pz-add" onclick="cl()">Batal</button>';$('#md').classList.add('on')};
+window.pzSuara=on=>{set('pz_snd',on?'1':'0');if(on)bunyi(660,880)};
+const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><label class="pz-s">Efek suara<input type="checkbox" ${get('pz_snd')=='0'?'':'checked'} onchange="pzSuara(this.checked)"></label></div>`;
+go(cur,1);
+})();
+</script>
+<style>
+#pz-pin{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg)}#pz-pin input{font-size:22px;text-align:center;max-width:200px}
+</style>
+<script>
+(() => {
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const tgl=()=>lokal(new Date()).slice(0,10);
+const dlg=(judul,tipe='password')=>new Promise(res=>{const fm=$('#fm');fm.innerHTML=`<h3>${judul}</h3><input name="v" type="${tipe}" autocomplete="off"><button class="btn pz-add">Lanjut</button><button type="button" class="btn o pz-add" id="pz-x">Batal</button>`;const end=v=>{cl();res(v)};fm.onsubmit=e=>{e.preventDefault();end(fm.elements.v.value)};fm.querySelector('#pz-x').onclick=()=>end(null);$('#md').classList.add('on')});
+/* utang sebagai transaksi */
+const catat=(acc,masuk,a,n,d)=>{const x=S.acc.find(z=>z.id==acc);if(!x)return;x.b+=masuk?a:-a;S.rec.unshift({id:'dbt'+uid(),t:masuk?'in':'ex',a,acc,c:'Utang & Piutang',d,n,s:''});S.rec.sort((p,q)=>q.d.localeCompare(p.d))};
+const akunF=()=>({k:'acc',l:'Catat ke akun',o:[...S.acc.map(a=>[a.id,esc(a.n)]),['','Jangan catat sebagai transaksi']]});
+addDebt=()=>form('Tambah Utang',[{k:'w',l:'Nama orang'},{k:'a',l:'Jumlah (Rp)',y:'number'},{k:'t',l:'Jenis',o:[['pm','Saya meminjam'],['pj','Saya pinjamkan']]},akunF()],d=>{const a=+d.a;if(!(a>0))return;S.debt.push({id:uid(),w:d.w,a,t:d.t,ok:0});catat(d.acc,d.t=='pm',a,(d.t=='pm'?'Pinjam dari ':'Pinjamkan ke ')+d.w,tgl())});
+window.pzPay=id=>{const x=S.debt.find(y=>y.id==id);form('Bayar '+esc(x.w),[{k:'a',l:'Jumlah (sisa '+rp(x.a)+')',y:'number'},{k:'d',l:'Tanggal',y:'date',v:tgl()},akunF()],f=>{const a=Math.min(+f.a||0,x.a);if(!(a>0))return;const m=((S.x=S.x||{})[id]=S.x[id]||{});m.tot=m.tot||x.a;(m.pay=m.pay||[]).push({a,d:f.d||tgl()});x.a-=a;x.ok=x.a<=0?1:0;catat(f.acc,x.t=='pj',a,(x.t=='pj'?'Terima angsuran ':'Angsuran ke ')+x.w,f.d||tgl())})};
+/* visibilitas halaman utang */
+const vis=()=>({lunas:1,riwayat:1,jumlah:1,transaksi:1,...JSON.parse(get('pz_vis')||'{}')});
+window.pzVis=(k,on)=>{set('pz_vis',JSON.stringify({...vis(),[k]:on?1:0}));go(cur,1)};
+window.pzAtur=()=>{const v=vis(),fm=$('#fm');fm.onsubmit=e=>e.preventDefault();fm.innerHTML='<h3>Penyesuaian</h3>'+[['lunas','Utang lunas'],['riwayat','Riwayat angsuran'],['jumlah','Jumlah uang'],['transaksi','Angsuran di halaman Transaksi']].map(([k,l])=>`<label class="pz-s">${l}<input type="checkbox" ${v[k]?'checked':''} onchange="pzVis('${k}',this.checked)"></label>`).join('')+'<button type="button" class="btn pz-add" onclick="cl()">Selesai</button>';$('#md').classList.add('on')};
+const ut=R.utang;R.utang=()=>{const h=hide;if(!vis().jumlah)hide=true;try{return ut()}finally{hide=h}};
+const cat=R.catatan;R.catatan=()=>{const all=S.rec;if(!vis().transaksi)S.rec=all.filter(r=>!String(r.id).startsWith('dbt'));try{return cat()}finally{S.rec=all}};
+const g=go;go=(v,k)=>{g(v,k);if(v!='utang')return;const s=vis();$('#ha').lastElementChild.insertAdjacentHTML('beforebegin',`<button class="ic" onclick="pzAtur()" aria-label="Penyesuaian">${I('set')}</button>`);document.querySelectorAll('#mn .card.pz:not(.pz-ghost)').forEach(c=>{if(!s.lunas&&!c.querySelector('.btn.o'))c.remove();else if(!s.riwayat)c.querySelectorAll(':scope>.mt').forEach(m=>/^\d{4}-/.test(m.textContent)&&m.remove())})};
+/* pengingat jatuh tempo */
+const tempo=()=>[W.p,W.b].flatMap(w=>{const x=w.x||{},gg=w.g||{};return[...w.debt.filter(d=>!d.ok).map(d=>['Utang '+d.w,(x[d.id]||{}).to,(x[d.id]||{}).perm]),...w.plan.map(p=>[p.n,p.d]),...['garansi','loyalitas','dokumen'].flatMap(k=>(gg[k]||[]).map(i=>[i.n,i.to,i.perm]))]}).map(([n,d,p])=>({n,d,h:Math.ceil((new Date(d+'T23:59')-Date.now())/864e5)-1,p})).filter(i=>!i.p&&i.d&&i.h<=7&&i.h>=-30);
+const ingat=async()=>{const l=tempo();if(!l.length||get('pz_ingat')==tgl()||$('#md').classList.contains('on'))return;set('pz_ingat',tgl());const teks=l.map(i=>i.n+': '+(i.h<0?'lewat '+-i.h+' hari':i.h==0?'hari ini':i.h+' hari lagi'));if(window.Notification&&Notification.permission=='granted'){const r=await navigator.serviceWorker?.getRegistration();r?.showNotification('PAIIDY: jatuh tempo',{body:teks.join('\n')})}const fm=$('#fm');fm.onsubmit=e=>e.preventDefault();fm.innerHTML='<h3>Segera jatuh tempo</h3>'+teks.map(t=>`<div class="pz-s">${esc(t)}</div>`).join('')+'<button type="button" class="btn pz-add" onclick="cl()">Mengerti</button>';$('#md').classList.add('on')};
+/* cadangan berkata sandi (AES-GCM) */
+const b64=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),te=new TextEncoder();
+const kunci=async(pw,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const bungkus=async()=>{const pw=await dlg('Sandi cadangan (kosongkan jika tanpa sandi)');if(pw===null)return null;sv();if(!pw)return W;const s=crypto.getRandomValues(new Uint8Array(16)),i=crypto.getRandomValues(new Uint8Array(12));return{p:1,b:1,pzEnc:1,s:b64(s),i:b64(i),d:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv:i},await kunci(pw,s),te.encode(JSON.stringify(W))))}};
+window.pzLokal=async()=>{const o=await bungkus();if(!o)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='paiidy-'+tgl()+'.json';a.click()};
+window.pzEmail=async()=>{try{if(!gsAktif())throw Error('Masuk dulu lewat tombol avatar.');const o=await bungkus();if(!o)return;const j=await gsKirim('kirimcadangan',o);alert('Cadangan dikirim ke '+j.email)}catch(e){alert('Gagal: '+e.message)}};
+imp=async f=>{if(!f)return;try{let o=JSON.parse(await f.text());if(o.pzEnc){const pw=await dlg('Masukkan sandi cadangan');if(pw===null)return;o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.i)},await kunci(pw,un(o.s)),un(o.d))))}pulihkan(o);alert('Data berhasil diimpor')}catch(e){alert('Berkas atau sandi salah. Data lama tidak diubah.')}};
+/* kunci PIN */
+const hs=async p=>b64(await crypto.subtle.digest('SHA-256',te.encode('pz'+p)));
+const kunciLayar=()=>{if(!get('pz_pin')||document.getElementById('pz-pin'))return;const d=document.createElement('div');d.id='pz-pin';d.innerHTML='<b>Masukkan PIN</b><input type="password" inputmode="numeric" maxlength="6" aria-label="PIN"><button class="btn">Buka</button><button class="btn o">Lupa PIN</button>';const[i,ok,lupa]=[...d.children].slice(1);ok.onclick=async()=>{if(await hs(i.value)==get('pz_pin'))d.remove();else{i.value='';i.placeholder='PIN salah'}};i.onkeydown=e=>e.key=='Enter'&&ok.click();lupa.onclick=()=>{if(confirm('Hapus data di perangkat ini dan PIN? Data yang belum tersinkron akan hilang.')){['mm','mm_s','mm_base','pz_pin'].forEach(k=>set(k,null));location.reload()}};document.body.append(d)};
+window.pzPin=async()=>{if(get('pz_pin')){const p=await dlg('PIN saat ini');if(p!==null)await hs(p)==get('pz_pin')?set('pz_pin',null):alert('PIN salah')}else{const p=await dlg('PIN baru (4 sampai 6 angka)');if(p===null)return;if(!/^\d{4,6}$/.test(p))return alert('PIN harus 4 sampai 6 angka');set('pz_pin',await hs(p))}go(cur,1)};
+const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><div class="pz-s">Kunci PIN<button class="btn o" onclick="pzPin()">${get('pz_pin')?'Matikan':'Aktifkan'}</button></div></div>`;
+let pergi=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)pergi=Date.now();else{if(pergi&&Date.now()-pergi>6e4)kunciLayar();ingat()}});
+kunciLayar();setTimeout(ingat,5000);go(cur,1);
+})();
+</script>
+</body>
 </html>
