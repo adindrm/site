@@ -3391,6 +3391,7 @@
       };
       function gsPasang(j, senyap) {
         sedotAv(j.data);
+        if (j.data) j.data.c = W.c;
         if (j.data) pulihkan(j.data, senyap);
         gsVersi(j.versi);
         selaraskanProfil(j);
@@ -3437,6 +3438,8 @@
                 sessionStorage.removeItem('mm_s');
               } catch (e) {}
               gsSet({ owner: '', ver: {}, sidik: null, tok: '', em: '', pulih: '', avv: undefined, avKotor: 0 });
+              sessionStorage.removeItem('pz_hal');
+              window.pzHapusRiwayat && pzHapusRiwayat();
               location.reload();
             }, 300);
           },
@@ -3455,7 +3458,7 @@
       const basisSet = (d) => {
         try {
           localStorage.setItem('mm_base', JSON.stringify(d));
-        } catch (e) {}
+        } catch (e) { try { localStorage.removeItem('mm_base'); } catch (x) {} }
       };
       const kosong = (v) =>
         v === undefined || v === null || v === '' || v === false || v === 0 || (typeof v == 'object' && !Object.keys(v).length);
@@ -3577,6 +3580,7 @@
         statusSink();
         let digabung = 0;
         try {
+          await ambilDulu();
           if (manual || gsCfg().sidik !== sidik()) {
             for (let n = 0; n < 4; n++) {
               sv(1);
@@ -3589,7 +3593,10 @@
                 sedotAv(j.data);
                 gb.n = 0;
                 digabung = 1;
-                const gab = gabung(basisAmbil(), kirim, j.data);
+                const kini = klon(W);
+                delete kini.p.av;
+                delete kini.b.av;
+                const gab = gabung(basisAmbil(), kini, j.data);
                 gab.p.av = W.p.av;
                 gab.b.av = W.b.av;
                 tahan = 1;
@@ -3634,9 +3641,20 @@
           }
         }
       }
+      async function ambilDulu() {
+        if (!gsCfg().ambil) return;
+        const d = await gsKirim('load');
+        if (d.data) {
+          tahan = 1;
+          try { gsPasang(d, 1); } finally { tahan = 0; }
+          basisSet(d.data);
+        }
+        gsSet({ ambil: 0, sidik: d.data ? sidik() : null });
+      }
       async function cekJauh() {
         if (!gsAktif() || sk.jalan || sk.mati || tahan) return;
         try {
+          if (gsCfg().ambil) return sinkronkan();
           const c = gsCfg(),
             j = await gsKirim('cek');
           if (c.avv === undefined) {
@@ -4051,7 +4069,7 @@
         return (
           `<div class="card"><h3>Akun &amp; Database</h3>` +
           (c.owner && gsSandi
-            ? `<p class="mt">Masuk sebagai <b>@${esc(c.owner)}</b><br>Email login: ${esc(c.em || '-')}</p><p class="mt" id="gsst" style="margin:4px 0 10px">Sinkron otomatis aktif</p><label>Email pemulihan (opsional)</label><input id="gpm" data-raw="1" inputmode="email" autocapitalize="none" placeholder="email cadangan" value="${esc(c.pulih || '')}"><button class="btn o" style="margin:8px 0 12px" onclick="gsSimpanPulih(this)">Verifikasi &amp; Simpan Email Pemulihan</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="gsCadang()">Simpan ke Database</button> <button class="btn o" onclick="gsPulih()">Ambil dari Database</button> <button class="btn o" onclick="gsKeluar()">Keluar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn o" onclick="gsGantiEmail()">Ganti Email</button> <button class="btn o" onclick="gsGantiSandi()">Ganti Sandi</button> <button class="btn o" style="color:var(--ex)" onclick="gsHapusAkun()">Hapus Akun</button></div>`
+            ? `<p class="mt">Masuk sebagai <b>@${esc(c.owner)}</b></p><p class="mt" id="gsst" style="margin:4px 0 10px">Sinkron otomatis aktif</p><label>Email pemulihan (opsional)</label><input id="gpm" data-raw="1" inputmode="email" autocapitalize="none" placeholder="email cadangan" value="${esc(c.pulih || '')}"><button class="btn o" style="margin:8px 0 12px" onclick="gsSimpanPulih(this)">Verifikasi &amp; Simpan Email Pemulihan</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="gsCadang()">Simpan ke Database</button> <button class="btn o" onclick="gsPulih()">Ambil dari Database</button> <button class="btn o" onclick="gsKeluar()">Keluar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn o" onclick="gsGantiSandi()">Ganti Sandi</button></div>`
             : `<button class="btn" onclick="gsLayar()">Masuk</button>`) +
           `</div>`
         );
@@ -4072,11 +4090,21 @@
         return x;
       };
       try {
-        if (gsCfg().owner && !localStorage.getItem('mm')) {
-          gsSet({ owner: '', ver: {}, sidik: null, tok: '', em: '', pulih: '' });
-          localStorage.removeItem('mm_base');
-          localStorage.removeItem('mm_s');
+        const r = localStorage.getItem('mm');
+        let utuh = 0;
+        try { const x = JSON.parse(r); utuh = !!(x && (x.p || x.acc)); } catch (e) {}
+        if (localStorage.getItem('mm_hapus')) {
+          localStorage.removeItem('mm_hapus');
+          indexedDB.deleteDatabase('pz_riwayat');
+          ['mm_base', 'mm_s'].forEach((k) => localStorage.removeItem(k));
+          gsSet({ owner: '', ver: {}, sidik: null, tok: '', em: '', pulih: '', ambil: 0 });
           gsSandi = '';
+        } else if (!utuh) {
+          if (r) localStorage.setItem('mm_rusak', r);
+          if (gsCfg().owner) {
+            localStorage.removeItem('mm_base');
+            gsSet({ ver: {}, sidik: null, ambil: 1 });
+          }
         }
       } catch (e) {}
       try {
@@ -4157,6 +4185,8 @@
           tandai();
           if (!senyap && !tahan) jadwalSinkron();
         } catch (e) {
+          try { localStorage.removeItem('mm_base'); } catch (x) {}
+          gsSet({ ver: {} });
           if (!gagalSimpan) {
             gagalSimpan = 1;
             alert('Data GAGAL disimpan. Penyimpanan penuh atau diblokir. Segera ekspor data Anda.');
@@ -4567,7 +4597,7 @@
       function prof() {
         const p = S.pf;
         $('#pc').innerHTML =
-          `<div class="top"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif,.avif,.webp,.svg,.bmp,.gif,.tif,.tiff,.ico,.jfif,.jpe" hidden onchange="setAv(this.files[0])"><div class="f"><label>Nama Depan</label><input id="pfn" value="${esc(p.fn)}" maxlength="30"><label>Nama Belakang</label><input id="pln" value="${esc(p.ln)}" maxlength="30"></div></div><label>Username</label><input id="pun" value="${esc(p.un)}" maxlength="24" autocapitalize="none" autocomplete="off"><label>Email</label><input id="pem" data-raw="1" inputmode="email" autocapitalize="none" autocomplete="off" maxlength="100" value="${esc(p.em || '')}"><button class="bt pri" onclick="saveProf()">Simpan</button>${S.av ? '<button class="bt gr" onclick="delAv(this)">Hapus Foto</button>' : ''}<button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus Semua Data</button>`;
+          `<div class="top"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif,.avif,.webp,.svg,.bmp,.gif,.tif,.tiff,.ico,.jfif,.jpe" hidden onchange="setAv(this.files[0])"><div class="f"><label>Nama Depan</label><input id="pfn" value="${esc(p.fn)}" maxlength="30"><label>Nama Belakang</label><input id="pln" value="${esc(p.ln)}" maxlength="30"></div></div><label>Username</label><input id="pun" value="${esc(p.un)}" maxlength="24" autocapitalize="none" autocomplete="off"><label>Email</label><input id="pem" data-raw="1" inputmode="email" autocapitalize="none" autocomplete="off" maxlength="100" value="${esc(p.em || '')}"><button class="bt pri" onclick="saveProf()">Simpan</button>${S.av ? '<button class="bt gr" onclick="delAv(this)">Hapus Foto</button>' : ''}<button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.setItem('mm_hapus','1');localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus Semua Data</button>`;
         const v = $('#pv');
         v.classList.add('on');
         requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('show')));
@@ -4619,6 +4649,7 @@
           S = W[c];
           shared(S);
           applyWs();
+          hist = [];
           sv();
         }
         closeProf();
@@ -5091,7 +5122,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
             [
               'Hapus Semua Data',
               'Atur ulang aplikasi',
-              "ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)",
+              "ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.setItem('mm_hapus','1');localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)",
             ],
             ['Tentang PAIIDY', 'Versi 1.0', "alert('PAIIDY 1.0 - aplikasi keuangan pribadi')"],
           ]
@@ -5209,11 +5240,14 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
               paint();
             }),
         );
+        fm.firstElementChild.pzAmbil = () => ({ t, c, sf });
+        fm.firstElementChild.pzPasang = (x) => { ({ t, c, sf } = x); paint(); };
         q('#rcC').onclick = (e) => {
           if (!e.target.closest('button')) return;
           catPick(t, c, (n) => {
             if (n) c = n;
             paint();
+            fm.dispatchEvent(new Event('change'));
           });
         };
         q('#rcSf').onclick = (e) => {
@@ -8120,8 +8154,8 @@ const sel=selaraskanProfil;
 selaraskanProfil=j=>{const keep=['p','b'].map(k=>W[k].pf&&W[k].pf.set?{...W[k].pf}:null);sel(j);['p','b'].forEach((k,i)=>keep[i]&&(W[k].pf=keep[i]));S=W[W.c];sv(1)};
 const sp=saveProf; saveProf=()=>{sp();S.pf.set=1;sv();sinkronkan()};
 const out=gsKeluar; gsKeluar=async()=>{if(gsAktif()){await sinkronkan();if(gsCfg().avKotor||gsCfg().sidik!==sidik())return alert('Perubahan belum tersimpan ke database. Coba lagi sebentar.')}out()};
-prof=()=>{const p=S.pf,f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v||'')}" ${a}></label>`;
-$('#pc').innerHTML=`<div class="pz-prof"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif" hidden onchange="setAv(this.files[0])"><button class="btn o" onclick="$('#pfile').click()">Ganti foto</button>${S.av?'<button class="btn o" onclick="delAv(this)">Hapus foto</button>':''}<div class="mt">Profil ${W.c=='b'?'bisnis':'pribadi'}</div></div><div class="pz-form">${f('pfn','Nama depan',p.fn,'maxlength="30"')}${f('pln','Nama belakang',p.ln,'maxlength="30"')}${f('pun','Username',p.un,'maxlength="24" autocapitalize="none"')}${f('pem','Email',p.em,'data-raw="1" inputmode="email" maxlength="100"')}<button class="bt pri" onclick="saveProf()">Simpan</button><button class="bt dg" onclick="ask('Hapus semua data? Tindakan ini tidak dapat dibatalkan.',()=>{localStorage.removeItem('mm');location.reload()},'Hapus Semua',1)">Hapus semua data</button></div>`;
+prof=()=>{const p=S.pf,c=gsCfg(),on=c.owner&&gsSandi,f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v||'')}" ${a}></label>`;
+$('#pc').innerHTML=`<div class="pz-prof"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif" hidden onchange="setAv(this.files[0])"><button class="btn o" onclick="$('#pfile').click()">Ganti foto</button>${S.av?'<button class="btn o" onclick="delAv(this)">Hapus foto</button>':''}<div class="mt">Profil ${W.c=='b'?'bisnis':'pribadi'}</div></div><div class="pz-form">${f('pfn','Nama depan',p.fn,'maxlength="30"')}${f('pln','Nama belakang',p.ln,'maxlength="30"')}${f('pun','Username',p.un,'maxlength="24" autocapitalize="none"')}${on?f('pem','Email login',c.em,'data-raw="1" readonly')+'<button type="button" class="btn o" onclick="gsGantiEmail()">Ganti Email</button>':f('pem','Email',p.em,'data-raw="1" inputmode="email" maxlength="100"')}<button class="bt pri" onclick="saveProf()">Simpan</button></div>`;
 const v=$('#pv');v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')))};
 go(cur,1);
 })();
@@ -8275,6 +8309,65 @@ const milik=S.rec.filter(r=>{const i=String(r.id);return i.startsWith('dbt'+id+'
 window.pzBuang=juga=>{if(juga){milik.forEach(r=>{const a=S.acc.find(z=>z.id==r.acc);if(a)a.b+=r.t=='in'?-r.a:r.a});S.rec=S.rec.filter(r=>!milik.includes(r))}if(S.x)delete S.x[id];cl();S.debt=S.debt.filter(y=>y.id!=id);sv();go(cur,1)};
 const fm=$('#fm');fm.onsubmit=e=>e.preventDefault();fm.innerHTML=`<h3>Hapus catatan ${esc(x.w)}?</h3>`+(milik.length?`<div class="mt">${milik.length} transaksi terkait. Jika ikut dihapus, saldo akun dikembalikan.</div><button type="button" class="btn pz-add" onclick="pzBuang(true)">Hapus beserta transaksinya</button>`:'')+'<button type="button" class="btn o pz-add" onclick="pzBuang(false)">Hapus utang saja</button><button type="button" class="btn o pz-add" onclick="cl()">Batal</button>';$('#md').classList.add('on')};
 go(cur,1);
+})();
+
+/* hapus akun di Pengaturan */
+(() => {
+const atur=R.pengaturan;
+R.pengaturan=()=>atur()+(gsCfg().owner&&gsSandi?`<div class="card"><h3>Hapus akun</h3><p class="mt">Akun dan data di database dihapus permanen.</p><button class="btn o" style="color:var(--ex)" onclick="gsHapusAkun()">Hapus Akun</button></div>`:'');
+})();
+/* dua tab / PWA + browser: pakai data terbaru agar tab lama tidak menimpa */
+addEventListener('storage',e=>{if(e.key!='mm'||keluar)return;if(!e.newValue)return location.reload();
+try{const n=bersih(JSON.parse(e.newValue));if(!n.p||!n.b)return;n.c=W.c;W=n;S=W[W.c];shared(S);applyWs();go(cur,1)}catch(x){}});
+/* isian form tetap ada bila tertutup tanpa disimpan */
+(() => {
+const fm=$('#fm'),K='pz_draf';let kunci=null,kirim=null,pertama=null;
+const baca=()=>{try{return JSON.parse(sessionStorage.getItem(K))||{}}catch(e){return{}}};
+const taruh=(k,v)=>{const o=baca();v?o[k]=v:delete o[k];try{sessionStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+const isian=()=>[...fm.elements].filter(e=>e.name&&!['button','submit','file','password'].includes(e.type));
+const ambil=()=>({v:isian().map(e=>e.type=='checkbox'?e.checked:e.value),x:pertama&&pertama.pzAmbil&&pertama.pzAmbil()});
+const pasang=d=>{if(d.x&&pertama.pzPasang)pertama.pzPasang(d.x);isian().forEach((e,i)=>{if(d.v[i]===undefined)return;e.type=='checkbox'?e.checked=d.v[i]:e.value=d.v[i];e.dispatchEvent(new Event('input',{bubbles:true}))})};
+new MutationObserver(()=>{if(fm.firstElementChild===pertama)return;pertama=fm.firstElementChild;kunci=kirim=null;
+if(!pertama||fm.querySelector('[type=password]')||!isian().some(e=>['text','number','date','textarea','hidden'].includes(e.type)))return;
+const awal=ambil(),k=W.c+'|'+pertama.textContent+'|'+JSON.stringify(awal.v),d=baca()[k];
+if(d&&JSON.stringify(d)!=JSON.stringify(awal)){pasang(d);const b=document.createElement('button');b.type='button';b.textContent='Isian dipulihkan · Kosongkan';
+b.style.cssText='display:block;border:0;background:none;padding:6px 0;color:var(--pr);font-size:12px;cursor:pointer';
+b.onclick=ev=>{ev.stopPropagation();pasang(awal);taruh(k);b.remove()};pertama.append(b)}
+kunci=k}).observe(fm,{childList:true});
+const rekam=()=>{kirim=null;if(kunci)taruh(kunci,ambil())};
+['input','change'].forEach(n=>fm.addEventListener(n,rekam));
+fm.addEventListener('click',()=>setTimeout(()=>{if(!kirim&&kunci)taruh(kunci,ambil())}));
+fm.addEventListener('submit',()=>{rekam();kirim=kunci},true);
+const simpan=sv;sv=q=>{simpan(q);if(kirim&&!q){taruh(kirim);kunci=kirim=null}};
+})();
+/* refresh: tetap di halaman terakhir; buka baru: Beranda */
+(() => {
+let lama=null,muat=false;
+try{lama=JSON.parse(sessionStorage.getItem('pz_hal'));const n=performance.getEntriesByType('navigation')[0];muat=(n&&n.type=='reload')||document.wasDiscarded}catch(e){}
+const g=go;go=(v,k)=>{g(v,k);try{sessionStorage.setItem('pz_hal',JSON.stringify({v:cur,h:hist}))}catch(e){}};
+if(muat&&lama&&R[lama.v]&&T[lama.v]){go(lama.v);hist=lama.h||[]}else go(cur,1);
+})();
+
+/* riwayat data otomatis (IndexedDB), bisa dipulihkan dari Pengaturan */
+(() => {
+const buka=()=>new Promise((ok,no)=>{const q=indexedDB.open('pz_riwayat',1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const jml=d=>['p','b'].reduce((n,k)=>{const w=(d&&d[k])||{};return n+['rec','bud','debt','goal','plan','todo'].reduce((m,a)=>m+(w[a]||[]).length,0)+Math.max(0,(w.acc||[]).length-1)+Object.values(w.g||{}).reduce((m,x)=>m+x.length,0)},0);
+let akhir='';
+const catat=async(teks,sebab)=>{try{if(!teks)return;const d=JSON.parse(teks);delete d.p.av;delete d.b.av;const isi=JSON.stringify(d),n=jml(d);if(!n||isi==akhir)return;akhir=isi;
+const t=(await buka()).transaction('r','readwrite'),st=t.objectStore('r');st.add({w:Date.now(),sebab,n,isi});
+st.getAllKeys().onsuccess=e=>e.target.result.slice(0,-30).forEach(k=>st.delete(k))}catch(e){}};
+const mm=()=>{try{return localStorage.getItem('mm')}catch(e){return null}};
+const simpan=sv;sv=q=>{const lama=mm();simpan(q);try{if(lama&&jml(JSON.parse(lama))>jml(JSON.parse(mm())))catat(lama,'Sebelum data berkurang')}catch(e){}};
+const pul=pulihkan;pulihkan=(d,q)=>{catat(mm(),'Sebelum diganti');return pul(d,q)};
+const hapus=()=>{try{indexedDB.deleteDatabase('pz_riwayat')}catch(e){}};
+window.pzHapusRiwayat=hapus;
+catat(mm(),'Saat aplikasi dibuka');
+window.pzRiwayat=async()=>{const st=(await buka()).transaction('r').objectStore('r');st.getAll().onsuccess=e=>{const l=e.target.result.reverse(),fm=$('#fm');fm.onsubmit=x=>x.preventDefault();
+fm.innerHTML='<h3>Riwayat data</h3>'+(l.length?l.map((x,i)=>`<button type="button" class="btn o" data-i="${i}" style="width:100%;margin-top:8px;text-align:left">${new Date(x.w).toLocaleString('id-ID')}<br><small>${x.sebab} · ${x.n} data</small></button>`).join(''):'<p class="mt">Belum ada riwayat.</p>')+'<button type="button" class="btn" style="width:100%;margin-top:12px" onclick="cl()">Tutup</button>';
+fm.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ask('Ganti data sekarang dengan cadangan ini?',()=>{const d=JSON.parse(l[b.dataset.i].isi);d.c=W.c;cl();pulihkan(d);sv();alert('Data dipulihkan')},'Pulihkan'));
+$('#md').classList.remove('side');$('#md').classList.add('on')}};
+const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><h3>Riwayat data</h3><p class="mt">Cadangan otomatis di perangkat ini.</p><button class="btn o" onclick="pzRiwayat()">Lihat & pulihkan</button></div>`;
+if(cur=='pengaturan')go(cur,1);
 })();
 </script>
 </body>
