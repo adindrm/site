@@ -3934,7 +3934,7 @@
         }
         d.fx = W.sh.fx;
       }
-      const sv = (senyap) => {
+      let sv = (senyap) => {
         if (keluar) return;
         try {
           W.sh = { fx: S.fx };
@@ -7769,29 +7769,51 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
         );
       })();
     </script>
-  <style>
+  <!-- ===== Tambahan PAIIDY ===== -->
+<style>
 .empty .sv{animation:none!important}.pz-ghost{border:2px dashed #8886}.pz-ghost>:not(.pz-t){opacity:.6}.pz-msg{margin:0 0 10px}.pz-add{width:100%}.pz-img{width:72px;height:72px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid #8886}.pz{margin-bottom:12px;overflow-wrap:anywhere}.pz .bar{margin:8px 0}
 .pz-h{display:flex;gap:12px}.pz-h>div{min-width:0}.pz-h img{width:72px;height:72px;object-fit:cover;border-radius:10px;flex:none}
 .pz-t,.pz-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .pz-t button,.pz-c button,.pz-n button{font:inherit;color:inherit;background:none;border:1px solid #8886;border-radius:8px;min-height:36px;padding:4px 10px}
-.pz-t .btn{background:var(--pr);color:#fff}.pz-p{margin-right:auto;font-weight:700}.p1{color:var(--ex)}.p3{opacity:.6}
+.pz-t .btn{background:var(--pr);color:var(--bg)}.pz-p{margin-right:auto;font-weight:700}.p1{color:var(--ex)}.p3{opacity:.6}
 .pz-tab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.pz-tab button{font:inherit;color:inherit;background:none;border:1px solid #8886;border-radius:12px;padding:10px;min-width:0}.pz-tab b{display:block;overflow-wrap:anywhere}.pz-tab .on{border:2px solid var(--pr)}
 .pz-flow{margin:12px 0}.pz-n{display:flex;justify-content:space-between;gap:8px;align-items:center;border:2px solid #8886;border-radius:12px;padding:8px 10px}.pz-n.ok{border-color:var(--inc)}.pz-n+.pz-n{margin-top:18px;position:relative}.pz-n+.pz-n:before{content:"";position:absolute;left:24px;top:-20px;height:18px;border-left:2px solid #8886}
 .pz-prof{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}.pz-prof .av,.pz-prof .mt{margin:0 auto}.pz-prof .av{flex-basis:88px;height:88px;margin:0 35%}.pz-prof .mt{flex-basis:100%;text-align:center}
 .pz-form label{display:block;margin-bottom:12px}.pz-form input,.pz-form .bt{display:block;width:100%;box-sizing:border-box;margin-top:6px}
 .card,.row>*{min-width:0}.row{flex-wrap:wrap;gap:6px}#fm input:not([type=checkbox]),#fm select{max-width:100%;box-sizing:border-box}img{max-width:100%}
+.chip[aria-label="Tambah kartu"],.dv .fcb{display:none!important}
+body.em .chip[aria-label="Tambah kartu"]{display:grid!important;animation:pzin .4s ease both,pzp 1.6s .4s ease-in-out infinite}
+body.em .dv .fcb{display:inline-block!important;animation:pzin .35s ease both}
+.dv{min-height:24px;-webkit-user-select:none;user-select:none}
+@keyframes pzin{from{opacity:0;transform:scale(.5)}}@keyframes pzp{50%{transform:scale(1.07)}}
+#pv.show .pc .av{animation:pzin .4s ease both!important}
+#pz-jam{position:absolute;left:50%;transform:translateX(-50%);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+.pz-s{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;overflow-wrap:anywhere}.pz-s input{width:22px;height:22px;flex:none}
+#pz-load{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0006;opacity:0;visibility:hidden;transition:.2s}
+#pz-load.on{opacity:1;visibility:visible}
+#pz-load i{width:48px;height:48px;border-radius:50%;border:5px solid #fff5;border-top-color:#fff;animation:pzspin .8s linear infinite}
+@keyframes pzspin{to{transform:rotate(360deg)}}
+#fm .pz-add{display:block;margin-top:10px}
+#mn>*{animation:pzup .32s cubic-bezier(.2,.8,.2,1) both}#mn>:nth-child(2){animation-delay:.04s}#mn>:nth-child(3){animation-delay:.08s}#mn>:nth-child(n+4){animation-delay:.12s}
+@keyframes pzup{from{opacity:0;translate:0 10px}}
+button{transition:scale .12s}button:active{scale:.95}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}#pz-load i{animation:pzspin 1.5s linear infinite!important}}
+.pz-no{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed #8886}.pz-no span{font-size:20px;font-weight:700;letter-spacing:1px;overflow-wrap:anywhere;min-width:0}
+.pz-geser{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:10px}.pz-scan{flex:0 0 86%;scroll-snap-align:start;min-width:0}.pz-scan:only-child{flex-basis:100%}.pz-foto{position:relative;aspect-ratio:16/10;display:grid;place-items:center;border-radius:12px;border:1px solid #8886;overflow:hidden;margin-bottom:6px}.pz-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pz-scan .btn{text-decoration:none}
+h1,h3,h4,label,button,a.btn,.mt,.empty p,.nv span,.row b,.card b,.pz-s,.pz-p,option,input::placeholder{text-transform:capitalize}.pz-c button,.pf .mt,.pz-asli{text-transform:none!important}
+.pz-drive{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}.pz-drive img{width:72px;height:72px;object-fit:cover;border-radius:10px}.pz-drive a{text-decoration:none}#pz-pin{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg)}#pz-pin input{font-size:22px;text-align:center;max-width:200px}
 </style>
 <script>
 (() => {
 const GEN=['belanja','garansi','loyalitas','dokumen'], PR={1:'Tinggi',2:'Sedang',3:'Rendah'};
 const NM={belanja:'Barang',garansi:'Barang',loyalitas:'Nama kartu',dokumen:'Nama dokumen'};
-T.dokumen='Dokumen'; G.dokumen={f:[['n','Nama']],i:'card',d:'Simpan dokumen dan masa berlakunya.'}; ADD.dokumen='addG';
+T.dokumen='Dokumen'; G.dokumen={f:[['n','Nama']],i:'card',d:'Data penting dan arsip dokumen dalam satu tempat.'}; ADD.dokumen='addG';
 MENU.forEach(m=>{const a=m&&m[3];if(Array.isArray(a)){const i=a.findIndex(x=>x[0]=='loyalitas');if(i>=0)a.splice(i+1,0,['dokumen','card','Dokumen'])}});
 const meta=(k,x)=>GEN.includes(k)?x:((S.x=S.x||{})[x.id]=S.x[x.id]||{});
 const list=k=>GEN.includes(k)?(S.g[k]=S.g[k]||[]):S[k];
 const sorted=(k,l)=>[...l].sort((a,b)=>(meta(k,a).pr||2)-(meta(k,b).pr||2)||(meta(k,a).o||0)-(meta(k,b).o||0));
 const done=()=>{sv();go(cur,1)};
-window.pzMove=(k,id,d)=>{const x=list(k).find(y=>y.id==id),p=meta(k,x).pr||2,l=sorted(k,list(k)).filter(y=>(meta(k,y).pr||2)==p),i=l.indexOf(x),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];l.forEach((y,n)=>meta(k,y).o=n);done()};
+window.pzMove=(k,id,d)=>{const x=list(k).find(y=>y.id==id),p=meta(k,x).pr||2,l=sorted(k,list(k)).filter(y=>(meta(k,y).pr||2)==p&&(k!='dokumen'||!y.url==!x.url)),i=l.indexOf(x),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];l.forEach((y,n)=>meta(k,y).o=n);done()};
 const tools=(k,x,n)=>`<div class="pz-t"><span class="pz-p p${meta(k,x).pr||2}">${PR[meta(k,x).pr||2]}</span>${n>1?`<button onclick="pzMove('${k}','${x.id}',-1)" aria-label="Naikkan">▲</button><button onclick="pzMove('${k}','${x.id}',1)" aria-label="Turunkan">▼</button>`:''}<button onclick="pzEdit('${k}','${x.id}')">Atur</button><button onclick="${GEN.includes(k)?'delG':'del'}('${k}','${x.id}')">Hapus</button></div>`;
 const bar=p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%;background:var(--inc)"></i></div>`;
 const masa=m=>{if(m.perm)return'<div class="mt">Permanen</div>';if(!m.to)return'';const e=new Date(m.to+'T23:59'),a=m.from?new Date(m.from):null,h=Math.ceil((e-Date.now())/864e5);return`<div class="mt">${m.from||'?'} s.d. ${m.to}: ${h>0?h+' hari lagi':'sudah berakhir'}</div>${a?bar((Date.now()-a)/(e-a)*100):''}`};
@@ -7806,18 +7828,27 @@ loyalitas:["addG('loyalitas')",()=>`<b>Nama kartu</b><div class="mt">No. belum d
 dokumen:["addG('dokumen')",()=>`<b>Nama dokumen</b><div class="mt">Nomor dan masa berlaku belum diisi</div>${nol()}`]};
 const kosong=(k,msg)=>`<div class="mt pz-msg">${msg}. Contoh tampilannya:</div><div class="card pz pz-ghost">${KOSONG[k][1]()}<div class="pz-t"><span class="pz-p">Prioritas</span></div></div><button class="btn pz-add" onclick="${KOSONG[k][0]}">+ Tambah</button>`;
 const ang=R.anggaran; R.anggaran=()=>S.bud.length?ang():`<div class="mt pz-msg">Belum ada anggaran. Contoh tampilannya:</div><div class="card pz pz-ghost"><b>Kategori</b><div>${rp(0)} / ${rp(0)}</div>${nol()}</div><button class="btn pz-add" onclick="addBud()">+ Tambah</button>`;
-const gen=k=>cards(k,list(k),(x,m)=>`<div class="pz-h">${x.img?`<img src="${x.img}" alt="">`:''}<div><b>${esc(x.n)}</b>${x.no?`<div class="mt">No. ${esc(x.no)}</div>`:''}${k=='belanja'&&x.v?`<div>${rp(+x.v)}</div>`:''}</div></div>${k=='belanja'?'':masa(x)}`,'Belum ada '+T[k]);
+const arsip=x=>x.links||(x.url?[{url:x.url}]:[]), aman=u=>/^https:\/\/(drive|docs)\.google\.com\//.test(u||'');
+const geser=x=>{const l=arsip(x).filter(a=>aman(a.url));if(!l.length)return x.no?`<div class="pz-no"><span>${esc(x.no)}</span><button class="btn o" onclick="pzSalin('${x.id}')">Salin Nomor</button></div>`:'';
+return`<div class="pz-geser">${l.map((a,n)=>{const id=(a.url.match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/)||[]).slice(1).find(Boolean);return`<div class="pz-scan"><div class="pz-foto">${I('card')}${id?`<img src="https://drive.google.com/thumbnail?id=${id}&sz=w480" alt="Pratinjau Scan" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</div><div class="mt">${n?'Versi Lama':'Versi Terbaru'}${a.t?', '+esc(a.t):''}</div><div class="pz-t"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Lihat Scan</a><button onclick="pzLepas('${x.id}',${n})">Lepas</button></div></div>`}).join('')}</div>${l.length>1?'<div class="mt">Geser Untuk Melihat Versi Lama</div>':''}`};
+window.pzSalin=id=>{const x=list('dokumen').find(y=>y.id==id);navigator.clipboard.writeText(x.no).then(()=>alert('Nomor Disalin'),()=>alert('Nomor Tidak Bisa Disalin'))};
+window.pzLepas=(id,n)=>{if(!confirm('Lepas Scan Ini Dari Dokumen? File Di Drive Tidak Terhapus.'))return;const x=list('dokumen').find(y=>y.id==id),l=arsip(x).filter(a=>aman(a.url));l.splice(n,1);x.links=l;x.url=l[0]?l[0].url:'';done()};
+let tabDok=0;
+window.pzDok=t=>{tabDok=t;go(cur,1)};
+const scan=x=>x.url?1:0;
+const tabs=()=>`<div class="pz-tab">${[[0,'Data Penting'],[1,'Arsip Digital']].map(([t,l])=>`<button class="${tabDok==t?'on':''}" onclick="pzDok(${t})">${l}<b>${list('dokumen').filter(x=>scan(x)==t).length}</b></button>`).join('')}</div><div class="mt pz-msg">${tabDok?'Scan dan foto dokumen Anda, siap dibuka dari Google Drive.':'Nomor dan masa berlaku yang mudah dicek kapan saja.'}</div>`;
+const gen=k=>(k=='dokumen'?tabs():'')+cards(k,k=='dokumen'?list(k).filter(x=>scan(x)==tabDok):list(k),(x,m)=>`<div class="pz-h">${x.img?`<img src="${x.img}" alt="">`:''}<div><b>${esc(x.n)}</b>${x.no&&(k!='dokumen'||x.url)?`<div class="mt">No. ${esc(x.no)}</div>`:''}${k=='belanja'&&x.v?`<div>${rp(+x.v)}</div>`:''}</div></div>${k=='belanja'?'':masa(x)}${k=='dokumen'?geser(x):''}`,k=='dokumen'?(tabDok?'Arsip digital masih kosong':'Belum ada data dokumen'):'Belum ada '+T[k]);
 const base=R.gen; R.gen=v=>GEN.includes(v)?gen(v):base(v); GEN.forEach(k=>R[k]=()=>gen(k));
 let tab='pm';
 window.pzTab=t=>{tab=t;go(cur,1)};
 R.utang=()=>`<div class="pz-tab">${[['pm','Saya meminjam'],['pj','Dipinjamkan']].map(([t,l])=>`<button class="${tab==t?'on':''}" onclick="pzTab('${t}')">${l}<b>${rp(S.debt.filter(d=>d.t==t&&!d.ok).reduce((s,d)=>s+d.a,0))}</b></button>`).join('')}</div>`+cards('debt',S.debt.filter(d=>d.t==tab),(d,m)=>{const paid=(m.pay||[]).reduce((s,p)=>s+p.a,0),tot=m.tot||d.a;return`<b>${esc(d.w)}</b><div>${d.ok?'Lunas':'Sisa '+rp(d.a)} <span class="mt">dari ${rp(tot)}</span></div>${bar(d.ok?100:paid/tot*100)}${(m.pay||[]).map(p=>`<div class="mt">${p.d}: ${rp(p.a)}</div>`).join('')}${masa(m)}${d.ok?'':`<button class="btn o" onclick="pzPay('${d.id}')">Bayar / angsur</button>`}`},'Belum ada catatan');
 R.rencana=()=>cards('plan',S.plan,(p,m)=>`<b>${esc(p.n)}</b><div style="color:var(${p.t=='in'?'--inc':'--ex'})">${p.t=='in'?'+':'−'} ${rp(p.a)}</div><div class="mt">Jatuh tempo ${p.d}</div>`,'Belum ada rencana');
 R.tujuan=()=>cards('goal',S.goal,(g,m)=>{const s=m.steps||[];return`<b>${esc(g.n)}</b><div>${rp(g.s)} / ${rp(g.t)} (${Math.round(g.s/g.t*100)||0}%)</div>${bar(g.s/g.t*100)}${masa(m)}<div class="pz-flow">${s.map((t,i)=>`<div class="pz-n ${t.ok?'ok':''}"><span onclick="pzStep('${g.id}',${i},'t')">${t.ok?'✓ ':''}${esc(t.n)}</span><span><button onclick="pzStep('${g.id}',${i},'u')" aria-label="Naikkan">▲</button><button onclick="pzStep('${g.id}',${i},'d')" aria-label="Hapus">✕</button></span></div>`).join('')}</div><button class="btn o" onclick="pzStep('${g.id}',0,'a')">+ Tahap</button> <button class="btn o" onclick="addGoal('${g.id}')">+ Tabungan</button>`},'Belum ada tujuan');
-const modal=(title,f,ok)=>{const fm=$('#fm');fm.innerHTML=`<h3>${title}</h3>`+f.map(([k,l,y,v])=>`<label>${l}</label>`+(y=='pr'?`<select name="${k}">${[1,2,3].map(n=>`<option value="${n}" ${n==(v||2)?'selected':''}>${PR[n]}</option>`).join('')}</select>`:`<input name="${k}" type="${y}" ${y=='checkbox'?(v?'checked':''):y=='file'?'accept="image/*"':`value="${esc(String(v??''))}"`} ${k=='n'?'required':''}>`)).join('')+`<div class="pz-t"><button type="button" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;fm.onsubmit=async e=>{e.preventDefault();const d=new FormData(fm);await ok(Object.fromEntries(d),d);cl();done()};$('#md').classList.add('on')};
+const modal=(title,f,ok)=>{const fm=$('#fm');fm.innerHTML=`<h3>${title}</h3>`+f.map(([k,l,y,v])=>`<label>${l}</label>`+(y=='pr'?`<select name="${k}">${[1,2,3].map(n=>`<option value="${n}" ${n==(v||2)?'selected':''}>${PR[n]}</option>`).join('')}</select>`:`<input name="${k}" type="${y}" ${y=='checkbox'?(v?'checked':''):y=='file'?'accept="image/*"':`value="${esc(String(v??''))}"`} ${k=='n'?'required':''} ${y=='url'?'pattern="https://(drive|docs)[.]google[.]com/.*" title="Tempel link dari Google Drive" placeholder="https://drive.google.com/..."':''}>`)).join('')+`<div class="pz-t"><button type="button" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;fm.onsubmit=async e=>{e.preventDefault();const d=new FormData(fm);await ok(Object.fromEntries(d),d);cl();done()};$('#md').classList.add('on')};
 const shrink=async f=>{const b=await createImageBitmap(f),s=Math.min(1,240/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)};
 const fields=(k,m)=>[['pr','Prioritas','pr',m.pr],...(k=='belanja'?[['v','Nilai (Rp)','number',m.v],['file','Gambar','file']]:[['from','Mulai','date',m.from],['to','Sampai','date',m.to],['perm','Permanen','checkbox',m.perm]])];
 window.pzEdit=(k,id,isNew)=>{const x=isNew?{id:uid()}:list(k).find(y=>y.id==id),m=isNew?x:meta(k,x);
-modal(isNew?'Tambah '+T[k]:'Atur',[...(GEN.includes(k)?[['n',NM[k],'text',x.n],...(k=='dokumen'||k=='loyalitas'?[['no','Nomor','text',x.no]]:[])]:[]),...fields(k,m)],async d=>{const f=d.file;delete d.file;d.pr=+d.pr;if(k!='belanja')d.perm=!!d.perm;Object.assign(m,d);if(f&&f.size)m.img=await shrink(f);if(isNew)list(k).push(x)})};
+modal(isNew?'Tambah '+T[k]:'Atur',[...(GEN.includes(k)?[['n',NM[k],'text',x.n],...(k=='dokumen'||k=='loyalitas'?[['no','Nomor','text',x.no]]:[]),...(k=='dokumen'?[['url','Tambah Link Scan Baru (Opsional)','url','']]:[])]:[]),...fields(k,m)],async d=>{const f=d.file;delete d.file;d.pr=+d.pr;const u=d.url;delete d.url;if(k!='belanja')d.perm=!!d.perm;Object.assign(m,d);if(u){m.links=[{url:u,t:lokal(new Date()).slice(0,10)},...arsip(m).filter(a=>a.url!=u)];m.url=u}if(f&&f.size)m.img=await shrink(f);if(isNew)list(k).push(x);if(k=='dokumen')tabDok=m.url?1:0})};
 window.addG=k=>pzEdit(k,null,true);
 window.pzPay=id=>{const d=S.debt.find(y=>y.id==id),m=meta('debt',d);modal('Bayar '+esc(d.w),[['a','Jumlah (sisa '+rp(d.a)+')','number',''],['d','Tanggal','date',lokal(new Date()).slice(0,10)]],f=>{const a=Math.min(+f.a||0,d.a);if(a<=0)return;m.tot=m.tot||d.a;(m.pay=m.pay||[]).push({a,d:f.d});d.a-=a;d.ok=d.a<=0?1:0})};
 window.pzStep=(id,i,act)=>{const m=meta('goal',{id}),s=(m.steps=m.steps||[]);if(act=='a')return modal('Tahap baru',[['n','Nama tahap','text','']],f=>s.push({n:f.n}));if(act=='t')s[i].ok=!s[i].ok;if(act=='d')s.splice(i,1);if(act=='u'&&i)[s[i-1],s[i]]=[s[i],s[i-1]];done()};
@@ -7835,8 +7866,7 @@ $('#pc').innerHTML=`<div class="pz-prof"><div class="av" id="pav" onclick="$('#p
 const v=$('#pv');v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')))};
 go(cur,1);
 })();
-</script>
-<script>
+;
 /* semua SVG di folder icons/ (atau icon/) masuk kategori "Lainnya" */
 (() => {
 let extra = [];
@@ -7869,18 +7899,7 @@ const picker = iconPicker;
 iconPicker = (inv) => { picker(inv); pasang(); };
 Promise.all(['icons/', 'icon/'].map(baca)).then((a) => { extra = a.flat(); pasang(); if (extra.length) go(cur, 1); });
 })();
-</script>
-<style>
-.chip[aria-label="Tambah kartu"],.dv .fcb{display:none!important}
-body.em .chip[aria-label="Tambah kartu"]{display:grid!important;animation:pzin .4s ease both,pzp 1.6s .4s ease-in-out infinite}
-body.em .dv .fcb{display:inline-block!important;animation:pzin .35s ease both}
-.dv{min-height:24px;-webkit-user-select:none;user-select:none}
-@keyframes pzin{from{opacity:0;transform:scale(.5)}}@keyframes pzp{50%{transform:scale(1.07)}}
-#pv.show .pc .av{animation:pzin .4s ease both!important}
-#pz-jam{position:absolute;left:50%;transform:translateX(-50%);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
-.pz-s{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;overflow-wrap:anywhere}.pz-s input{width:22px;height:22px;flex:none}
-</style>
-<script>
+;
 (() => {
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
 hide=LS('pz_hide')=='1';
@@ -7905,19 +7924,7 @@ const set=R.pengaturan;R.pengaturan=()=>set()+`<div class="card"><h3>Sembunyikan
 const g=go;go=(v,k)=>{g(v,k);tik()};
 setInterval(tik,1000);go(cur,1);
 })();
-</script>
-<style>
-#pz-load{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0006;opacity:0;visibility:hidden;transition:.2s}
-#pz-load.on{opacity:1;visibility:visible}
-#pz-load i{width:48px;height:48px;border-radius:50%;border:5px solid #fff5;border-top-color:#fff;animation:pzspin .8s linear infinite}
-@keyframes pzspin{to{transform:rotate(360deg)}}
-#fm .pz-add{display:block;margin-top:10px}
-#mn>*{animation:pzup .32s cubic-bezier(.2,.8,.2,1) both}#mn>:nth-child(2){animation-delay:.04s}#mn>:nth-child(3){animation-delay:.08s}#mn>:nth-child(n+4){animation-delay:.12s}
-@keyframes pzup{from{opacity:0;translate:0 10px}}
-button{transition:scale .12s}button:active{scale:.95}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}#pz-load i{animation:pzspin 1.5s linear infinite!important}}
-</style>
-<script>
+;
 (() => {
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* suara */
@@ -7944,20 +7951,16 @@ window.pzSuara=on=>{set('pz_snd',on?'1':'0');if(on)bunyi(660,880)};
 const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><label class="pz-s">Efek suara<input type="checkbox" ${get('pz_snd')=='0'?'':'checked'} onchange="pzSuara(this.checked)"></label></div>`;
 go(cur,1);
 })();
-</script>
-<style>
-#pz-pin{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg)}#pz-pin input{font-size:22px;text-align:center;max-width:200px}
-</style>
-<script>
+;
 (() => {
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const tgl=()=>lokal(new Date()).slice(0,10);
 const dlg=(judul,tipe='password')=>new Promise(res=>{const fm=$('#fm');fm.innerHTML=`<h3>${judul}</h3><input name="v" type="${tipe}" autocomplete="off"><button class="btn pz-add">Lanjut</button><button type="button" class="btn o pz-add" id="pz-x">Batal</button>`;const end=v=>{cl();res(v)};fm.onsubmit=e=>{e.preventDefault();end(fm.elements.v.value)};fm.querySelector('#pz-x').onclick=()=>end(null);$('#md').classList.add('on')});
 /* utang sebagai transaksi */
-const catat=(acc,masuk,a,n,d)=>{const x=S.acc.find(z=>z.id==acc);if(!x)return;x.b+=masuk?a:-a;S.rec.unshift({id:'dbt'+uid(),t:masuk?'in':'ex',a,acc,c:'Utang & Piutang',d,n,s:''});S.rec.sort((p,q)=>q.d.localeCompare(p.d))};
+const catat=(acc,masuk,a,n,d,ref)=>{const x=S.acc.find(z=>z.id==acc);if(!x)return;x.b+=masuk?a:-a;S.rec.unshift({id:'dbt'+ref+'_'+uid(),t:masuk?'in':'ex',a,acc,c:'Utang & Piutang',d,n,s:''});S.rec.sort((p,q)=>q.d.localeCompare(p.d))};
 const akunF=()=>({k:'acc',l:'Catat ke akun',o:[...S.acc.map(a=>[a.id,esc(a.n)]),['','Jangan catat sebagai transaksi']]});
-addDebt=()=>form('Tambah Utang',[{k:'w',l:'Nama orang'},{k:'a',l:'Jumlah (Rp)',y:'number'},{k:'t',l:'Jenis',o:[['pm','Saya meminjam'],['pj','Saya pinjamkan']]},akunF()],d=>{const a=+d.a;if(!(a>0))return;S.debt.push({id:uid(),w:d.w,a,t:d.t,ok:0});catat(d.acc,d.t=='pm',a,(d.t=='pm'?'Pinjam dari ':'Pinjamkan ke ')+d.w,tgl())});
-window.pzPay=id=>{const x=S.debt.find(y=>y.id==id);form('Bayar '+esc(x.w),[{k:'a',l:'Jumlah (sisa '+rp(x.a)+')',y:'number'},{k:'d',l:'Tanggal',y:'date',v:tgl()},akunF()],f=>{const a=Math.min(+f.a||0,x.a);if(!(a>0))return;const m=((S.x=S.x||{})[id]=S.x[id]||{});m.tot=m.tot||x.a;(m.pay=m.pay||[]).push({a,d:f.d||tgl()});x.a-=a;x.ok=x.a<=0?1:0;catat(f.acc,x.t=='pj',a,(x.t=='pj'?'Terima angsuran ':'Angsuran ke ')+x.w,f.d||tgl())})};
+addDebt=()=>form('Tambah Utang',[{k:'w',l:'Nama orang'},{k:'a',l:'Jumlah (Rp)',y:'number'},{k:'t',l:'Jenis',o:[['pm','Saya meminjam'],['pj','Saya pinjamkan']]},akunF()],d=>{const a=+d.a;if(!(a>0))return;const id=uid();S.debt.push({id,w:d.w,a,t:d.t,ok:0});catat(d.acc,d.t=='pm',a,(d.t=='pm'?'Pinjam dari ':'Pinjamkan ke ')+d.w,tgl(),id)});
+window.pzPay=id=>{const x=S.debt.find(y=>y.id==id);form('Bayar '+esc(x.w),[{k:'a',l:'Jumlah (sisa '+rp(x.a)+')',y:'number'},{k:'d',l:'Tanggal',y:'date',v:tgl()},akunF()],f=>{const a=Math.min(+f.a||0,x.a);if(!(a>0))return;const m=((S.x=S.x||{})[id]=S.x[id]||{});m.tot=m.tot||x.a;(m.pay=m.pay||[]).push({a,d:f.d||tgl()});x.a-=a;x.ok=x.a<=0?1:0;catat(f.acc,x.t=='pj',a,(x.t=='pj'?'Terima angsuran ':'Angsuran ke ')+x.w,f.d||tgl(),id)})};
 /* visibilitas halaman utang */
 const vis=()=>({lunas:1,riwayat:1,jumlah:1,transaksi:1,...JSON.parse(get('pz_vis')||'{}')});
 window.pzVis=(k,on)=>{set('pz_vis',JSON.stringify({...vis(),[k]:on?1:0}));go(cur,1)};
@@ -7982,6 +7985,31 @@ window.pzPin=async()=>{if(get('pz_pin')){const p=await dlg('PIN saat ini');if(p!
 const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><div class="pz-s">Kunci PIN<button class="btn o" onclick="pzPin()">${get('pz_pin')?'Matikan':'Aktifkan'}</button></div></div>`;
 let pergi=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)pergi=Date.now();else{if(pergi&&Date.now()-pergi>6e4)kunciLayar();ingat()}});
 kunciLayar();setTimeout(ingat,5000);go(cur,1);
+})();
+;
+/* huruf awal kapital: biarkan email dan username apa adanya */
+(() => {const cek=()=>document.querySelectorAll('body *:not(script):not(style)').forEach(e=>{if([...e.childNodes].some(n=>n.nodeType==3&&n.nodeValue.includes('@')))e.classList.add('pz-asli')});
+new MutationObserver(cek).observe(document.body,{childList:true,subtree:true});cek();
+const besar=t=>String(t).replace(/\S+/g,w=>/[@/]|\.\w/.test(w)?w:w.charAt(0).toUpperCase()+w.slice(1));
+const a=window.alert.bind(window),c=window.confirm.bind(window);window.alert=t=>a(besar(t));window.confirm=t=>c(besar(t));})();
+/* uang utang/piutang di luar statistik, dan hapus utang beserta transaksinya */
+(() => {
+const get=()=>{try{return localStorage.getItem('pz_stat')}catch(e){return null}};
+window.pzStat=on=>{try{localStorage.setItem('pz_stat',on?'1':'0')}catch(e){}go(cur,1)};
+const saklar=()=>`<label class="pz-s">Hitung utang & piutang di statistik<input type="checkbox" ${get()=='1'?'checked':''} onchange="pzStat(this.checked)"></label>`;
+let penuh=null;
+const simpan=sv;sv=q=>{if(!penuh)return simpan(q);const s=S,f=s.rec;s.rec=penuh;try{simpan(q)}finally{s.rec=f}};
+const saring=fn=>{if(get()=='1'||penuh)return fn();const s=S;penuh=s.rec;s.rec=penuh.filter(r=>!String(r.id).startsWith('dbt'));try{return fn()}finally{s.rec=penuh;penuh=null}};
+const g=go;go=(v,k)=>['catatan','akun','utang','ekspor'].includes(v)?g(v,k):saring(()=>g(v,k));
+const ov=fcOv;fcOv=id=>saring(()=>ov(id));
+const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card">${saklar()}</div>`;
+const panel=pzAtur;window.pzAtur=()=>{panel();$('#fm').querySelector('.pz-add').insertAdjacentHTML('beforebegin',saklar())};
+const hapus=del;del=(k,id)=>{if(k!='debt')return hapus(k,id);const x=S.debt.find(y=>y.id==id);
+const kembar=S.debt.some(y=>y.id!=id&&y.w==x.w),lama=['Pinjam dari ','Pinjamkan ke ','Terima angsuran ','Angsuran ke '].map(a=>a+x.w);
+const milik=S.rec.filter(r=>{const i=String(r.id);return i.startsWith('dbt'+id+'_')||(!kembar&&i.startsWith('dbt')&&!i.includes('_')&&lama.includes(r.n))});
+window.pzBuang=juga=>{if(juga){milik.forEach(r=>{const a=S.acc.find(z=>z.id==r.acc);if(a)a.b+=r.t=='in'?-r.a:r.a});S.rec=S.rec.filter(r=>!milik.includes(r))}if(S.x)delete S.x[id];cl();S.debt=S.debt.filter(y=>y.id!=id);sv();go(cur,1)};
+const fm=$('#fm');fm.onsubmit=e=>e.preventDefault();fm.innerHTML=`<h3>Hapus catatan ${esc(x.w)}?</h3>`+(milik.length?`<div class="mt">${milik.length} transaksi terkait. Jika ikut dihapus, saldo akun dikembalikan.</div><button type="button" class="btn pz-add" onclick="pzBuang(true)">Hapus beserta transaksinya</button>`:'')+'<button type="button" class="btn o pz-add" onclick="pzBuang(false)">Hapus utang saja</button><button type="button" class="btn o pz-add" onclick="cl()">Batal</button>';$('#md').classList.add('on')};
+go(cur,1);
 })();
 </script>
 </body>
