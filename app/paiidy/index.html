@@ -3516,6 +3516,14 @@
           if (v !== undefined) w[k] = klon(v);
         });
         LIST.forEach((k) => (w[k] = klon(gabungList(B[k], L[k], R[k]))));
+        // kartu Beranda, grafik, dan rincian jatuh tempo digabung per item
+        ['cards', 'fc'].forEach((k) => (w[k] = klon(gabungList(B[k], L[k], R[k]))));
+        w.x = {};
+        new Set([...Object.keys(L.x || {}), ...Object.keys(R.x || {})]).forEach((i) => {
+          const [b, l, r] = [B, L, R].map((d) => (d.x || {})[i]),
+            v = kanon(l || null) !== kanon(b || null) ? l : r;
+          if (v !== undefined) w.x[i] = klon(v);
+        });
         w.g = {};
         new Set([...Object.keys(L.g || {}), ...Object.keys(R.g || {})]).forEach(
           (j) => (w.g[j] = klon(gabungList((B.g || {})[j], (L.g || {})[j], (R.g || {})[j]))),
@@ -4069,7 +4077,7 @@
         return (
           `<div class="card"><h3>Akun &amp; Database</h3>` +
           (c.owner && gsSandi
-            ? `<p class="mt">Masuk sebagai <b>@${esc(c.owner)}</b></p><p class="mt" id="gsst" style="margin:4px 0 10px">Sinkron otomatis aktif</p><label>Email pemulihan (opsional)</label><input id="gpm" data-raw="1" inputmode="email" autocapitalize="none" placeholder="email cadangan" value="${esc(c.pulih || '')}"><button class="btn o" style="margin:8px 0 12px" onclick="gsSimpanPulih(this)">Verifikasi &amp; Simpan Email Pemulihan</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="gsCadang()">Simpan ke Database</button> <button class="btn o" onclick="gsPulih()">Ambil dari Database</button> <button class="btn o" onclick="gsKeluar()">Keluar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn o" onclick="gsGantiSandi()">Ganti Sandi</button></div>`
+            ? `<p class="mt">Masuk sebagai <b>@${esc(c.owner)}</b></p><p class="mt" id="gsst" style="margin:4px 0 10px">Sinkron otomatis aktif</p><div class="pz-tbl"><button class="btn" onclick="gsCadang()">Simpan ke Database</button><button class="btn o" onclick="gsPulih()">Ambil Data</button><button class="btn o" onclick="gsGantiSandi()">Ganti Sandi</button><button class="btn o" style="color:var(--ex)" onclick="gsKeluar()">Keluar</button></div></div>`
             : `<button class="btn" onclick="gsLayar()">Masuk</button>`) +
           `</div>`
         );
@@ -5280,6 +5288,9 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
                   if (b) b.b += r.a * k;
                 };
               if (o) {
+                // ambil catatan terbaru: data bisa diperbarui sinkron saat form terbuka
+                const o = S.rec.find((x) => x.id == eid);
+                if (!o) return cl(), alert('Catatan ini sudah dihapus di perangkat lain.');
                 // batalkan pengaruh lama, lalu terapkan yang baru
                 geser(o, -1);
                 Object.assign(o, { t, a: amt, d: d.d, n: d.n });
@@ -5346,8 +5357,9 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
         $('#md').classList.add('on');
       }
       function delRec(id) {
-        const r = S.rec.find((x) => x.id == id),
-          a = S.acc.find((x) => x.id == r.acc);
+        const r = S.rec.find((x) => x.id == id);
+        if (!r) return cl(), go(cur, 1);
+        const a = S.acc.find((x) => x.id == r.acc);
         if (r.t == 'tf') {
           const b = S.acc.find((x) => x.id == r.to);
           if (a) a.b += r.a;
@@ -7781,7 +7793,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
           window[n] = function () {
             const a = arguments;
             if (pre && pre.apply(null, a)) return f.apply(null, a);
-            ask(msg, () => f.apply(null, a), lb, dg);
+            ask(msg, () => (window.pzUrung ? pzUrung(n, f, a) : f.apply(null, a)), lb, dg);
           };
         };
         G('delRec', 'Hapus catatan ini? Saldo akun ikut disesuaikan.', 'Hapus', 1);
@@ -8096,7 +8108,9 @@ h1,h3,h4,label,button,a.btn,.mt,.empty p,.nv span,.row b,.card b,.pz-s,.pz-p,opt
 const GEN=['belanja','garansi','loyalitas','dokumen'], PR={1:'Tinggi',2:'Sedang',3:'Rendah'};
 const NM={belanja:'Barang',garansi:'Barang',loyalitas:'Nama kartu',dokumen:'Nama dokumen'};
 T.dokumen='Dokumen'; G.dokumen={f:[['n','Nama']],i:'card',d:'Data penting dan arsip dokumen dalam satu tempat.'}; ADD.dokumen='addG';
-MENU.forEach(m=>{const a=m&&m[3];if(Array.isArray(a)){const i=a.findIndex(x=>x[0]=='loyalitas');if(i>=0)a.splice(i+1,0,['dokumen','card','Dokumen'])}});
+const pasangDok=()=>{T.dokumen='Dokumen';MENU.forEach(m=>{const a=m&&m[3];if(Array.isArray(a)){const i=a.findIndex(x=>x[0]=='loyalitas');if(i>=0)a.splice(i+1,0,['dokumen','card','Dokumen'])}});};pasangDok();
+/* menu dibangun ulang saat ganti ruang atau sinkron, jadi Dokumen dipasang lagi */
+const awDok=applyWs;applyWs=()=>{awDok();pasangDok()};
 const meta=(k,x)=>GEN.includes(k)?x:((S.x=S.x||{})[x.id]=S.x[x.id]||{});
 const list=k=>GEN.includes(k)?(S.g[k]=S.g[k]||[]):S[k];
 const sorted=(k,l)=>[...l].sort((a,b)=>(meta(k,a).pr||2)-(meta(k,b).pr||2)||(meta(k,a).o||0)-(meta(k,b).o||0));
@@ -8155,7 +8169,7 @@ selaraskanProfil=j=>{const keep=['p','b'].map(k=>W[k].pf&&W[k].pf.set?{...W[k].p
 const sp=saveProf; saveProf=()=>{sp();S.pf.set=1;sv();sinkronkan()};
 const out=gsKeluar; gsKeluar=async()=>{if(gsAktif()){await sinkronkan();if(gsCfg().avKotor||gsCfg().sidik!==sidik())return alert('Perubahan belum tersimpan ke database. Coba lagi sebentar.')}out()};
 prof=()=>{const p=S.pf,c=gsCfg(),on=c.owner&&gsSandi,f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v||'')}" ${a}></label>`;
-$('#pc').innerHTML=`<div class="pz-prof"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif" hidden onchange="setAv(this.files[0])"><button class="btn o" onclick="$('#pfile').click()">Ganti foto</button>${S.av?'<button class="btn o" onclick="delAv(this)">Hapus foto</button>':''}<div class="mt">Profil ${W.c=='b'?'bisnis':'pribadi'}</div></div><div class="pz-form">${f('pfn','Nama depan',p.fn,'maxlength="30"')}${f('pln','Nama belakang',p.ln,'maxlength="30"')}${f('pun','Username',p.un,'maxlength="24" autocapitalize="none"')}${on?f('pem','Email login',c.em,'data-raw="1" readonly')+'<button type="button" class="btn o" onclick="gsGantiEmail()">Ganti Email</button>':f('pem','Email',p.em,'data-raw="1" inputmode="email" maxlength="100"')}<button class="bt pri" onclick="saveProf()">Simpan</button></div>`;
+$('#pc').innerHTML=`<div class="pz-prof"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif" hidden onchange="setAv(this.files[0])"><button class="btn o" onclick="$('#pfile').click()">Ganti foto</button>${S.av?'<button class="btn o" onclick="delAv(this)">Hapus foto</button>':''}<div class="mt">Profil ${W.c=='b'?'bisnis':'pribadi'}</div></div><div class="pz-form">${f('pfn','Nama depan',p.fn,'maxlength="30"')}${f('pln','Nama belakang',p.ln,'maxlength="30"')}${f('pun','Username',p.un,'maxlength="24" autocapitalize="none"')}${on?`<div class="pz-baris">${f('pem','Email login',c.em,'data-raw="1" readonly')}<button type="button" class="btn o" onclick="gsGantiEmail()">Ganti</button></div><div class="pz-baris"><label>Email pemulihan ${c.pulih?'✓':'(opsional)'}<input id="gpm" data-raw="1" inputmode="email" autocapitalize="none" placeholder="email cadangan" value="${esc(c.pulih||'')}"></label><button type="button" class="btn o" onclick="gsSimpanPulih(this)">${c.pulih?'Ubah':'Verifikasi'}</button></div>`:f('pem','Email',p.em,'data-raw="1" inputmode="email" maxlength="100"')}<button class="bt pri" onclick="saveProf()">Simpan</button></div>`;
 const v=$('#pv');v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')))};
 go(cur,1);
 })();
@@ -8279,9 +8293,9 @@ window.pzEmail=async()=>{try{if(!gsAktif())throw Error('Masuk dulu lewat tombol 
 imp=async f=>{if(!f)return;try{let o=JSON.parse(await f.text());if(o.pzEnc){const pw=await dlg('Masukkan sandi cadangan');if(pw===null)return;o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.i)},await kunci(pw,un(o.s)),un(o.d))))}pulihkan(o);alert('Data berhasil diimpor')}catch(e){alert('Berkas atau sandi salah. Data lama tidak diubah.')}};
 /* kunci PIN */
 const hs=async p=>b64(await crypto.subtle.digest('SHA-256',te.encode('pz'+p)));
-const kunciLayar=()=>{if(!get('pz_pin')||document.getElementById('pz-pin'))return;const d=document.createElement('div');d.id='pz-pin';d.innerHTML='<b>Masukkan PIN</b><input type="password" inputmode="numeric" maxlength="6" aria-label="PIN"><button class="btn">Buka</button><button class="btn o">Lupa PIN</button>';const[i,ok,lupa]=[...d.children].slice(1);ok.onclick=async()=>{if(await hs(i.value)==get('pz_pin'))d.remove();else{i.value='';i.placeholder='PIN salah'}};i.onkeydown=e=>e.key=='Enter'&&ok.click();lupa.onclick=()=>{if(confirm('Hapus data di perangkat ini dan PIN? Data yang belum tersinkron akan hilang.')){['mm','mm_s','mm_base','pz_pin'].forEach(k=>set(k,null));location.reload()}};document.body.append(d)};
+const kunciLayar=()=>{if(!get('pz_pin')||document.getElementById('pz-pin'))return;const d=document.createElement('div');d.id='pz-pin';d.innerHTML='<b>Masukkan PIN</b><input type="password" inputmode="numeric" maxlength="6" aria-label="PIN"><button class="btn">Buka</button><button class="btn o">Lupa PIN</button>';const[i,ok,lupa]=[...d.children].slice(1);ok.onclick=async()=>{if(await hs(i.value)==get('pz_pin'))d.remove();else{i.value='';i.placeholder='PIN salah'}};i.onkeydown=e=>e.key=='Enter'&&ok.click();lupa.onclick=()=>{if(confirm('Hapus data di perangkat ini dan PIN? Data yang belum tersinkron akan hilang.')){set('mm_hapus','1');['mm','mm_s','mm_base','pz_pin'].forEach(k=>set(k,null));location.reload()}};document.body.append(d)};
 window.pzPin=async()=>{if(get('pz_pin')){const p=await dlg('PIN saat ini');if(p!==null)await hs(p)==get('pz_pin')?set('pz_pin',null):alert('PIN salah')}else{const p=await dlg('PIN baru (4 sampai 6 angka)');if(p===null)return;if(!/^\d{4,6}$/.test(p))return alert('PIN harus 4 sampai 6 angka');set('pz_pin',await hs(p))}go(cur,1)};
-const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><div class="pz-s">Kunci PIN<button class="btn o" onclick="pzPin()">${get('pz_pin')?'Matikan':'Aktifkan'}</button></div></div>`;
+const atur=R.pengaturan;R.pengaturan=()=>`<div class="card"><h3>Keamanan</h3><label class="pz-s">Kunci PIN<input type="checkbox" ${get('pz_pin')?'checked':''} onclick="event.preventDefault();pzPin()"></label><div class="mt">${get('pz_pin')?'Aktif. PIN diminta saat aplikasi dibuka.':'Nonaktif. Ketuk untuk membuat PIN 4 sampai 6 angka.'}</div></div>`+atur();
 let pergi=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)pergi=Date.now();else{if(pergi&&Date.now()-pergi>6e4)kunciLayar();ingat()}});
 kunciLayar();setTimeout(ingat,5000);go(cur,1);
 })();
@@ -8368,6 +8382,25 @@ fm.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ask('Ganti data sekaran
 $('#md').classList.remove('side');$('#md').classList.add('on')}};
 const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><h3>Riwayat data</h3><p class="mt">Cadangan otomatis di perangkat ini.</p><button class="btn o" onclick="pzRiwayat()">Lihat & pulihkan</button></div>`;
 if(cur=='pengaturan')go(cur,1);
+})();
+
+/* status sinkron di Beranda dan tombol Urungkan */
+(() => {
+const css=document.createElement('style');css.textContent='.pz-baris{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}.pz-baris label{flex:1;min-width:0;margin:0}.pz-baris input{margin-bottom:0}.pz-baris .btn{flex:none;width:104px;padding-left:4px;padding-right:4px;min-height:44px;margin:0}#pc .pz-form+.card{margin-top:14px}.pz-tbl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pz-tbl .btn{width:100%;min-height:44px;margin:0}#pz-urung{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9990;display:flex;gap:16px;align-items:center;padding:10px 16px;border-radius:12px;background:#222;color:#fff;font-size:14px;white-space:nowrap}#pz-urung button{border:0;background:none;color:#7cc4ff;font-weight:700;cursor:pointer}';document.head.append(css);
+const teks=()=>{const c=gsCfg();if(sk.mati)return 'Sesi berakhir, masuk lagi';if(c.sidik!==sidik())return 'Ada perubahan belum tersinkron';if(!c.terakhir)return 'Menunggu sinkron';const d=new Date(c.terakhir);return 'Tersinkron '+(d.toDateString()==new Date().toDateString()?'':d.toLocaleDateString('id-ID')+' ')+d.toTimeString().slice(0,5)};
+const tampil=()=>{let e=document.getElementById('brs');if(cur!='beranda'||!gsAktif())return e&&e.remove();if(!e){e=document.createElement('div');e.id='brs';e.className='mt';e.style.cssText='text-align:right;font-size:12px;margin-bottom:6px';$('#mn').prepend(e)}e.textContent=teks()};
+const st=statusSink;statusSink=t=>{if(t&&/^(Tersinkron|Diperbarui)/.test(t))gsSet({terakhir:Date.now()});st(t);tampil()};
+const g=go;go=(v,k)=>{g(v,k);tampil()};
+const simpan=sv;sv=q=>{simpan(q);tampil()};
+let jam;
+const tawarkan=(pesan,balik)=>{document.getElementById('pz-urung')?.remove();clearTimeout(jam);const d=document.createElement('div');d.id='pz-urung';d.innerHTML='<span>'+pesan+'</span><button type="button">Urungkan</button>';d.querySelector('button').onclick=()=>{d.remove();balik()};document.body.append(d);jam=setTimeout(()=>d.remove(),7000)};
+const kembalikanHapus=(ruang,akun,urut,rec,saldo)=>{const w=W[ruang];if(akun&&!w.acc.some(a=>a.id==akun.id))w.acc.splice(urut,0,akun);
+rec.forEach(r=>{if(w.rec.some(x=>x.id==r.id))return;w.rec.push(r);if(!saldo)return;const a=w.acc.find(x=>x.id==r.acc),b=r.t=='tf'&&w.acc.find(x=>x.id==r.to);if(a)a.b+=r.t=='in'?r.a:-r.a;if(b)b.b+=r.a});
+w.rec.sort((x,y)=>String(y.d).localeCompare(String(x.d)));sv();go(cur,1)};
+const urungRec=(dr0,id)=>{const ruang=W.c,r=S.rec.find(x=>x.id==id),salin=r&&klon(r);dr0(id);if(salin&&!S.rec.some(x=>x.id==id))tawarkan('Catatan dihapus',()=>kembalikanHapus(ruang,null,0,[salin],true))};
+const urungAcc=(da0,id)=>{const ruang=W.c,urut=S.acc.findIndex(a=>a.id==id),akun=urut>=0&&klon(S.acc[urut]),lama=klon(S.rec);da0(id);if(akun&&!S.acc.some(a=>a.id==id)){const hilang=lama.filter(r=>!S.rec.some(x=>x.id==r.id));tawarkan('Akun dihapus',()=>kembalikanHapus(ruang,akun,urut,hilang,false))}};
+window.pzUrung=(n,f,a)=>n=='delRec'?urungRec(f,a[0]):n=='delAcc'?urungAcc(f,a[0]):f.apply(null,a);
+tampil();
 })();
 </script>
 </body>
