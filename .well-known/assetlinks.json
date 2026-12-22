@@ -1,8 +1,18 @@
-[{
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.web.aiidentity.twa",
+      "sha256_cert_fingerprints": ["BC:1A:4A:89:06:87:24:37:23:78:B8:65:CF:A2:35:EB:D7:C4:6D:8B:2C:3A:79:CA:96:C4:3A:C8:87:1F:47:0F"]
+    }
+  },
+  {
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "id.web.aiidentity.twa",
-        "sha256_cert_fingerprints": ["BC:1A:4A:89:06:87:24:37:23:78:B8:65:CF:A2:35:EB:D7:C4:6D:8B:2C:3A:79:CA:96:C4:3A:C8:87:1F:47:0F"]
+        "package_name": "id.web.aiidentity.paiidy",
+        "sha256_cert_fingerprints": ["77:6A:48:CF:CA:5B:62:6C:B4:E3:4A:C3:84:1E:F2:70:2F:F8:2C:5E:56:21:C0:03:52:09:BE:D4:1F:63:7B:42"]
       }
-    }]
+    }
+]
