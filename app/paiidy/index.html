@@ -3512,7 +3512,7 @@
           w = {};
         new Set([...Object.keys(L), ...Object.keys(R)]).forEach((k) => {
           if (LIST.includes(k) || k == 'g') return;
-          const v = kanon(L[k]) !== kanon(B[k]) ? L[k] : R[k];
+          const v = k == 'pf' && !B.pf && R.pf && !(L.pf && L.pf.set) ? R.pf : kanon(L[k]) !== kanon(B[k]) ? L[k] : R[k];
           if (v !== undefined) w[k] = klon(v);
         });
         LIST.forEach((k) => (w[k] = klon(gabungList(B[k], L[k], R[k]))));
@@ -3557,8 +3557,8 @@
       async function avKirim() {
         if (!gsCfg().avKotor) return;
         const baik = (v) => (typeof v == 'string' && v.length <= 45000 && /^data:image\/jpeg;base64,/.test(v) ? v : ''),
-          j = await gsKirim('simpanav', { p: baik(W.p.av), b: baik(W.b.av) });
-        gsSet({ avKotor: 0, avv: j.avv });
+          j = await gsKirim('simpanav', { p: baik(W.p.av), b: baik(W.b.av), hapus: gsCfg().hapusAv });
+        gsSet({ avKotor: 0, avv: j.avv, hapusAv: {} });
       }
       async function avTarik() {
         const j = await gsKirim('ambilav');
@@ -4111,7 +4111,8 @@
           if (r) localStorage.setItem('mm_rusak', r);
           if (gsCfg().owner) {
             localStorage.removeItem('mm_base');
-            gsSet({ ver: {}, sidik: null, ambil: 1 });
+            gsSet({ ver: {}, sidik: null, ambil: 1, avv: undefined, avKotor: 0 });
+            alert('Data di perangkat ini ' + (r ? 'rusak' : 'hilang') + ', sedang diambil ulang dari database');
           }
         }
       } catch (e) {}
@@ -4630,6 +4631,7 @@
       }
       function delAv(b) {
         delete S.av;
+        gsSet({ hapusAv: { ...gsCfg().hapusAv, [W.c]: 1 } });
         gsSet({ avKotor: 1 });
         sv();
         dr(1);
@@ -8244,7 +8246,7 @@ let n=0;
 const muat=async p=>{n++;ov.classList.add('on');try{return await p}finally{if(!--n)ov.classList.remove('on')}};
 const jeda=ms=>new Promise(r=>setTimeout(r,ms));
 const post=gsPost;gsPost=o=>muat(post(o));
-const kirim=gsKirim;gsKirim=(a,d)=>['cek','load','save','ambilav','simpanav','logout'].includes(a)?kirim(a,d):muat(kirim(a,d));
+const kirim=gsKirim;gsKirim=(a,d)=>['cek','load','save','ops','ambilav','simpanav','logout'].includes(a)?kirim(a,d):muat(kirim(a,d));
 const sink=sinkronkan;sinkronkan=m=>m?muat(sink(m)):sink(m);
 const kurs=pzKurs;pzKurs=m=>m?muat(kurs(m)):kurs(m);
 const tanya=ask;ask=(msg,fn,lb,dg)=>tanya(msg,lb=='Simpan'?()=>{muat(jeda(450)).then(()=>bunyi(660,880));return fn()}:fn,lb,dg);
@@ -8401,6 +8403,49 @@ const urungRec=(dr0,id)=>{const ruang=W.c,r=S.rec.find(x=>x.id==id),salin=r&&klo
 const urungAcc=(da0,id)=>{const ruang=W.c,urut=S.acc.findIndex(a=>a.id==id),akun=urut>=0&&klon(S.acc[urut]),lama=klon(S.rec);da0(id);if(akun&&!S.acc.some(a=>a.id==id)){const hilang=lama.filter(r=>!S.rec.some(x=>x.id==r.id));tawarkan('Akun dihapus',()=>kembalikanHapus(ruang,akun,urut,hilang,false))}};
 window.pzUrung=(n,f,a)=>n=='delRec'?urungRec(f,a[0]):n=='delAcc'?urungAcc(f,a[0]):f.apply(null,a);
 tampil();
+})();
+</script>
+<script>
+/* ===== sinkron per perubahan: database acuan, perangkat hanya mengirim yang diubah ===== */
+(() => {
+const DAFTAR=['acc','rec','bud','debt','goal','plan','todo'];
+const baca=()=>{try{const a=JSON.parse(localStorage.getItem('mm_antre'));if(a&&a.u===gsCfg().owner)return a.ops}catch(e){}return[]};
+const tulisAntre=ops=>localStorage.setItem('mm_antre',JSON.stringify({u:gsCfg().owner,ops}));
+const sama=(a,b)=>kanon(a===undefined?null:a)===kanon(b===undefined?null:b);
+const beda=(A,B)=>{const out=[];
+for(const r of['p','b']){const a=normRuang(A[r]),b=normRuang(B[r]);
+const banding=(x,y,o)=>{const X=new Map((x||[]).map(i=>[String(i.id),i])),Y=new Map((y||[]).map(i=>[String(i.id),i]));
+Y.forEach((v,id)=>{if(!X.has(id)||!sama(X.get(id),v))out.push({...o,id,v})});X.forEach((v,id)=>{if(!Y.has(id))out.push({...o,id,v:null})})};
+DAFTAR.forEach(l=>banding(a[l],b[l],{r,l}));
+new Set([...Object.keys(a.g||{}),...Object.keys(b.g||{})]).forEach(j=>banding((a.g||{})[j],(b.g||{})[j],{r,l:'g',j}));
+Object.keys(b).forEach(key=>{if(!DAFTAR.includes(key)&&key!='g'&&key!='av'&&!sama(a[key],b[key]))out.push({r,key,v:b[key]})})}
+if(!sama(A.sh,B.sh))out.push({key:'sh',v:B.sh});return out};
+let bayang=klon(W);
+const simpan=sv;
+sv=q=>{simpan(q);if(q||tahan||keluar||!gsCfg().owner)return;
+try{const kini=JSON.parse(localStorage.getItem('mm')),ops=beda(bayang,kini);bayang=kini;
+const hapus=ops.filter(o=>o.v===null).length;
+if(hapus>=4&&!confirm('Hapus '+hapus+' item dari database? Tekan Batal jika Anda tidak sedang menghapus.')){gsSet({ambil:1});jadwalSinkron(300);return}
+if(ops.length){tulisAntre(baca().concat(ops));jadwalSinkron()}}catch(e){}};
+const pasangAsli=gsPasang;
+gsPasang=(j,q)=>{pasangAsli(j,q);bayang=klon(W)};
+const terapkan=j=>{if(!j.data||baca().length||$('#md').classList.contains('on'))return false;
+tahan=1;try{gsPasang(j,1)}finally{tahan=0}basisSet(j.data);gsSet({sidik:sidik(),ambil:0});return true};
+sinkronkan=async manual=>{
+if(!gsAktif()){if(manual)gsLayar();return}
+if(sk.jalan){sk.ulang=1;return}
+clearTimeout(sk.t);sk.jalan=1;sk.mati=0;statusSink();
+try{const ops=baca();let j;
+if(ops.length){j=await gsKirim('ops',ops);tulisAntre(baca().slice(ops.length))}
+else{j=await gsKirim('cek');if(manual||gsCfg().ambil||j.versi!==(gsCfg().ver||{})[gsCfg().user])j=await gsKirim('load')}
+if('data'in j){if(!j.data){await gsKirim('save',{...W,p:{...W.p,av:undefined},b:{...W.b,av:undefined}})}else if(terapkan(j))gsVersi(j.versi)}
+await avKirim();
+const c=gsCfg();if(c.avv===undefined){if(j.avv)await avTarik();else{gsSet({avv:'',avKotor:W.p.av||W.b.av?1:0})}}else if(j.avv!==c.avv&&!c.avKotor)await avTarik();
+if(!baca().length)gsSet({sidik:sidik()});
+sk.gagal=0;statusSink('Tersinkron '+new Date().toTimeString().slice(0,5));if(manual)alert('Sinkron selesai');
+}catch(e){const habis=/Sesi berakhir/.test(e.message);if(!habis){sk.gagal=1;setTimeout(()=>jadwalSinkron(20000),0)}if(manual||habis)alert('Gagal: '+e.message)}
+finally{sk.jalan=0;tandai();statusSink();if(!sk.gagal&&!sk.mati&&(sk.ulang||baca().length)){sk.ulang=0;jadwalSinkron(800)}}};
+cekJauh=async()=>{if(!sk.mati&&!tahan)await sinkronkan()};
 })();
 </script>
 </body>
