@@ -1,5 +1,5 @@
 // Ambil versi terbaru dari jaringan; pakai cache saat offline
-const CACHE = 'paiidy-v16';
+const CACHE = 'paiidy-v17';
 const ASET = ['./', 'index.html', 'manifest.webmanifest', 'appicons/icon-192.png', 'appicons/icon-512.png'];
 self.addEventListener('install', (e) => {
   // add satu per satu: satu berkas hilang tidak menggagalkan pemasangan
