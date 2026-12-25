@@ -4716,7 +4716,7 @@
           const m = spendBulan(),
             l = S.bud.reduce((s, b) => s + b.l, 0),
             u = S.bud.reduce((s, b) => s + (m[b.c] || 0), 0);
-          return [rp(l - u), 'Sisa anggaran 30 hari'];
+          return [rp(l - u), 'Sisa anggaran bulan ini'];
         }
         if (k == 'utang') {
           const f = (t) => S.debt.filter((d) => d.t == t && !d.ok).reduce((s, d) => s + d.a, 0);
@@ -4876,7 +4876,7 @@
           gear = akun
             ? `<button class="ic" style="margin-left:auto;flex:none" aria-label="Pengaturan kartu" aria-expanded="false" onclick="const p=$('#acset');p.hidden=!p.hidden;this.setAttribute('aria-expanded',!p.hidden);if(!p.hidden)p.scrollIntoView({block:'nearest',behavior:'smooth'})">${I('gear')}</button>`
             : '',
-          atur = akun ? `<div id="acset" hidden><p class="mt" style="margin:14px 0 0">Hanya menyembunyikan kartu dari Beranda. Akun dan catatannya tetap tersimpan.</p><button class="bt gr" onclick="setIc('${id}')">Ubah Ikon Akun</button><button class="bt gr" onclick="setLm('${id}')">Atur Limit Kredit${a.lm > 0 ? ' (' + rp(a.lm) + ')' : ''}</button><button class="bt dg" onclick="rmCard('${id}')">Hapus dari Beranda</button>${colUI(id, ac)}</div>` : '';
+          atur = akun ? `<div id="acset" hidden><p class="mt" style="margin:14px 0 0">Hanya menyembunyikan kartu dari Beranda. Akun dan catatannya tetap tersimpan.</p><label style="display:block;margin-top:12px">Nama Akun<input id="acnm" data-raw="1" maxlength="30" value="${esc(a.n)}"></label><button class="bt gr" onclick="gantiNama('${id}')">Simpan Nama</button><button class="bt gr" onclick="setIc('${id}')">Ubah Ikon Akun</button><button class="bt gr" onclick="setLm('${id}')">Atur Limit Kredit${a.lm > 0 ? ' (' + rp(a.lm) + ')' : ''}</button><button class="bt dg" onclick="rmCard('${id}')">Hapus dari Beranda</button>${colUI(id, ac)}</div>` : '';
         $('#pc').innerHTML =
           `<div class="top" style="gap:14px"><div class="av" style="width:48px;height:48px;background:${ac};color:${tcol(ac)};--lf:${lfOf(ac)};border:0">${lk || cd ? I(lk ? 'repeat' : ic2(cd.k)) : icoIn(a.ic)}</div><div><div class="mt">${lk ? 'Terhubung dari akun ' + onm() : cd ? 'Kartu ringkasan' : 'Akun'}</div><b style="font-size:18px">${esc(a.n)}</b></div>${gear}</div><div class="big" style="margin:14px 0 4px;display:flex;align-items:center;gap:10px"><span data-v="${id}">${fv(id)}</span><span class="eye" data-e="${id}" onclick="eyeTog('${id}')" style="color:var(--mt)">${I(hv(id) ? 'eyeoff' : 'eye')}</span></div>${body}${akun ? atur : colUI(id, ac)}<i hidden data-kartu="${id}"></i><button class="bt gr" onclick="closeProf()">Tutup</button>`;
         pvShow();
@@ -5021,15 +5021,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
           );
         },
         catatan() {
-          const t = S.rec.reduce((s, r) => s + (r.t == 'in' ? r.a : r.t == 'tf' ? 0 : -r.a), 0);
-          return (
-            `<div class="mt" style="padding:0 4px 8px">SEMUA CATATAN · ∑ ${rp(t)}</div>` +
-            `<div class="card">${
-              S.rec.length
-                ? S.rec.map((r) => recRow(r, 1)).join('')
-                : `<div class="row rr" role="button" tabindex="0" style="cursor:pointer" onclick="addRec0()" onkeydown="if(event.key=='Enter')addRec0()"><div style="display:flex;align-items:center;gap:12px;min-width:0"><span class="kc" style="width:28px;height:28px;background:#8884">${I('plus')}</span><div style="min-width:0"><b>Belum ada catatan</b><div class="mt">Ketuk untuk menambah</div></div></div><b class="mt">${rp(0)}</b></div>`
-            }</div>`
-          );
+          return ctHal(S.rec);
         },
         st_saldo() {
           return stPage('saldo');
@@ -5064,7 +5056,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
         anggaran() {
           const m = spendBulan();
           return S.bud.length
-            ? `<div class="card">${S.bud
+            ? `<div class="card"><div class="mt" style="margin-bottom:10px">Periode: bulan kalender ${new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })} (bukan 30 hari terakhir)</div>${S.bud
                 .map((b) => {
                   const s = m[b.c] || 0,
                     p = Math.min(100, (s / b.l) * 100),
@@ -5389,7 +5381,9 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
       function delAcc(id) {
         if (S.acc.length < 2) return alert('Minimal harus ada satu akun.');
         {
+          const kena = S.plan.filter((p) => (p.acc || S.acc[0].id) == id).map((p) => p.n);
           S.acc = S.acc.filter((a) => a.id != id);
+          if (kena.length) alert('Akun ini dipakai rencana: ' + kena.join(', ') + '. Buka Rencana, ketuk Ubah, lalu pilih akun baru.');
           const ada = (x) => S.acc.some((a) => a.id == x);
           S.rec = S.rec.filter((r) => (r.t == 'tf' ? ada(r.acc) || ada(r.to) : r.acc != id));
           sv();
@@ -5464,18 +5458,27 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
           },
         );
         const el = $('#fm').elements;
-        if (o) ['n', 'a', 't', 'c', 'acc', 'ul', 'iv', 'd'].forEach((k) => o[k] != null && (el[k].value = o[k]));
+        if (o) ['n', 'a', 't', 'c', 'acc', 'ul', 'iv', 'd'].forEach((k) => o[k] != null && (k != 'acc' || S.acc.some((a) => a.id == o.acc)) && (el[k].value = o[k]));
         else if (kat) el.c.value = kat;
+        if (o && o.acc && !S.acc.some((a) => a.id == o.acc)) {
+          el.acc.add(new Option('Pilih akun baru', ''), 0);
+          el.acc.value = '';
+          el.acc.required = true;
+        }
       }
       // konfirmasi: bayar = catat transaksi lalu majukan jadwal; lewati = majukan saja
       function planAksi(id, bayar, dariNotif) {
         const p = S.plan.find((x) => x.id == id);
         if (!p) return;
-        const a = S.acc.find((x) => x.id == p.acc) || S.acc[0],
+        const a = p.acc ? S.acc.find((x) => x.id == p.acc) : S.acc[0],
           jatuh = p.d,
           awal = { ...p },
-          rid = 'pl_' + p.id + '_' + p.d;
-        if (!a) return alert('Belum ada akun. Tambahkan akun dulu.');
+          rid = 'pl_' + p.id + '_' + p.d + (p.ul ? '' : '_1');
+        if (bayar && !a) {
+          alert(S.acc.length ? 'Akun untuk pembayaran ini sudah dihapus. Pilih akun baru.' : 'Belum ada akun. Tambahkan akun dulu.');
+          if (S.acc.length) addPlan(p.id);
+          return;
+        }
         ask(
           bayar
             ? `Catat ${esc(p.n)} ${rp(p.a)} dari/ke akun ${esc(a.n)} hari ini?`
@@ -5488,7 +5491,9 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
               a.b += p.t == 'in' ? p.a : -p.a;
               S.rec.sort((x, y) => y.d.localeCompare(x.d));
             }
-            const d = berikut(p, p.d);
+            let d = berikut(p, p.d);
+            // lewati periode yang pembayarannya sudah tercatat
+            while (d && S.rec.some((r) => r.id == 'pl_' + p.id + '_' + d)) d = berikut(p, d);
             if (d) p.d = d;
             else S.plan = S.plan.filter((x) => x !== p);
             S.plan.sort((x, y) => x.d.localeCompare(y.d));
@@ -8265,7 +8270,7 @@ const base=R.gen; R.gen=v=>GEN.includes(v)?gen(v):base(v); GEN.forEach(k=>R[k]=(
 let tab='pm';
 window.pzTab=t=>{tab=t;go(cur,1)};
 R.utang=()=>`<div class="pz-tab">${[['pm','Saya meminjam'],['pj','Dipinjamkan']].map(([t,l])=>`<button class="${tab==t?'on':''}" onclick="pzTab('${t}')">${l}<b>${rp(S.debt.filter(d=>d.t==t&&!d.ok).reduce((s,d)=>s+d.a,0))}</b></button>`).join('')}</div>`+cards('debt',S.debt.filter(d=>d.t==tab),(d,m)=>{const paid=(m.pay||[]).reduce((s,p)=>s+p.a,0),tot=m.tot||d.a;return`<b>${esc(d.w)}</b><div>${d.ok?'Lunas':'Sisa '+rp(d.a)} <span class="mt">dari ${rp(tot)}</span></div>${bar(d.ok?100:(tot-d.a)/tot*100)}${(m.pay||[]).map(p=>`<div class="mt">${p.d}: ${rp(p.a)}</div>`).join('')}${masa(m)}${d.ok?'':`<button class="btn o" onclick="pzPay('${d.id}')">Bayar / angsur</button>`}`},'Belum ada catatan');
-R.rencana=()=>cards('plan',S.plan,(p,m)=>`<b>${esc(p.n)}</b><div style="color:var(${p.t=='in'?'--inc':'--ex'})">${p.t=='in'?'+':'−'} ${rp(p.a)}</div><div class="mt">${p.t=='ex'?esc(p.c)+' · ':''}${jadwal(p)} · jatuh tempo ${p.d}</div><div style="margin-top:8px">${planTombol(p,0)} <button type="button" class="btn o" onclick="addPlan('${p.id}')">Ubah</button></div>`,'Belum ada rencana');
+R.rencana=()=>cards('plan',S.plan,(p,m)=>`<b>${esc(p.n)}</b><div style="color:var(${p.t=='in'?'--inc':'--ex'})">${p.t=='in'?'+':'−'} ${rp(p.a)}</div><div class="mt">${p.t=='ex'?esc(p.c)+' · ':''}${jadwal(p)} · jatuh tempo ${p.d}${(a=>a?' · akun '+esc(a.n):'')(p.acc?S.acc.find(a=>a.id==p.acc):S.acc[0])}</div>${p.acc&&!S.acc.some(a=>a.id==p.acc)?'<div class="mt ex">Akun sudah dihapus. Ketuk Ubah untuk memilih akun.</div>':''}<div style="margin-top:8px">${planTombol(p,0)} <button type="button" class="btn o" onclick="addPlan('${p.id}')">Ubah</button></div>`,'Belum ada rencana');
 R.tujuan=()=>cards('goal',S.goal,(g,m)=>{const s=m.steps||[];return`<b>${esc(g.n)}</b><div>${rp(g.s)} / ${rp(g.t)} (${Math.round(g.s/g.t*100)||0}%)</div>${bar(g.s/g.t*100)}${masa(m)}<div class="pz-flow">${s.map((t,i)=>`<div class="pz-n ${t.ok?'ok':''}"><span onclick="pzStep('${g.id}',${i},'t')">${t.ok?'✓ ':''}${esc(t.n)}</span><span><button onclick="pzStep('${g.id}',${i},'u')" aria-label="Naikkan">▲</button><button onclick="pzStep('${g.id}',${i},'d')" aria-label="Hapus">✕</button></span></div>`).join('')}</div><button class="btn o" onclick="pzStep('${g.id}',0,'a')">+ Tahap</button> <button class="btn o" onclick="addGoal('${g.id}')">+ Tabungan</button>`},'Belum ada tujuan');
 const modal=(title,f,ok)=>{const fm=$('#fm');fm.innerHTML=`<h3>${title}</h3>`+f.map(([k,l,y,v])=>`<label>${l}</label>`+(y=='pr'?`<select name="${k}">${[1,2,3].map(n=>`<option value="${n}" ${n==(v||2)?'selected':''}>${PR[n]}</option>`).join('')}</select>`:`<input name="${k}" type="${y}" ${y=='checkbox'?(v?'checked':''):y=='file'?'accept="image/*"':`value="${esc(String(v??''))}"`} ${k=='n'?'required':''} ${y=='url'?'pattern="https://(drive|docs)[.]google[.]com/.*" title="Tempel link dari Google Drive" placeholder="https://drive.google.com/..."':''}>`)).join('')+`<div class="pz-t"><button type="button" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;fm.onsubmit=async e=>{e.preventDefault();const d=new FormData(fm);await ok(Object.fromEntries(d),d);cl();done()};$('#md').classList.add('on')};
 const shrink=async f=>{const b=await createImageBitmap(f),s=Math.min(1,240/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)};
@@ -8561,16 +8566,20 @@ const pasangAsli=gsPasang;
 gsPasang=(j,q)=>{pasangAsli(j,q);bayang=klon(W)};
 const terapkan=j=>{if(!j.data||baca().length||$('#md').classList.contains('on'))return false;
 tahan=1;try{gsPasang(j,1)}finally{tahan=0}basisSet(j.data);gsSet({sidik:sidik(),ambil:0});return true};
+// sekali tiap aplikasi dibuka: ambil ulang data dan foto walau versinya tampak sama
+let segar=1;
 sinkronkan=async manual=>{
 if(!gsAktif()){if(manual)gsLayar();return}
 if(sk.jalan){sk.ulang=1;return}
 clearTimeout(sk.t);sk.jalan=1;sk.mati=0;statusSink();
 try{const ops=baca();let j;
 if(ops.length){j=await gsKirim('ops',ops);tulisAntre(baca().slice(ops.length))}
-else{j=await gsKirim('cek');if(manual||gsCfg().ambil||j.versi!==(gsCfg().ver||{})[gsCfg().user])j=await gsKirim('load')}
+else{j=await gsKirim('cek');if(manual||segar||gsCfg().ambil||j.versi!==(gsCfg().ver||{})[gsCfg().user])j=await gsKirim('load')}
 if('data'in j){if(!j.data){await gsKirim('save',{...W,p:{...W.p,av:undefined},b:{...W.b,av:undefined}})}else if(terapkan(j))gsVersi(j.versi)}
+const muatAv=segar&&j.avv&&!gsCfg().avKotor;
 await avKirim();
-const c=gsCfg();if(c.avv===undefined){if(j.avv)await avTarik();else{gsSet({avv:'',avKotor:W.p.av||W.b.av?1:0})}}else if(j.avv!==c.avv&&!c.avKotor)await avTarik();
+const c=gsCfg();if(c.avv===undefined){if(j.avv)await avTarik();else{gsSet({avv:'',avKotor:W.p.av||W.b.av?1:0})}}else if((muatAv||j.avv!==c.avv)&&!c.avKotor)await avTarik();
+segar=0;
 if(!baca().length)gsSet({sidik:sidik()});
 sk.gagal=0;statusSink('Tersinkron '+new Date().toTimeString().slice(0,5));if(manual)alert('Sinkron selesai');
 }catch(e){const habis=/Sesi berakhir/.test(e.message);if(!habis){sk.gagal=1;setTimeout(()=>jadwalSinkron(20000),0)}if(manual||habis)alert('Gagal: '+e.message)}
@@ -8617,6 +8626,203 @@ document.addEventListener('input', (e) => {
   const t = e.target;
   if ((t.type == 'text' || t.tagName == 'TEXTAREA') && /[<>`]/.test(t.value)) t.value = t.value.replace(/[<>`]/g, '');
 }, true);
+</script>
+<script>
+// menghapus transaksi dari pembayaran terencana memundurkan jadwalnya
+(() => {
+  function mundur(r) {
+    const m = r && String(r.id).match(/^pl_(.+)_(\d{4}-\d\d-\d\d)(_1)?$/);
+    if (!m) return null;
+    const [, id, tgl, sekali] = m,
+      cari = () => S.plan.find((x) => x.id == id),
+      p = cari();
+    const beres = () => { S.plan.sort((x, y) => x.d.localeCompare(y.d)); sv(); go(cur, 1); };
+    if (p) {
+      // pembayaran mana pun yang dihapus membuat tanggalnya jatuh tempo lagi
+      if (!(tgl < p.d)) return null;
+      const lanjut = p.d;
+      p.d = tgl;
+      beres();
+      return () => { const q = cari(); if (q) q.d = lanjut; beres(); };
+    }
+    if (!sekali) return null;
+    S.plan.push({ id, t: r.t, n: r.n, a: r.a, c: r.c, acc: r.acc, ul: '', iv: 1, d: tgl });
+    beres();
+    return () => { S.plan = S.plan.filter((x) => x.id != id); beres(); };
+  }
+  const asli = window.pzUrung;
+  window.pzUrung = (n, f, a) => {
+    const salin = n == 'delRec' && { ...S.rec.find((x) => x.id == a[0]) };
+    asli(n, f, a);
+    if (!salin || !salin.id || S.rec.some((x) => x.id == salin.id)) return;
+    const maju = mundur(salin);
+    if (maju) document.querySelector('#pz-urung button')?.addEventListener('click', maju);
+  };
+})();
+</script>
+<style>
+/* ikon akun di kiri atas tanpa kotak, nama di sampingnya */
+.acc .ac>.an{flex-direction:row;align-items:center;gap:6px}
+.acc .ac>.an .mi{display:grid;place-items:center;width:26px;height:26px;margin:0;flex:none;background:transparent}
+.acc .ac>.an .mi .sv{width:20px;height:20px}
+.acc .ac>.an .mi .lg{width:22px;height:22px;object-fit:contain}
+.acc .ac>.an .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* cari & filter catatan */
+.ct-top{display:flex;gap:8px;margin-bottom:8px}
+.ct-top input{flex:1;min-width:0;margin:0;min-height:44px}
+.ct-top .btn{flex:none;width:auto;margin:0;min-height:44px}
+.ct-chip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.ct-chip .btn{width:100%;margin:0;padding:6px 2px;min-height:40px;font-size:13px}
+.ct-sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+</style>
+<script>
+const ctF = { q: '', t: '', a: '', c: '', w: '', buka: false };
+let ctData = [];
+function ctSaring() {
+  const nama = (id) => (S.acc.find((a) => a.id == id) || { n: '' }).n,
+    q = ctF.q.trim().toLowerCase(),
+    hari = lokal(new Date()).slice(0, 10),
+    awal = lokal(new Date(Date.now() - 29 * 864e5)).slice(0, 10),
+    [y, b] = hari.split('-').map(Number),
+    lalu = new Date(Date.UTC(y, b - 2, 1)).toISOString().slice(0, 7);
+  return ctData.filter((r) => {
+    const d = String(r.d);
+    return (!ctF.t || r.t == ctF.t) && (!ctF.a || r.acc == ctF.a || r.to == ctF.a) && (!ctF.c || r.c == ctF.c) &&
+      (!ctF.w || (ctF.w == '30' ? d >= awal && d <= hari : d.startsWith(ctF.w == 'ini' ? hari.slice(0, 7) : lalu))) &&
+      (!q || [r.n, r.c, nama(r.acc), nama(r.to), r.a, rp(r.a), d].join(' ').toLowerCase().includes(q));
+  });
+}
+function ctHasil() {
+  const l = ctSaring(),
+    n = ['t', 'a', 'c', 'w'].filter((k) => ctF[k]).length,
+    total = l.reduce((s, r) => s + (r.t == 'in' ? r.a : r.t == 'tf' ? 0 : -r.a), 0);
+  return { n, html: `<div class="mt" style="padding:0 4px 8px">${l.length} catatan · ∑ ${rp(total)}${n || ctF.q ? ' · <a href="#" onclick="ctReset();return false">Reset</a>' : ''}</div><div class="card">${l.length ? l.map((r) => recRow(r, 1)).join('') : (ctData.length ? '<p class="mt">Tidak ada catatan yang cocok. Ubah kata kunci atau reset filter.</p>' : '<div class="row rr" role="button" tabindex="0" style="cursor:pointer" onclick="addRec0()" onkeydown="if(event.key==\'Enter\')addRec0()"><div><b>Belum ada catatan</b><div class="mt">Ketuk untuk menambah</div></div></div>')}</div>` };
+}
+function ctHal(data) {
+  ctData = data;
+  if (ctF.a && !S.acc.some((a) => a.id == ctF.a)) ctF.a = '';
+  if (ctF.c && !data.some((r) => r.c == ctF.c)) ctF.c = '';
+  const h = ctHasil(),
+    opt = (v, l, k) => `<option value="${esc(v)}"${ctF[k] == v ? ' selected' : ''}>${esc(l)}</option>`,
+    sel = (k, label, isi) => `<label>${label}<select onchange="ctSet('${k}',this.value)">${opt('', 'Semua', k)}${isi}</select></label>`;
+  return `<div class="ct-top"><input type="search" data-raw="1" placeholder="Cari catatan, akun, jumlah…" aria-label="Cari catatan" value="${esc(ctF.q)}" oninput="ctCari(this.value)"><button type="button" class="btn${h.n ? '' : ' o'}" aria-expanded="${ctF.buka}" onclick="ctF.buka=!ctF.buka;go(cur,1)">Filter${h.n ? ' (' + h.n + ')' : ''}</button></div>` +
+    (ctF.buka ? `<div class="card"><div class="ct-chip">${[['', 'Semua'], ['in', 'Masuk'], ['ex', 'Keluar'], ['tf', 'Transfer']].map(([v, l]) => `<button type="button" class="btn${ctF.t == v ? '' : ' o'}" onclick="ctSet('t','${v}')">${l}</button>`).join('')}</div><div class="ct-sel">${sel('w', 'Waktu', opt('ini', 'Bulan ini', 'w') + opt('lalu', 'Bulan lalu', 'w') + opt('30', '30 hari terakhir', 'w'))}${sel('a', 'Akun', S.acc.map((a) => opt(a.id, a.n, 'a')).join(''))}${sel('c', 'Kategori', [...new Set(data.map((r) => r.c))].sort().map((c) => opt(c, c, 'c')).join(''))}</div></div>` : '') +
+    `<div id="ct-hasil">${h.html}</div>`;
+}
+let ctJeda;
+function ctCari(v) {
+  ctF.q = v;
+  clearTimeout(ctJeda);
+  ctJeda = setTimeout(() => { const e = $('#ct-hasil'); if (e) e.innerHTML = ctHasil().html; }, 200);
+}
+function ctSet(k, v) { ctF[k] = v; go(cur, 1); }
+function ctReset() { Object.assign(ctF, { q: '', t: '', a: '', c: '', w: '' }); go(cur, 1); }
+function gantiNama(id) {
+  const a = S.acc.find((x) => x.id == id),
+    n = $('#acnm').value.replace(/[<>"`]/g, '').trim();
+  if (!a) return;
+  if (!n) return alert('Nama akun tidak boleh kosong.');
+  if (S.acc.some((x) => x.id != id && x.n.toLowerCase() == n.toLowerCase())) return alert('Nama itu sudah dipakai akun lain.');
+  a.n = n;
+  sv();
+  go(cur, 1);
+  accOv(id);
+}
+</script>
+<style>
+/* tombol silang untuk kartu overlay yang belum punya tombol tutup */
+#fm,#pc{position:relative}
+.ov-x{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--ln);color:var(--tx);font-size:16px;line-height:36px;text-align:center;cursor:pointer;z-index:5}
+#fm:has(>.ov-x)>h3:first-child,#fm:has(>.ov-x)>h3:first-of-type,#pc:has(>.ov-x)>h3:first-child,#pc:has(>.ov-x)>.top,#pc:has(>.ov-x)>#lg>h3{padding-right:44px}
+</style>
+<script>
+(() => {
+  const kartu = [['#fm', () => cl()], ['#pc', () => closeProf()]];
+  const adaTutup = (el) => [...el.querySelectorAll('button:not(.ov-x)')].some((b) =>
+    /^(batal|tutup|selesai)$/i.test(b.textContent.trim()) || /^(cl|closeProf)\(\);?$/.test(b.getAttribute('onclick') || '') || b.getAttribute('aria-label') == 'Tutup');
+  kartu.forEach(([sel, tutup]) => {
+    const el = $(sel);
+    const atur = () => {
+      let x = el.querySelector(':scope>.ov-x');
+      // kartu panjang tetap diberi silang, karena tombol Tutup di bawah belum terlihat
+      if (!el.firstElementChild || (adaTutup(el) && el.scrollHeight <= el.clientHeight + 4)) return x && x.remove();
+      if (x) return;
+      x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'ov-x';
+      x.textContent = '✕';
+      x.setAttribute('aria-label', 'Tutup');
+      x.onclick = (e) => { e.stopPropagation(); tutup(); };
+      el.append(x);
+    };
+    new MutationObserver(atur).observe(el, { childList: true, subtree: true });
+    atur();
+  });
+  // tombol Esc di keyboard menutup kartu yang sedang terbuka
+  addEventListener('keydown', (e) => {
+    if (e.key != 'Escape') return;
+    if ($('#cf').classList.contains('on')) $('#cf').classList.remove('on');
+    else if ($('#md').classList.contains('on')) cl();
+    else if ($('#pv').classList.contains('on')) closeProf();
+  });
+})();
+</script>
+<style>
+.st-h{margin:18px 4px 6px;font-size:12px;font-weight:700;color:var(--mt);text-transform:uppercase!important;letter-spacing:.6px}
+.st-g{background:var(--sf);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+.st-g>*+*{border-top:1px solid var(--ln)}
+.st-g .card{margin:0;border:0;border-radius:0;background:none;box-shadow:none;padding:12px 14px}
+.st-g .card>h3{margin:0 0 6px;font-size:14px}
+.st-r{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;cursor:pointer}
+.st-r .sv{flex:none;width:20px;height:20px;fill:none}
+.st-r>div{flex:1;min-width:0}
+.st-r>.st-p{color:var(--mt)}
+.st-p .sv{transform:rotate(-90deg)}
+.st-g summary{list-style:none}
+.st-g summary::-webkit-details-marker{display:none}
+.st-g details[open]>summary .st-p .sv{transform:none}
+.st-bahaya{border-color:var(--ex)}
+.st-bahaya b,.st-bahaya h3,.st-bahaya .st-r>.sv{color:var(--ex)}
+</style>
+<script>
+(() => {
+  const buka = {};
+  const lama = R.pengaturan;
+  R.pengaturan = () => {
+    const t = document.createElement('template');
+    t.innerHTML = lama();
+    const kartu = [...t.content.children],
+      baris = [...t.content.querySelectorAll('.card>.row[onclick]')],
+      sisa = new Set(kartu.filter((c) => !c.querySelector(':scope>.row[onclick]')));
+    const ambil = (kata) => {
+      const c = [...sisa].find((x) => x.textContent.trim().toLowerCase().startsWith(kata));
+      if (c) sisa.delete(c);
+      return c ? c.outerHTML : '';
+    };
+    const panah = `<span class="st-p">${I('chev') || '›'}</span>`;
+    const menu = (judul, ikon) => {
+      const i = baris.findIndex((r) => r.querySelector('b').textContent == judul);
+      if (i < 0) return '';
+      const [r] = baris.splice(i, 1);
+      return `<div class="st-r" role="button" tabindex="0" onclick="${esc(r.getAttribute('onclick'))}" onkeydown="if(event.key=='Enter')this.click()">${I(ikon)}<div>${r.firstElementChild.innerHTML}</div>${panah}</div>`;
+    };
+    const lipat = (k, ikon, judul, ket, isi) =>
+      isi ? `<details ${buka[k] ? 'open' : ''} ontoggle="pzLipat('${k}',this.open)"><summary class="st-r">${I(ikon)}<div><b>${judul}</b><div class="mt">${ket}</div></div>${panah}</summary>${isi}</details>` : '';
+    const grup = (judul, isi, kelas = '') => (isi ? `<h2 class="st-h">${judul}</h2><div class="st-g ${kelas}">${isi}</div>` : '');
+    window.pzLipat = (k, v) => (buka[k] = v);
+    let html =
+      grup('Data keuangan', menu('Akun', 'wallet') + menu('Kategori', 'layers') + menu('Kurs Mata Uang', 'coins') + ambil('hitung utang')) +
+      grup('Tampilan & suara', menu('Mode Gelap', 'moon') + ambil('efek suara') + lipat('sembunyi', 'eye', 'Sembunyikan jumlah', 'Pilih saldo yang disamarkan', ambil('sembunyikan'))) +
+      grup('Keamanan & izin', ambil('keamanan') + lipat('izin', 'shield', 'Izin aplikasi', 'Notifikasi, lokasi, penyimpanan', ambil('izin'))) +
+      grup('Cadangan & pemulihan', menu('Impor / Ekspor', 'file') + ambil('riwayat'));
+    const bahaya = menu('Hapus Semua Data', 'target') + ambil('hapus akun'),
+      tentang = menu('Tentang PAIIDY', 'help');
+    // bagian yang belum dikelompokkan tetap ditampilkan
+    const lain = baris.map((r) => r.outerHTML).join('') + [...sisa].map((c) => c.outerHTML).join('');
+    return html + grup(lain ? 'Lainnya' : 'Tentang', lain + tentang) + grup('Zona berbahaya', bahaya, 'st-bahaya');
+  };
+  if (cur == 'pengaturan') go(cur, 1);
+})();
 </script>
 </body>
 </html>
