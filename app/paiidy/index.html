@@ -2726,7 +2726,7 @@
       <div id="ha" style="display: flex; gap: 6px"></div>
     </header>
     <main id="mn"></main>
-    <button class="fab" id="fab" onclick="fabTambah()" aria-label="Tambah">+</button>
+    <button class="fab" id="fab" onclick="fabTambah()" aria-label="Tambah"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
     <div id="dr">
       <nav id="nav"></nav>
       <div class="bd" onclick="dr(0)"></div>
@@ -3434,7 +3434,7 @@
             } catch (e) {}
             setTimeout(() => {
               try {
-                ['mm', 'mm_s', 'mm_base'].forEach((k) => localStorage.removeItem(k));
+                ['mm', 'mm_s', 'mm_base', 'mm_antre'].forEach((k) => localStorage.removeItem(k));
                 sessionStorage.removeItem('mm_s');
               } catch (e) {}
               gsSet({ owner: '', ver: {}, sidik: null, tok: '', em: '', pulih: '', avv: undefined, avKotor: 0 });
@@ -4403,10 +4403,15 @@
         const td = S.todoOn ? (S.todo || []).filter((x) => !x.ok) : [],
           n = [],
           w = lokal(new Date(Date.now() + 7 * 864e5)).slice(0, 10),
-          m = spend(30);
+          m = spendBulan();
+        // harian tampil saat jatuh tempo, pekanan 2 hari sebelumnya, lainnya 7 hari
         S.plan
-          .filter((p) => p.d <= w)
-          .forEach((p) => n.push(`${p.t == 'ex' ? 'Bayar' : 'Terima'} ${p.n} ${rp(p.a)} (${p.d})`));
+          .filter((p) => p.d <= (p.ul == 'h' ? geser(0) : p.ul == 'm' ? geser(2) : w))
+          .forEach((p) =>
+            n.push(
+              `<div style="width:100%"><b>${p.t == 'ex' ? 'Bayar' : 'Terima'} ${esc(p.n)}</b> ${rp(p.a)}<div class="mt">${p.d < geser(0) ? 'Terlewat, ' : ''}${p.d} · ${jadwal(p)}</div>${planTombol(p, 1)}</div>`,
+            ),
+          );
         S.bud.forEach((b) => {
           const s = m[b.c] || 0;
           if (s >= b.l * 0.8) n.push(`Anggaran ${b.c} ${s > b.l ? 'terlampaui' : 'hampir habis'}`);
@@ -4453,7 +4458,9 @@
           ? Promise.resolve()
           : new Promise((ok, gagal) => {
               const sc = document.createElement('script');
-              sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js';
+              sc.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+              sc.integrity = 'sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL';
+              sc.crossOrigin = 'anonymous';
               sc.onload = ok;
               sc.onerror = () => gagal(Error('x'));
               document.head.appendChild(sc);
@@ -4702,7 +4709,7 @@
       function cval(k) {
         const n = (x) => (S.g[x] || []).length;
         if (k == 'anggaran') {
-          const m = spend(30),
+          const m = spendBulan(),
             l = S.bud.reduce((s, b) => s + b.l, 0),
             u = S.bud.reduce((s, b) => s + (m[b.c] || 0), 0);
           return [rp(l - u), 'Sisa anggaran 30 hari'];
@@ -4821,7 +4828,7 @@
       function acRow() {
         const c = (id, n, col, sub) => {
           col = (S.hid[id] || {}).col || col;
-          return `<div class="ac" data-id="${id}" style="background:${col};color:${tcol(col)}" onclick="accOv('${id}')"><div style="font-size:13px">${miHTML(id, col)}${esc(n)}</div><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b data-v="${id}">${fv(id)}</b><span class="eye" data-e="${id}" onclick="event.stopPropagation();eyeTog('${id}')">${I(hv(id) ? 'eyeoff' : 'eye')}</span></div>${sub ? `<div style="font-size:11px;opacity:.85">${sub}</div>` : ''}</div>`;
+          return `<div class="ac" data-id="${id}" style="background:${col};color:${tcol(col)}" onclick="accOv('${id}')"><div class="an" style="font-size:13px">${miHTML(id, col)}<span class="nm">${esc(n)}</span></div><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b data-v="${id}">${fv(id)}</b><span class="eye" data-e="${id}" onclick="event.stopPropagation();eyeTog('${id}')">${I(hv(id) ? 'eyeoff' : 'eye')}</span></div>${sub ? `<div style="font-size:11px;opacity:.85">${sub}</div>` : ''}</div>`;
         };
         return (
           ordIt(c) +
@@ -5051,13 +5058,15 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
               );
         },
         anggaran() {
-          const m = spend(30);
+          const m = spendBulan();
           return S.bud.length
             ? `<div class="card">${S.bud
                 .map((b) => {
                   const s = m[b.c] || 0,
-                    p = Math.min(100, (s / b.l) * 100);
-                  return `<div style="margin-bottom:12px"><div class="row" style="border:0;padding:0"><b>${b.c}</b><span>${rp(s)} / ${rp(b.l)} <button class="x" onclick="del('bud','${b.id}')">✕</button></span></div><div class="bar"><i style="width:${p}%;background:${s > b.l ? 'var(--ex)' : 'var(--pr)'}"></i></div></div>`;
+                    p = Math.min(100, (s / b.l) * 100),
+                    r = rencanaKat(b.c),
+                    daftar = S.plan.filter((x) => x.t == 'ex' && x.c == b.c);
+                  return `<div style="margin-bottom:12px"><div class="row" style="border:0;padding:0"><b>${b.c}</b><span>${rp(s)} / ${rp(b.l)} <button class="x" onclick="del('bud','${b.id}')">✕</button></span></div><div class="bar"><i style="width:${p}%;background:${s > b.l ? 'var(--ex)' : 'var(--pr)'}"></i></div><div class="mt">Terencana sisa bulan ini: ${rp(r)}${s + r > b.l ? ` · <span class="ex">melebihi batas ${rp(s + r - b.l)}</span>` : ` · sisa bebas ${rp(b.l - s - r)}`}</div>${daftar.map((x) => `<div class="mt" role="button" onclick="addPlan('${x.id}')">${esc(x.n)}: ${rp(x.a)}, ${jadwal(x).toLowerCase()}, dibayar bulan ini ${rp(dibayar(x.id))}</div>`).join('')}<button type="button" class="btn o" style="margin-top:6px" onclick="addPlan(0,'${esc(b.c).replace(/&#39;/g, "\\&#39;")}')">+ Pembayaran terencana</button></div>`;
                 })
                 .join('')}</div>`
             : empty(
@@ -5383,29 +5392,124 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
           go(cur, 1);
         }
       }
-      const addPlan = () =>
+      const SATUAN = { h: 'hari', m: 'pekan', b: 'bulan', t: 'tahun' };
+      const jadwal = (p) => (!p.ul ? 'Sekali' : 'Tiap ' + (p.iv > 1 ? p.iv + ' ' : '') + SATUAN[p.ul]);
+      const geser = (n) => lokal(new Date(Date.now() + n * 864e5)).slice(0, 10);
+      // tanggal jatuh tempo berikutnya; hr menjaga tanggal 31 tidak bergeser setelah Februari
+      function berikut(p, d) {
+        if (!p.ul) return null;
+        const x = new Date(d + 'T00:00:00Z'),
+          iv = Math.max(1, Math.floor(+p.iv) || 1);
+        if (p.ul == 'h' || p.ul == 'm') x.setUTCDate(x.getUTCDate() + iv * (p.ul == 'm' ? 7 : 1));
+        else {
+          x.setUTCDate(1);
+          x.setUTCMonth(x.getUTCMonth() + iv * (p.ul == 't' ? 12 : 1));
+          const akhir = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate();
+          x.setUTCDate(Math.min(+p.hr || +d.slice(8), akhir));
+        }
+        return x.toISOString().slice(0, 10);
+      }
+      // total pembayaran kategori c sampai 30 hari ke depan, termasuk pengulangannya
+      const muncul = (t, e) =>
+        S.plan.flatMap((p) => {
+          const o = [];
+          for (let d = p.d, i = 0; d && d <= e && i < 400; i++, d = berikut(p, d)) if (d >= t) o.push({ ...p, d });
+          return o;
+        });
+      const spendBulan = () => {
+        const m = {},
+          bl = today().slice(0, 7);
+        S.rec.filter((r) => r.t == 'ex' && String(r.d).startsWith(bl)).forEach((r) => (m[r.c] = (m[r.c] || 0) + r.a));
+        return m;
+      };
+      const dibayar = (id) =>
+        S.rec.filter((r) => String(r.id).startsWith('pl_' + id + '_') && String(r.d).startsWith(today().slice(0, 7))).reduce((n, r) => n + r.a, 0);
+      // sampai akhir bulan ini
+      function rencanaKat(c) {
+        const [y, b] = today().split('-').map(Number),
+          batas = new Date(Date.UTC(y, b, 0)).toISOString().slice(0, 10);
+        let total = 0;
+        S.plan
+          .filter((p) => p.t == 'ex' && p.c == c)
+          .forEach((p) => {
+            for (let d = p.d, i = 0; d && d <= batas && i < 400; i++, d = berikut(p, d)) total += p.a;
+          });
+        return total;
+      }
+      function addPlan(id, kat) {
+        const o = S.plan.find((p) => p.id == id);
         form(
-          'Pembayaran Terencana',
+          (o ? 'Ubah ' : '') + 'Pembayaran Terencana',
           [
-            { k: 'n', l: 'Nama' },
+            { k: 'n', l: 'Nama (mis. Sedekah Jumat, Makan siang)' },
             { k: 'a', l: 'Jumlah (Rp)', y: 'number' },
-            {
-              k: 't',
-              l: 'Jenis',
-              o: [
-                ['ex', 'Pengeluaran'],
-                ['in', 'Pemasukan'],
-              ],
-            },
+            { k: 't', l: 'Jenis', o: [['ex', 'Pengeluaran'], ['in', 'Pemasukan']] },
             { k: 'c', l: 'Kategori (Pengeluaran)', o: CE.map((x) => [x, x]) },
-            { k: 'd', l: 'Tanggal', y: 'date', v: today() },
+            { k: 'acc', l: 'Akun', o: ao() },
+            { k: 'ul', l: 'Diulang', o: [['', 'Sekali saja'], ['h', 'Harian'], ['m', 'Pekanan'], ['b', 'Bulanan'], ['t', 'Tahunan']] },
+            { k: 'iv', l: 'Setiap berapa hari/pekan/bulan/tahun', y: 'number', v: 1 },
+            { k: 'd', l: 'Jatuh tempo berikutnya', y: 'date', v: today() },
           ],
           (d) => {
             d.a = +d.a;
-            S.plan.push({ id: uid(), ...d });
+            d.iv = Math.max(1, Math.floor(+d.iv) || 1);
+            d.hr = o && o.d == d.d && o.hr ? o.hr : +d.d.slice(8);
+            if (o) Object.assign(o, d);
+            else S.plan.push({ id: uid(), ...d });
             S.plan.sort((x, y) => x.d.localeCompare(y.d));
           },
         );
+        const el = $('#fm').elements;
+        if (o) ['n', 'a', 't', 'c', 'acc', 'ul', 'iv', 'd'].forEach((k) => o[k] != null && (el[k].value = o[k]));
+        else if (kat) el.c.value = kat;
+      }
+      // konfirmasi: bayar = catat transaksi lalu majukan jadwal; lewati = majukan saja
+      function planAksi(id, bayar, dariNotif) {
+        const p = S.plan.find((x) => x.id == id);
+        if (!p) return;
+        const a = S.acc.find((x) => x.id == p.acc) || S.acc[0],
+          jatuh = p.d,
+          awal = { ...p },
+          rid = 'pl_' + p.id + '_' + p.d;
+        if (!a) return alert('Belum ada akun. Tambahkan akun dulu.');
+        ask(
+          bayar
+            ? `Catat ${esc(p.n)} ${rp(p.a)} dari/ke akun ${esc(a.n)} hari ini?`
+            : `Lewati ${esc(p.n)} untuk tanggal ${p.d}?`,
+          () => {
+            if (p.d != jatuh || !S.plan.includes(p)) return;
+            const baru = bayar && !S.rec.some((r) => r.id == rid);
+            if (baru) {
+              S.rec.unshift({ id: rid, t: p.t, a: p.a, acc: a.id, c: p.t == 'ex' ? p.c : 'Lainnya', d: today(), n: p.n, s: '' });
+              a.b += p.t == 'in' ? p.a : -p.a;
+              S.rec.sort((x, y) => y.d.localeCompare(x.d));
+            }
+            const d = berikut(p, p.d);
+            if (d) p.d = d;
+            else S.plan = S.plan.filter((x) => x !== p);
+            S.plan.sort((x, y) => x.d.localeCompare(y.d));
+            sv();
+            go(cur, 1);
+            if (dariNotif) notif();
+            urung(bayar ? 'Pembayaran dicatat' : 'Jadwal dilewati', () => {
+              const r = S.rec.find((x) => x.id == rid),
+                ak = r && S.acc.find((x) => x.id == r.acc);
+              if (baru && r) {
+                if (ak) ak.b += r.t == 'in' ? -r.a : r.a;
+                S.rec = S.rec.filter((x) => x !== r);
+              }
+              const q = S.plan.find((x) => x.id == awal.id);
+              if (q) Object.assign(q, awal);
+              else S.plan.push(awal);
+              sv();
+              go(cur, 1);
+            });
+          },
+          bayar ? 'Ya, catat' : 'Lewati',
+        );
+      }
+      const planTombol = (p, n) =>
+        `<button type="button" class="btn" onclick="planAksi('${p.id}',1,${n})">${p.t == 'ex' ? 'Sudah dibayar' : 'Sudah diterima'}</button> <button type="button" class="btn o" onclick="planAksi('${p.id}',0,${n})">Lewati</button>`;
       const addBud = () =>
         form(
           'Buat Anggaran',
@@ -5623,7 +5727,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
       }
       const catIc = (n, z, t) => {
         const m = catMeta(n, t);
-        return `<span class="kc" style="width:${z}px;height:${z}px;background:${m.c}">${I(m.i)}</span>`;
+        return `<span class="kc" style="width:${z}px;height:${z}px;background:${m.c};color:${kcFg(m.c)}">${I(m.i)}</span>`;
       };
       const kIco = (n, t) =>
         I(catMeta(n, t).i).replace('class="sv"', 'class="sv" style="width:55%;height:55%"');
@@ -5675,6 +5779,17 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
       function kpSet(k, v) {
         KP.ed[k] = v;
         kpRender();
+      }
+      // ikon putih untuk warna bawaan; warna bebas yang terang memakai ikon gelap
+      const kcFg = (c) => (KCOL.includes(c) ? '#fff' : tcol(c));
+      // pratinjau langsung tanpa menggambar ulang, agar pemilih warna tidak tertutup
+      function kpWarna(c) {
+        KP.ed.c = c;
+        const e = document.querySelector('#kp .kb .kc');
+        if (e) {
+          e.style.background = c;
+          e.style.color = kcFg(c);
+        }
       }
       function kpSave() {
         const t = KP.t,
@@ -5756,7 +5871,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
         } else {
           const d = KP.ed,
             lock = d.o == 'Lainnya';
-          h = `<div class="kh"><button class="ic" onclick="kpGo('manage')" aria-label="Kembali">${I('back')}</button><h2>${d.i < 0 ? 'Kategori Baru' : 'Ubah Kategori'}</h2></div><div class="kb" style="padding:16px;--k:${d.c}"><div style="display:flex;justify-content:center;margin:4px 0 16px"><span class="kc" style="width:68px;height:68px;background:${d.c}">${I(d.ic)}</span></div><label style="margin-top:0">Nama</label><input value="${esc(d.n)}" maxlength="24" placeholder="Nama kategori" oninput="KP.ed.n=this.value"${lock ? ' disabled' : ''}><label>Ikon</label><div class="kig">${CATIC.map((k) => `<button type="button" class="${k == d.ic ? 'on' : ''}" onclick="kpSet('ic','${k}')" aria-label="${k}">${I(k)}</button>`).join('')}</div><label>Warna</label><div class="kcs">${KCOL.map((c) => `<button type="button" class="${c == d.c ? 'on' : ''}" style="background:${c}" onclick="kpSet('c','${c}')" aria-label="Warna ${c}"></button>`).join('')}</div>${
+          h = `<div class="kh"><button class="ic" onclick="kpGo('manage')" aria-label="Kembali">${I('back')}</button><h2>${d.i < 0 ? 'Kategori Baru' : 'Ubah Kategori'}</h2></div><div class="kb" style="padding:16px;--k:${d.c}"><div style="display:flex;justify-content:center;margin:4px 0 16px"><span class="kc" style="width:68px;height:68px;background:${d.c};color:${kcFg(d.c)}">${I(d.ic)}</span></div><label style="margin-top:0">Nama</label><input value="${esc(d.n)}" maxlength="24" placeholder="Nama kategori" oninput="KP.ed.n=this.value"${lock ? ' disabled' : ''}><label>Ikon</label><div class="kig">${CATIC.map((k) => `<button type="button" class="${k == d.ic ? 'on' : ''}" onclick="kpSet('ic','${k}')" aria-label="${k}">${I(k)}</button>`).join('')}</div><label>Warna</label><div class="kcs">${KCOL.map((c) => `<button type="button" class="${c == d.c ? 'on' : ''}" style="background:${c}" onclick="kpSet('c','${c}')" aria-label="Warna ${c}"></button>`).join('')}<label class="kcu${KCOL.includes(d.c) ? '' : ' on'}" title="Warna bebas"${KCOL.includes(d.c) ? '' : ` style="background:${d.c}"`}><input type="color" aria-label="Pilih warna bebas" value="${/^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#000000'}" oninput="kpWarna(this.value)" onchange="kpSet('c',this.value)"></label></div>${
             t == 'ex'
               ? `<label>Sifat Pengeluaran</label><div class="chp">${[
                   ['', 'Otomatis'],
@@ -6412,7 +6527,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
       const PF = () => {
         const t = today(),
           e = lokal(new Date(Date.now() + 30 * 864e5)).slice(0, 10),
-          win = S.plan.filter((p) => p.d >= t && p.d <= e).sort((a, b) => a.d.localeCompare(b.d)),
+          win = muncul(t, e).sort((a, b) => a.d.localeCompare(b.d)),
           ex = win.filter((p) => p.t == 'ex'),
           pin = win.filter((p) => p.t == 'in').reduce((a, p) => a + p.a, 0),
           pay = ex.reduce((a, p) => a + p.a, 0),
@@ -6844,7 +6959,7 @@ ${S.cards.length ? `<div class="card"><h3>Kartu ringkasan</h3>${S.cards.map((c) 
           p = lpSum(RW('ex', 30)),
           w = lokal(new Date(Date.now() + 7 * 864e5)).slice(0, 10),
           t = today(),
-          pl = S.plan.filter((x) => x.d >= t && x.d <= w).reduce((a, x) => a + (x.t == 'in' ? x.a : -x.a), 0),
+          pl = muncul(t, w).reduce((a, x) => a + (x.t == 'in' ? x.a : -x.a), 0),
           out = pl + ((i - e) / 30) * 7,
           k = KR(),
           d = DTI(),
@@ -8146,7 +8261,7 @@ const base=R.gen; R.gen=v=>GEN.includes(v)?gen(v):base(v); GEN.forEach(k=>R[k]=(
 let tab='pm';
 window.pzTab=t=>{tab=t;go(cur,1)};
 R.utang=()=>`<div class="pz-tab">${[['pm','Saya meminjam'],['pj','Dipinjamkan']].map(([t,l])=>`<button class="${tab==t?'on':''}" onclick="pzTab('${t}')">${l}<b>${rp(S.debt.filter(d=>d.t==t&&!d.ok).reduce((s,d)=>s+d.a,0))}</b></button>`).join('')}</div>`+cards('debt',S.debt.filter(d=>d.t==tab),(d,m)=>{const paid=(m.pay||[]).reduce((s,p)=>s+p.a,0),tot=m.tot||d.a;return`<b>${esc(d.w)}</b><div>${d.ok?'Lunas':'Sisa '+rp(d.a)} <span class="mt">dari ${rp(tot)}</span></div>${bar(d.ok?100:(tot-d.a)/tot*100)}${(m.pay||[]).map(p=>`<div class="mt">${p.d}: ${rp(p.a)}</div>`).join('')}${masa(m)}${d.ok?'':`<button class="btn o" onclick="pzPay('${d.id}')">Bayar / angsur</button>`}`},'Belum ada catatan');
-R.rencana=()=>cards('plan',S.plan,(p,m)=>`<b>${esc(p.n)}</b><div style="color:var(${p.t=='in'?'--inc':'--ex'})">${p.t=='in'?'+':'−'} ${rp(p.a)}</div><div class="mt">Jatuh tempo ${p.d}</div>`,'Belum ada rencana');
+R.rencana=()=>cards('plan',S.plan,(p,m)=>`<b>${esc(p.n)}</b><div style="color:var(${p.t=='in'?'--inc':'--ex'})">${p.t=='in'?'+':'−'} ${rp(p.a)}</div><div class="mt">${p.t=='ex'?esc(p.c)+' · ':''}${jadwal(p)} · jatuh tempo ${p.d}</div><div style="margin-top:8px">${planTombol(p,0)} <button type="button" class="btn o" onclick="addPlan('${p.id}')">Ubah</button></div>`,'Belum ada rencana');
 R.tujuan=()=>cards('goal',S.goal,(g,m)=>{const s=m.steps||[];return`<b>${esc(g.n)}</b><div>${rp(g.s)} / ${rp(g.t)} (${Math.round(g.s/g.t*100)||0}%)</div>${bar(g.s/g.t*100)}${masa(m)}<div class="pz-flow">${s.map((t,i)=>`<div class="pz-n ${t.ok?'ok':''}"><span onclick="pzStep('${g.id}',${i},'t')">${t.ok?'✓ ':''}${esc(t.n)}</span><span><button onclick="pzStep('${g.id}',${i},'u')" aria-label="Naikkan">▲</button><button onclick="pzStep('${g.id}',${i},'d')" aria-label="Hapus">✕</button></span></div>`).join('')}</div><button class="btn o" onclick="pzStep('${g.id}',0,'a')">+ Tahap</button> <button class="btn o" onclick="addGoal('${g.id}')">+ Tabungan</button>`},'Belum ada tujuan');
 const modal=(title,f,ok)=>{const fm=$('#fm');fm.innerHTML=`<h3>${title}</h3>`+f.map(([k,l,y,v])=>`<label>${l}</label>`+(y=='pr'?`<select name="${k}">${[1,2,3].map(n=>`<option value="${n}" ${n==(v||2)?'selected':''}>${PR[n]}</option>`).join('')}</select>`:`<input name="${k}" type="${y}" ${y=='checkbox'?(v?'checked':''):y=='file'?'accept="image/*"':`value="${esc(String(v??''))}"`} ${k=='n'?'required':''} ${y=='url'?'pattern="https://(drive|docs)[.]google[.]com/.*" title="Tempel link dari Google Drive" placeholder="https://drive.google.com/..."':''}>`)).join('')+`<div class="pz-t"><button type="button" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;fm.onsubmit=async e=>{e.preventDefault();const d=new FormData(fm);await ok(Object.fromEntries(d),d);cl();done()};$('#md').classList.add('on')};
 const shrink=async f=>{const b=await createImageBitmap(f),s=Math.min(1,240/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)};
@@ -8294,9 +8409,19 @@ window.pzLokal=async()=>{const o=await bungkus();if(!o)return;const a=document.c
 window.pzEmail=async()=>{try{if(!gsAktif())throw Error('Masuk dulu lewat tombol avatar.');const o=await bungkus();if(!o)return;const j=await gsKirim('kirimcadangan',o);alert('Cadangan dikirim ke '+j.email)}catch(e){alert('Gagal: '+e.message)}};
 imp=async f=>{if(!f)return;try{let o=JSON.parse(await f.text());if(o.pzEnc){const pw=await dlg('Masukkan sandi cadangan');if(pw===null)return;o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.i)},await kunci(pw,un(o.s)),un(o.d))))}pulihkan(o);alert('Data berhasil diimpor')}catch(e){alert('Berkas atau sandi salah. Data lama tidak diubah.')}};
 /* kunci PIN */
-const hs=async p=>b64(await crypto.subtle.digest('SHA-256',te.encode('pz'+p)));
-const kunciLayar=()=>{if(!get('pz_pin')||document.getElementById('pz-pin'))return;const d=document.createElement('div');d.id='pz-pin';d.innerHTML='<b>Masukkan PIN</b><input type="password" inputmode="numeric" maxlength="6" aria-label="PIN"><button class="btn">Buka</button><button class="btn o">Lupa PIN</button>';const[i,ok,lupa]=[...d.children].slice(1);ok.onclick=async()=>{if(await hs(i.value)==get('pz_pin'))d.remove();else{i.value='';i.placeholder='PIN salah'}};i.onkeydown=e=>e.key=='Enter'&&ok.click();lupa.onclick=()=>{if(confirm('Hapus data di perangkat ini dan PIN? Data yang belum tersinkron akan hilang.')){set('mm_hapus','1');['mm','mm_s','mm_base','pz_pin'].forEach(k=>set(k,null));location.reload()}};document.body.append(d)};
-window.pzPin=async()=>{if(get('pz_pin')){const p=await dlg('PIN saat ini');if(p!==null)await hs(p)==get('pz_pin')?set('pz_pin',null):alert('PIN salah')}else{const p=await dlg('PIN baru (4 sampai 6 angka)');if(p===null)return;if(!/^\d{4,6}$/.test(p))return alert('PIN harus 4 sampai 6 angka');set('pz_pin',await hs(p))}go(cur,1)};
+// PIN disimpan dengan salt + PBKDF2; format lama tetap diterima lalu diperbarui
+const lama=async p=>b64(await crypto.subtle.digest('SHA-256',te.encode('pz'+p)));
+const turun=async(p,salt)=>b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode(salt),iterations:200000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(p),'PBKDF2',false,['deriveBits']),256));
+const hs=async p=>{const salt=b64(crypto.getRandomValues(new Uint8Array(16)));return 'v2:'+salt+':'+await turun(p,salt)};
+// 5 kali salah: jeda 30 detik, lalu berlipat (maks. 1 jam), tetap berlaku setelah muat ulang
+const sisaJeda=()=>Math.ceil((+(get('pz_jeda')||0)-Date.now())/1000);
+const cocok=async p=>{if(sisaJeda()>0)return false;const h=get('pz_pin')||'',v=h.split(':'),ok=v[0]=='v2'?await turun(p,v[1])==v[2]:await lama(p)==h;
+if(ok){set('pz_salah',null);set('pz_jeda',null);if(v[0]!='v2')set('pz_pin',await hs(p))}else{const n=+(get('pz_salah')||0)+1;set('pz_salah',String(n));if(n>=5)set('pz_jeda',String(Date.now()+Math.min(3600,30*2**(n-5))*1000))}return ok};
+const salahPin=()=>sisaJeda()>0?'Tunggu '+sisaJeda()+' detik':'PIN salah';
+// kunci lagi jika aplikasi ditinggal lebih dari 1 menit
+let ditinggal=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)ditinggal=Date.now();else if(ditinggal&&Date.now()-ditinggal>60000){document.getElementById('urung')?.remove();kunciLayar()}});
+const kunciLayar=()=>{if(!get('pz_pin')||document.getElementById('pz-pin'))return;const d=document.createElement('div');d.id='pz-pin';d.innerHTML='<b>Masukkan PIN</b><input type="password" inputmode="numeric" maxlength="6" aria-label="PIN"><button class="btn">Buka</button><button class="btn o">Lupa PIN</button>';const[i,ok,lupa]=[...d.children].slice(1);ok.onclick=async()=>{if(await cocok(i.value))d.remove();else{i.value='';i.placeholder=salahPin()}};i.onkeydown=e=>e.key=='Enter'&&ok.click();lupa.onclick=()=>{if(confirm('Hapus data di perangkat ini dan PIN? Data yang belum tersinkron akan hilang.')){set('mm_hapus','1');['mm','mm_s','mm_base','mm_antre','pz_pin','pz_salah','pz_jeda'].forEach(k=>set(k,null));location.reload()}};document.body.append(d)};
+window.pzPin=async()=>{if(get('pz_pin')){const p=await dlg('PIN saat ini');if(p!==null)await cocok(p)?set('pz_pin',null):alert(salahPin())}else{const p=await dlg('PIN baru (4 sampai 6 angka)');if(p===null)return;if(!/^\d{4,6}$/.test(p))return alert('PIN harus 4 sampai 6 angka');set('pz_pin',await hs(p))}go(cur,1)};
 const atur=R.pengaturan;R.pengaturan=()=>`<div class="card"><h3>Keamanan</h3><label class="pz-s">Kunci PIN<input type="checkbox" ${get('pz_pin')?'checked':''} onclick="event.preventDefault();pzPin()"></label><div class="mt">${get('pz_pin')?'Aktif. PIN diminta saat aplikasi dibuka.':'Nonaktif. Ketuk untuk membuat PIN 4 sampai 6 angka.'}</div></div>`+atur();
 let pergi=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)pergi=Date.now();else{if(pergi&&Date.now()-pergi>6e4)kunciLayar();ingat()}});
 kunciLayar();setTimeout(ingat,5000);go(cur,1);
@@ -8390,7 +8515,7 @@ if(cur=='pengaturan')go(cur,1);
 (() => {
 const css=document.createElement('style');css.textContent='.pz-baris{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}.pz-baris label{flex:1;min-width:0;margin:0}.pz-baris input{margin-bottom:0}.pz-baris .btn{flex:none;width:104px;padding-left:4px;padding-right:4px;min-height:44px;margin:0}#pc .pz-form+.card{margin-top:14px}.pz-tbl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pz-tbl .btn{width:100%;min-height:44px;margin:0}#pz-urung{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9990;display:flex;gap:16px;align-items:center;padding:10px 16px;border-radius:12px;background:#222;color:#fff;font-size:14px;white-space:nowrap}#pz-urung button{border:0;background:none;color:#7cc4ff;font-weight:700;cursor:pointer}';document.head.append(css);
 const teks=()=>{const c=gsCfg();if(sk.mati)return 'Sesi berakhir, masuk lagi';if(c.sidik!==sidik())return 'Ada perubahan belum tersinkron';if(!c.terakhir)return 'Menunggu sinkron';const d=new Date(c.terakhir);return 'Tersinkron '+(d.toDateString()==new Date().toDateString()?'':d.toLocaleDateString('id-ID')+' ')+d.toTimeString().slice(0,5)};
-const tampil=()=>{let e=document.getElementById('brs');if(cur!='beranda'||!gsAktif())return e&&e.remove();if(!e){e=document.createElement('div');e.id='brs';e.className='mt';e.style.cssText='text-align:right;font-size:12px;margin-bottom:6px';$('#mn').prepend(e)}e.textContent=teks()};
+const tampil=()=>{let e=document.getElementById('brs');if(cur!='beranda'||!gsAktif())return e&&e.remove();if(!e){e=document.createElement('div');e.id='brs';e.className='mt';e.style.cssText='text-align:right;font-size:12px;line-height:18px;margin-bottom:16px';$('#mn').prepend(e)}e.textContent=teks()};
 const st=statusSink;statusSink=t=>{if(t&&/^(Tersinkron|Diperbarui)/.test(t))gsSet({terakhir:Date.now()});st(t);tampil()};
 const g=go;go=(v,k)=>{g(v,k);tampil()};
 const simpan=sv;sv=q=>{simpan(q);tampil()};
@@ -8409,8 +8534,9 @@ tampil();
 /* ===== sinkron per perubahan: database acuan, perangkat hanya mengirim yang diubah ===== */
 (() => {
 const DAFTAR=['acc','rec','bud','debt','goal','plan','todo'];
-const baca=()=>{try{const a=JSON.parse(localStorage.getItem('mm_antre'));if(a&&a.u===gsCfg().owner)return a.ops}catch(e){}return[]};
-const tulisAntre=ops=>localStorage.setItem('mm_antre',JSON.stringify({u:gsCfg().owner,ops}));
+let cadang=null;
+const baca=()=>{if(cadang&&cadang.u===gsCfg().owner)return cadang.ops;try{const a=JSON.parse(localStorage.getItem('mm_antre'));if(a&&a.u===gsCfg().owner)return a.ops}catch(e){}return[]};
+const tulisAntre=ops=>{const q={u:gsCfg().owner,ops};try{localStorage.setItem('mm_antre',JSON.stringify(q));cadang=null}catch(e){if(!cadang)alert('Penyimpanan perangkat penuh. Jangan tutup aplikasi sampai tersinkron.');cadang=q}};
 const sama=(a,b)=>kanon(a===undefined?null:a)===kanon(b===undefined?null:b);
 const beda=(A,B)=>{const out=[];
 for(const r of['p','b']){const a=normRuang(A[r]),b=normRuang(B[r]);
@@ -8447,6 +8573,54 @@ sk.gagal=0;statusSink('Tersinkron '+new Date().toTimeString().slice(0,5));if(man
 finally{sk.jalan=0;tandai();statusSink();if(!sk.gagal&&!sk.mati&&(sk.ulang||baca().length)){sk.ulang=0;jadwalSinkron(800)}}};
 cekJauh=async()=>{if(!sk.mati&&!tahan)await sinkronkan()};
 })();
+</script>
+<style>
+/* ikon tambah berupa SVG, dipusatkan di tombol */
+#fab{display:grid;place-items:center;padding:0;line-height:0}
+/* ikon kartu akun: garis (tidak diisi penuh) dan sejajar dengan nama */
+.acc .ac .sv{fill:none}
+.acc .ac>.an{display:flex;align-items:center;gap:6px;line-height:20px}
+.acc .ac>.an .mi{flex:none;margin:0}
+.acc .ac>.an .nm{min-width:0}
+/* pilihan warna bebas pada kategori */
+.kcs .kcu{width:30px;height:30px;margin:0;padding:0;border-radius:50%;position:relative;cursor:pointer;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.kcs .kcu input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.kcs .kcu.on{outline:2px solid var(--tx);outline-offset:2px}
+.kcs .kcu:focus-within{outline:2px solid var(--tx);outline-offset:2px}
+</style>
+<style>
+#pz-load{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);place-content:center;justify-items:center;gap:12px}
+#pz-load.on{display:grid}
+#pz-load i{display:block;width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;animation:putar .8s linear infinite}
+#pz-load::after{content:'Memproses…';color:#fff;font-size:14px}
+@keyframes putar{to{transform:rotate(360deg)}}
+#urung{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:999;display:flex;gap:12px;align-items:center;white-space:nowrap;background:var(--tx);color:var(--bg,#fff);padding:10px 16px;border-radius:12px;font-size:14px}
+#urung button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+</style>
+<script>
+function urung(teks, batal) {
+  document.getElementById('urung')?.remove();
+  const e = document.createElement('div');
+  e.id = 'urung';
+  e.setAttribute('role', 'status');
+  e.innerHTML = `<span>${teks}</span><button type="button">Urungkan</button>`;
+  e.lastChild.onclick = () => { e.remove(); batal(); };
+  document.body.appendChild(e);
+  setTimeout(() => e.remove(), 6000);
+}
+(() => {
+  const hapus = del;
+  del = (k, id) => {
+    const x = k != 'debt' && (S[k] || []).find((y) => y.id == id);
+    hapus(k, id);
+    if (x) urung('Item dihapus', () => { if (!S[k].some((y) => y.id == id)) S[k].push(x); sv(); go(cur, 1); });
+  };
+})();
+// karakter yang memang dibuang saat muat ulang, dibuang sejak diketik (mencegah sisipan HTML)
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if ((t.type == 'text' || t.tagName == 'TEXTAREA') && /[<>`]/.test(t.value)) t.value = t.value.replace(/[<>`]/g, '');
+}, true);
 </script>
 </body>
 </html>
