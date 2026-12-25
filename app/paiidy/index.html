@@ -4631,10 +4631,14 @@
             .toLowerCase() || 'aiidentity';
         const em = $('#pem').value.trim().toLowerCase();
         if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return alert('Format email tidak valid.');
-        S.pf = { fn: $('#pfn').value.trim() || 'PAIIDY', ln: $('#pln').value.trim(), un: u, em };
+        // set = dipilih pengguna, tidak boleh lagi diganti nama dari email
+        S.pf = { fn: $('#pfn').value.trim() || 'PAIIDY', ln: $('#pln').value.trim(), un: u, em, set: 1 };
         sv();
         closeProf();
         dr(1);
+        // sinkron dijalankan setelah konfirmasi, saat nama baru sudah tersimpan
+        const kirimProfil = Promise.resolve(sinkronkan());
+        window.pzMuat && pzMuat(kirimProfil);
       }
       function delAv(b) {
         delete S.av;
@@ -8283,7 +8287,7 @@ new MutationObserver(titik).observe(document.body,{childList:true,subtree:true})
 /* profil: nama dari email hanya sekali, perubahan langsung disimpan */
 const sel=selaraskanProfil;
 selaraskanProfil=j=>{const keep=['p','b'].map(k=>W[k].pf&&W[k].pf.set?{...W[k].pf}:null);sel(j);['p','b'].forEach((k,i)=>keep[i]&&(W[k].pf=keep[i]));S=W[W.c];sv(1)};
-const sp=saveProf; saveProf=()=>{sp();S.pf.set=1;sv();sinkronkan()};
+
 const out=gsKeluar; gsKeluar=async()=>{if(gsAktif()){await sinkronkan();if(gsCfg().avKotor||gsCfg().sidik!==sidik())return alert('Perubahan belum tersimpan ke database. Coba lagi sebentar.')}out()};
 prof=()=>{const p=S.pf,c=gsCfg(),on=c.owner&&gsSandi,f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v||'')}" ${a}></label>`;
 $('#pc').innerHTML=`<div class="pz-prof"><div class="av" id="pav" onclick="$('#pfile').click()">${avHTML()}</div><input id="pfile" type="file" accept="image/*,.heic,.heif" hidden onchange="setAv(this.files[0])"><button class="btn o" onclick="$('#pfile').click()">Ganti foto</button>${S.av?'<button class="btn o" onclick="delAv(this)">Hapus foto</button>':''}<div class="mt">Profil ${W.c=='b'?'bisnis':'pribadi'}</div></div><div class="pz-form">${f('pfn','Nama depan',p.fn,'maxlength="30"')}${f('pln','Nama belakang',p.ln,'maxlength="30"')}${f('pun','Username',p.un,'maxlength="24" autocapitalize="none"')}${on?`<div class="pz-baris">${f('pem','Email login',c.em,'data-raw="1" readonly')}<button type="button" class="btn o" onclick="gsGantiEmail()">Ganti</button></div><div class="pz-baris"><label>Email pemulihan ${c.pulih?'✓':'(opsional)'}<input id="gpm" data-raw="1" inputmode="email" autocapitalize="none" placeholder="email cadangan" value="${esc(c.pulih||'')}"></label><button type="button" class="btn o" onclick="gsSimpanPulih(this)">${c.pulih?'Ubah':'Verifikasi'}</button></div>`:f('pem','Email',p.em,'data-raw="1" inputmode="email" maxlength="100"')}<button class="bt pri" onclick="saveProf()">Simpan</button></div>`;
@@ -8365,7 +8369,7 @@ const kirim=gsKirim;gsKirim=(a,d)=>['cek','load','save','ops','ambilav','simpana
 const sink=sinkronkan;sinkronkan=m=>m?muat(sink(m)):sink(m);
 const kurs=pzKurs;pzKurs=m=>m?muat(kurs(m)):kurs(m);
 const tanya=ask;ask=(msg,fn,lb,dg)=>tanya(msg,lb=='Simpan'?()=>{muat(jeda(450)).then(()=>bunyi(660,880));return fn()}:fn,lb,dg);
-const prof0=saveProf;saveProf=()=>{prof0();muat((async()=>{do await jeda(400);while(sk.jalan)})())};
+window.pzMuat=muat;
 /* cadangan: lokal atau email */
 const lokalExp=exp;
 window.pzLokal=()=>{cl();lokalExp();bunyi(660,880)};
@@ -8608,14 +8612,6 @@ function urung(teks, batal) {
   document.body.appendChild(e);
   setTimeout(() => e.remove(), 6000);
 }
-(() => {
-  const hapus = del;
-  del = (k, id) => {
-    const x = k != 'debt' && (S[k] || []).find((y) => y.id == id);
-    hapus(k, id);
-    if (x) urung('Item dihapus', () => { if (!S[k].some((y) => y.id == id)) S[k].push(x); sv(); go(cur, 1); });
-  };
-})();
 // karakter yang memang dibuang saat muat ulang, dibuang sejak diketik (mencegah sisipan HTML)
 document.addEventListener('input', (e) => {
   const t = e.target;
