@@ -2654,7 +2654,28 @@
         font-size: clamp(10px, 7cqw, 20px) !important;
       }
     </style>
-  </head>
+  <script>
+// diagnosa data kosong: hanya waktu, jumlah, dan status (tanpa isi data); disimpan di dua tempat
+(() => {
+  try {
+    let r = null, n = -1, c = {};
+    try { r = localStorage.getItem('mm'); const w = JSON.parse(r); n = w.p.rec.length + w.b.rec.length; } catch (e) {}
+    try { c = JSON.parse(localStorage.getItem('mm_gs')) || {}; } catch (e) {}
+    const cat = { w: new Date().toLocaleString('id-ID'), data: r ? (n < 0 ? 'rusak' : n + ' catatan') : 'KOSONG', login: c.owner ? 'ya' : 'tidak', mode: matchMedia('(display-mode: standalone)').matches ? 'aplikasi' : 'browser' };
+    const q = indexedDB.open('pz_diag', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('d');
+    q.onsuccess = () => {
+      const st = q.result.transaction('d', 'readwrite').objectStore('d'), g = st.get('log');
+      g.onsuccess = () => {
+        const log = (g.result || []).concat(cat).slice(-30);
+        st.put(log, 'log');
+        window.pzDiag = log;
+      };
+    };
+  } catch (e) {}
+})();
+</script>
+</head>
   <body>
     <div id="ld">
       <div class="ldm" id="ldm">Masih memuat… Jika lama, muat ulang halaman atau hapus cache/situs data browser. Bila tetap, ada skrip yang diblokir atau gagal.</div>
@@ -5182,11 +5203,12 @@
         fm.innerHTML = `<h3 style="margin:0">${o ? 'Edit' : 'Tambah'} Catatan${akun ? ' · ' + esc(an(akun)) : ''}</h3>
 <div class="tr">${['ex', 'in', 'tf'].map((k) => `<button type="button" data-t="${k}"${k == 'tf' && !two ? ' disabled title="Butuh minimal 2 akun"' : ''}>${TL[k]}</button>`).join('')}</div>
 <div class="amt"><span>Rp</span><input name="a" type="number" min="0" step="any" inputmode="decimal" placeholder="0" required></div>
-<div id="rcA"><label>Akun</label><select name="acc">${opts(akun || (S.acc[0] && S.acc[0].id))}</select>
-<label>Kategori</label><div id="rcC"></div>
-<div id="rcS"><label>Sifat Pengeluaran</label><div class="chp" id="rcSf">${SF.map((x) => `<button type="button" data-s="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>
+<div id="rcA"><div><label>Akun</label><select name="acc">${opts(akun || (S.acc[0] && S.acc[0].id))}</select>
+</div><div><label>Kategori</label><div id="rcC"></div></div></div>
+
 <div id="rcT" hidden><div class="tfr"><div><label>Dari</label><select name="from">${opts(akun || (S.acc[0] && S.acc[0].id))}</select></div><button type="button" class="swp" aria-label="Tukar akun">⇄</button><div><label>Ke</label><select name="to">${opts((S.acc.find((x) => x.id != (akun || (S.acc[0] && S.acc[0].id))) || {}).id)}</select></div></div></div>
 <div class="rc2"><div><label>Tanggal</label><input name="d" type="date" value="${today()}" required></div><div><label>Catatan</label><input name="n" placeholder="Opsional"></div></div>
+<div id="rcS"><label>Sifat Pengeluaran</label><div class="chp" id="rcSf">${SF.map((x) => `<button type="button" data-s="${x[0]}">${x[1]}</button>`).join('')}</div></div>
 <div style="display:flex;gap:8px;margin-top:18px"><button type="button" class="btn o" style="flex:1" onclick="cl()">Batal</button><button class="rcb" id="rcOk" style="flex:1">Simpan</button></div>${o ? `<button type="button" class="btn o" style="width:100%;margin-top:8px;color:var(--ex)" onclick="delRec('${o.id}')">Hapus Catatan</button>` : ''}`;
         const q = (x) => fm.querySelector(x),
           qa = (x) => [...fm.querySelectorAll(x)];
@@ -5499,6 +5521,10 @@
               S.rec.unshift({ id: rid, t: p.t, a: p.a, acc: a.id, c: p.t == 'ex' ? p.c : 'Lainnya', d: today(), n: p.n, s: '' });
               a.b += p.t == 'in' ? p.a : -p.a;
               S.rec.sort((x, y) => y.d.localeCompare(x.d));
+            }
+            if (!bayar) { // catat yang dilewati untuk riwayat
+              const k = 'pl' + p.id;
+              S.x = { ...S.x, [k]: { skip: [...(((S.x || {})[k] || {}).skip || []), { d: jatuh, w: Date.now() }].slice(-12) } };
             }
             let d = berikut(p, p.d);
             // lewati periode yang pembayarannya sudah tercatat
@@ -8275,7 +8301,7 @@ const base=R.gen; R.gen=v=>GEN.includes(v)?gen(v):base(v); GEN.forEach(k=>R[k]=(
 let tab='pm';
 window.pzTab=t=>{tab=t;go(cur,1)};
 R.utang=()=>`<div class="pz-tab">${[['pm','Saya meminjam'],['pj','Dipinjamkan']].map(([t,l])=>`<button class="${tab==t?'on':''}" onclick="pzTab('${t}')">${l}<b>${rp(S.debt.filter(d=>d.t==t&&!d.ok).reduce((s,d)=>s+d.a,0))}</b></button>`).join('')}</div>`+cards('debt',S.debt.filter(d=>d.t==tab),(d,m)=>{const paid=(m.pay||[]).reduce((s,p)=>s+p.a,0),tot=m.tot||d.a;return`<b>${esc(d.w)}</b>${!d.ok&&m.to&&m.to<lokal(new Date()).slice(0,10)?'<div class="mt ex">⚠ Terlewat jatuh tempo ('+esc(m.to)+')</div>':''}<div>${d.ok?'Lunas':'Sisa '+rp(d.a)} <span class="mt">dari ${rp(tot)}</span></div>${bar(d.ok?100:(tot-d.a)/tot*100)}${masa(m)}${pzAksiUtang(d,m)}`},'Belum ada catatan');
-R.rencana=()=>cards('plan',S.plan,(p,m)=>`<b>${esc(p.n)}</b><div style="color:var(${p.t=='in'?'--inc':'--ex'})">${p.t=='in'?'+':'−'} ${rp(p.a)}</div><div class="mt">${p.t=='ex'?esc(p.c)+' · ':''}${jadwal(p)} · jatuh tempo ${p.d}${pzSisa(p)}${(a=>a?' · akun '+esc(a.n):'')(p.acc?S.acc.find(a=>a.id==p.acc):S.acc[0])}</div>${p.acc&&!S.acc.some(a=>a.id==p.acc)?'<div class="mt ex">Akun sudah dihapus. Ketuk Ubah untuk memilih akun.</div>':''}<div style="margin-top:8px">${planTombol(p,0)} <button type="button" class="btn o" onclick="addPlan('${p.id}')">Ubah</button></div>`,'Belum ada rencana');
+R.rencana=()=>cards('plan',[...S.plan].sort((a,b)=>a.d.localeCompare(b.d)),(p)=>pzKartuRencana(p),'Belum ada rencana');
 R.tujuan=()=>cards('goal',S.goal,(g,m)=>{const s=m.steps||[];return`<b>${esc(g.n)}</b><div>${rp(g.s)} / ${rp(g.t)} (${Math.round(g.s/g.t*100)||0}%)</div>${bar(g.s/g.t*100)}${masa(m)}<div class="pz-flow">${s.map((t,i)=>`<div class="pz-n ${t.ok?'ok':''}"><span onclick="pzStep('${g.id}',${i},'t')">${t.ok?'✓ ':''}${esc(t.n)}</span><span><button onclick="pzStep('${g.id}',${i},'u')" aria-label="Naikkan">▲</button><button onclick="pzStep('${g.id}',${i},'d')" aria-label="Hapus">✕</button></span></div>`).join('')}</div><button class="btn o" onclick="pzStep('${g.id}',0,'a')">+ Tahap</button> <button class="btn o" onclick="addGoal('${g.id}')">+ Tabungan</button>`},'Belum ada tujuan');
 const modal=(title,f,ok)=>{const fm=$('#fm');fm.innerHTML=`<h3>${title}</h3>`+f.map(([k,l,y,v])=>`<label>${l}</label>`+(y=='pr'?`<select name="${k}">${[1,2,3].map(n=>`<option value="${n}" ${n==(v||2)?'selected':''}>${PR[n]}</option>`).join('')}</select>`:`<input name="${k}" type="${y}" ${y=='checkbox'?(v?'checked':''):y=='file'?'accept="image/*"':`value="${esc(String(v??''))}"`} ${k=='n'?'required':''} ${y=='url'?'pattern="https://(drive|docs)[.]google[.]com/.*" title="Tempel link dari Google Drive" placeholder="https://drive.google.com/..."':''}>`)).join('')+`<div class="pz-t"><button type="button" onclick="cl()">Batal</button><button class="btn">Simpan</button></div>`;fm.onsubmit=async e=>{e.preventDefault();const d=new FormData(fm);await ok(Object.fromEntries(d),d);cl();done()};$('#md').classList.add('on')};
 const shrink=async f=>{const b=await createImageBitmap(f),s=Math.min(1,240/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)};
@@ -8391,8 +8417,6 @@ const tanya=ask;ask=(msg,fn,lb,dg)=>tanya(msg,lb=='Simpan'?()=>{muat(jeda(450)).
 window.pzMuat=muat;
 /* cadangan: lokal atau email */
 const lokalExp=exp;
-window.pzLokal=()=>{cl();lokalExp();bunyi(660,880)};
-window.pzEmail=async()=>{cl();try{if(!gsAktif())throw Error('Masuk dulu lewat tombol avatar.');sv();const j=await gsKirim('kirimcadangan',W);bunyi(660,880);alert('Cadangan dikirim ke '+j.email)}catch(e){alert('Gagal: '+e.message)}};
 exp=()=>{const fm=$('#fm');fm.onsubmit=e=>e.preventDefault();fm.innerHTML='<h3>Cadangkan data</h3><button type="button" class="btn pz-add" onclick="pzEmail()">Kirim ke email saya</button><button type="button" class="btn o pz-add" onclick="pzLokal()">Simpan di perangkat</button><button type="button" class="btn o pz-add" onclick="cl()">Batal</button>';$('#md').classList.add('on')};
 window.pzSuara=on=>{set('pz_snd',on?'1':'0');if(on)bunyi(660,880)};
 const atur=R.pengaturan;R.pengaturan=()=>atur()+`<div class="card"><label class="pz-s">Efek suara<input type="checkbox" ${get('pz_snd')=='0'?'':'checked'} onchange="pzSuara(this.checked)"></label></div>`;
@@ -8419,7 +8443,7 @@ const ut=R.utang;R.utang=()=>{const h=hide;if(!vis().jumlah)hide=true;try{return
 const cat=R.catatan;R.catatan=()=>{const all=S.rec;if(!vis().transaksi)S.rec=all.filter(r=>!String(r.id).startsWith('dbt'));try{return cat()}finally{S.rec=all}};
 const g=go;go=(v,k)=>{g(v,k);if(v!='utang')return;const s=vis();$('#ha').lastElementChild.insertAdjacentHTML('beforebegin',`<button class="ic" onclick="pzAtur()" aria-label="Penyesuaian">${I('set')}</button>`);document.querySelectorAll('#mn .card.pz:not(.pz-ghost)').forEach(c=>{if(!s.lunas&&!c.querySelector('.btn.o'))c.remove();else if(!s.riwayat)c.querySelectorAll(':scope>.mt').forEach(m=>/^\d{4}-/.test(m.textContent)&&m.remove())})};
 /* utang: tombol tampil saat kartu diklik; sisa dan total bisa diatur */
-const gu=go;go=(v,k)=>{gu(v,k);if(v!='utang'&&v!='belanja')return;document.querySelectorAll('#mn .card.pz:not(.pz-ghost)').forEach(c=>{const a=document.createElement('div'),b=document.createElement('div');a.className='pz-aksi';b.append(...c.querySelectorAll(':scope>.btn.o,:scope>.pz-t'));a.append(b);c.append(a);c.setAttribute('aria-expanded','false');const buka=()=>c.setAttribute('aria-expanded',a.classList.toggle('buka'));c.style.cursor='pointer';c.tabIndex=0;c.onclick=e=>{if(!e.target.closest('button,input,a'))buka()};c.onkeydown=e=>{if(e.key=='Enter'&&e.target==c)buka()}})};
+const gu=go;go=(v,k)=>{gu(v,k);if(v!='utang'&&v!='belanja')return;document.querySelectorAll('#mn .card.pz:not(.pz-ghost)').forEach(c=>{const a=document.createElement('div'),b=document.createElement('div');a.className='pz-aksi';b.append(...c.querySelectorAll(':scope>.ut-aksi,:scope>div>.ut-aksi,:scope>.btn.o,:scope>.pz-t'));a.append(b);c.append(a);c.setAttribute('aria-expanded','false');const buka=()=>c.setAttribute('aria-expanded',a.classList.toggle('buka'));c.style.cursor='pointer';c.tabIndex=0;c.onclick=e=>{if(!e.target.closest('button,input,a'))buka()};c.onkeydown=e=>{if(e.key=='Enter'&&e.target==c)buka()}})};
 
 /* pengingat jatuh tempo */
 const tempo=()=>[W.p,W.b].flatMap(w=>{const x=w.x||{},gg=w.g||{};return[...w.debt.filter(d=>!d.ok&&!(w.nu||{})[d.id]&&!(w.nu||{})[d.t]).map(d=>['Utang '+d.w,(x[d.id]||{}).to,(x[d.id]||{}).perm]),...w.plan.filter(p=>pzMuncul(p,w.nu)).map(p=>[p.n,p.d,0,1]),...['garansi','loyalitas','dokumen'].flatMap(k=>(gg[k]||[]).map(i=>[i.n,i.to,i.perm]))]}).map(([n,d,p,x])=>({n,d,x,h:Math.ceil((new Date(d+'T23:59')-Date.now())/864e5)-1,p})).filter(i=>!i.p&&i.d&&(i.x||i.h<=7&&i.h>=-30));
@@ -9002,6 +9026,11 @@ function pzLintas(fm) {
     label.textContent = sel.dataset.lintas ? 'Ke ' + pzNamaProfil(lain) : 'Ke';
     tukar.disabled = !!sel.dataset.lintas;
   });
+  // profil dengan satu akun: tujuan langsung ke profil lain, agar tidak transfer ke akun yang sama
+  if (S.acc.length < 2) {
+    sel.value = '__lain';
+    sel.dispatchEvent(new Event('change'));
+  }
 }
 function pzKirimLintas(d, amt) {
   const ke = $('#fm').elements.to.dataset.lintas, dari = W.c;
@@ -9231,7 +9260,7 @@ function pzAksiUtang(d, m) {
     jam = (w) => (w ? ' · ' + new Date(w).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''),
     tgl = (v) => new Date(v + 'T12:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
     riwayat = !pzRiwayatTampil() ? '' : `<details class="ut-riw" ${utBuka.has(d.id) ? 'open' : ''} ontoggle="utBuka[this.open?'add':'delete']('${d.id}')"><summary>Riwayat (${log.length})</summary>${log.map((x) => `<div class="ut-brs"><span>${x.j}<br><span class="mt">${tgl(x.d)}${jam(x.w)}</span></span><b style="color:var(${x.t == '+' ? '--ex' : '--inc'})">${x.t} ${rp(x.a)}</b></div>`).join('')}<div class="ut-brs"><span class="mt">Jumlah awal</span><span class="mt">${rp(awal)}</span></div></details>`;
-  return `<div onclick="event.stopPropagation()"><div class="ut-btn">${d.ok ? '' : `<button type="button" class="btn o" onclick="pzPay('${d.id}')">Bayar</button>`}<button type="button" class="btn o" onclick="pzTambah('${d.id}')">Tambah</button></div>${riwayat}</div>`;
+  return `<div class="ut-aksi" onclick="event.stopPropagation()"><div class="ut-btn">${d.ok ? '' : `<button type="button" class="btn o" onclick="pzPay('${d.id}')">Bayar</button>`}<button type="button" class="btn o" onclick="pzTambah('${d.id}')">Tambah</button></div>${riwayat}</div>`;
 }
 function pzTambah(id) {
   const x = S.debt.find((y) => y.id == id);
@@ -9354,6 +9383,81 @@ function pzUbahLintas(id) {
   });
   $('#fm').insertAdjacentHTML('beforeend', `<button type="button" class="btn o" style="width:100%;margin-top:8px" onclick="cl();delRec('${id}')">Hapus transfer</button>`);
 }
+</script>
+<style>
+/* Akun dan Kategori bersampingan */
+#rcA{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+#rcA[hidden]{display:none}
+#rcA select,#rcA #rcC>*{width:100%;min-height:50px;margin:0}
+#rcA #rcC{min-width:0;overflow:hidden}
+</style>
+<script>
+(() => {
+  window.pzSalinDiag = async () => {
+    const t = (window.pzDiag || []).map((x) => [x.w, x.data, 'login ' + x.login, x.mode].join(' | ')).join('\n') + '\n' + navigator.userAgent;
+    try { await navigator.clipboard.writeText(t); alert('Catatan diagnosa disalin.'); }
+    catch (e) { ask(`<span style="white-space:pre-wrap;user-select:text">${esc(t)}</span>`, () => {}, 'Tutup'); }
+  };
+  const atur = R.pengaturan;
+  R.pengaturan = () => {
+    const l = (window.pzDiag || []).slice(-5).reverse();
+    return atur() + `<details class="card"><summary><b>Diagnosa data</b></summary>${l.map((x) => `<div class="mt">${esc(x.w)} · ${esc(x.data)} · login ${x.login}</div>`).join('')}<button type="button" class="btn o" style="width:100%;margin-top:8px" onclick="pzSalinDiag()">Salin catatan diagnosa</button></details>`;
+  };
+})();
+</script>
+<style>
+.rn>summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer}
+.rn>summary::-webkit-details-marker,.rn-riw>summary::-webkit-details-marker{display:none}
+.rn-ik{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:#fff}
+.rn-ik .sv{width:22px;height:22px;fill:none}
+.rn-tg{flex:1;min-width:0}
+.rn-tg b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-kn{flex:none;text-align:right}
+.rn-pil{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--ln)}
+.rn-pil.telat{background:var(--ex);color:#fff}
+.rn-pil.dekat{background:#f59e0b;color:#111}
+.rn-isi{margin-top:12px;border-top:1px solid var(--ln);padding-top:10px}
+.rn-brs{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:13px}
+.rn-aksi{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rn-aksi .btn{flex:1;width:auto;margin:0;min-height:40px}
+.rn-riw>summary{list-style:none;cursor:pointer;text-align:center;padding:10px 0 2px;font-size:13px;color:var(--mt)}
+</style>
+<script>
+const rnBuka = new Set(), rnRiw = new Set();
+function pzKartuRencana(p) {
+  ensureCt();
+  const k = (S.ct[p.t == 'in' ? 'in' : 'ex'] || []).find((c) => c.n == p.c) || { i: p.t == 'in' ? 'cash' : 'clock', c: '#64748b' },
+    kini = lokal(new Date()).slice(0, 10),
+    h = Math.round((new Date(p.d + 'T12:00') - new Date(kini + 'T12:00')) / 864e5),
+    tgl = (v, th) => new Date(v + 'T12:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(th ? { year: 'numeric' } : {}) }),
+    akun = p.acc ? S.acc.find((a) => a.id == p.acc) : S.acc[0],
+    v = (S.nu || {})['r' + p.id],
+    ingat = v == 'selalu' ? 'Setiap hari' : (typeof v == 'number' ? v : p.ul == 'h' ? 0 : p.ul == 'm' ? 2 : 7),
+    awalan = 'pl_' + p.id + '_',
+    bayar = S.rec.filter((r) => String(r.id).startsWith(awalan)),
+    riw = [...bayar.map((r) => ({ d: r.d, a: r.a, j: p.t == 'in' ? 'Diterima' : 'Dibayar', u: String(r.id).slice(awalan.length) })),
+      ...((((S.x || {})['pl' + p.id]) || {}).skip || []).filter((x) => x.d < p.d).map((x) => ({ d: x.d, j: 'Dilewati', u: x.d }))].sort((x, y) => String(y.u).localeCompare(String(x.u))),
+    baris = (l, n) => `<div class="rn-brs"><span class="mt">${l}</span><span>${n}</span></div>`;
+  return `<details class="rn" ${rnBuka.has(p.id) ? 'open' : ''} ontoggle="rnBuka[this.open?'add':'delete']('${p.id}')"><summary><span class="rn-ik" style="background:${k.c}">${I(k.i)}</span><span class="rn-tg"><b>${esc(p.n)}</b><span class="mt">${jadwal(p)} · ${tgl(p.d)}</span></span><span class="rn-kn"><b style="color:var(${p.t == 'in' ? '--inc' : '--tx'})">${p.t == 'in' ? '+' : ''}${rp(p.a)}</b><br><span class="rn-pil${h < 0 ? ' telat' : h <= 3 ? ' dekat' : ''}">${h < 0 ? 'Terlewat ' + -h + ' hari' : h == 0 ? 'Hari ini' : h == 1 ? 'Besok' : h + ' hari lagi'}</span></span></summary>
+<div class="rn-isi">${p.t == 'ex' ? baris('Kategori', esc(p.c)) : ''}${baris('Akun', akun ? esc(akun.n) : '<span class="ex">Sudah dihapus, ketuk Ubah</span>')}${baris('Diingatkan', ingat === 'Setiap hari' ? ingat : ingat ? ingat + ' hari sebelumnya' : 'Di hari jatuh tempo')}${baris(p.t == 'in' ? 'Total diterima' : 'Total dibayar', rp(bayar.reduce((t, r) => t + r.a, 0)))}
+<div class="rn-aksi">${planTombol(p, 0)}<button type="button" class="btn o" onclick="addPlan('${p.id}')">Ubah</button></div>
+<details class="rn-riw" ${rnRiw.has(p.id) ? 'open' : ''} ontoggle="event.stopPropagation();rnRiw[this.open?'add':'delete']('${p.id}')"><summary>Riwayat (${riw.length}) ▾</summary>${riw.length ? riw.slice(0, 12).map((x) => `<div class="rn-brs"><span>${x.j}<span class="mt"> · ${tgl(x.d, 1)}</span></span><span>${x.a ? rp(x.a) : '—'}</span></div>`).join('') : '<p class="mt">Belum ada pembayaran.</p>'}</details></div></details>`;
+}
+// tombol urut dan hapus bawaan kartu ikut disembunyikan sampai kartu dibuka
+(() => {
+  const lama = R.rencana;
+  R.rencana = () => {
+    const t = document.createElement('template');
+    t.innerHTML = lama();
+    t.content.querySelectorAll('.rn').forEach((d) => {
+      const kartu = d.parentElement, isi = d.querySelector(':scope>.rn-isi');
+      while (d.nextSibling) isi.append(d.nextSibling);
+      kartu.style.padding = '12px';
+    });
+    return t.innerHTML;
+  };
+  if (cur == 'rencana') go(cur, 1);
+})();
 </script>
 </body>
 </html>
